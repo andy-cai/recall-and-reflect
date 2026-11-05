@@ -15,7 +15,9 @@ other route. Go through `python tools/rr.py`, which:
 - applies the app's rules on writes (one transaction, links kept, nothing
   half-applied).
 
-You may **change the knowledge map**. Topics and cards are **read-only** to you.
+You may **change the knowledge map**, **edit topic text and key ideas**, and
+**edit or add cards**. You can't delete topics, cards or key ideas, reschedule
+cards, or change a topic's subject or privacy.
 
 ```
 python tools/rr.py map export --status      # whole map + state/recall/due per item
@@ -25,6 +27,12 @@ python tools/rr.py map apply map.txt --yes  # apply; add --delete if items were 
 python tools/rr.py map weak -n 20           # weakest items first, then per-area totals
 python tools/rr.py topics list [--unplaced] [--search WORDS]
 python tools/rr.py topics show ID           # content, key ideas, where it sits in the map
+python tools/rr.py topics export [--id ID] [-o FILE]            # JSON with revs and key idea ids
+python tools/rr.py topics apply topics.json # preview topic edits (changes nothing)
+python tools/rr.py topics apply topics.json --yes               # apply, all or nothing
+python tools/rr.py cards list [--topic ID] [--json] [-o FILE]   # questions and answers
+python tools/rr.py cards apply cards.json   # preview edits and new cards (changes nothing)
+python tools/rr.py cards apply cards.json --yes                 # apply, all or nothing
 ```
 
 ### Map text format
@@ -57,6 +65,38 @@ Status per item is computed, not stored. It comes from FSRS recall chance of
 the linked topics' cards: solid ≥ 85%, fading 60–85%, shaky < 60% (or an idea
 missed twice running, or flagged), new = cards not yet reviewed, none = no
 cards. Headings aggregate their subtree.
+
+### How to change topics
+
+Same rule as the map: run `topics apply` **without** `--yes`, show the owner the
+preview, and apply only after they agree.
+
+```json
+{"edits": [{"id": 16, "rev": "from topics export", "title": "...", "content": "full new text",
+            "ideas": [{"id": 77, "idea": "new wording"}, {"idea": "a new key idea"}],
+            "why": "wrong relationship"}]}
+```
+
+All fields but `id` and `rev` are optional. `ideas` lists only the ideas being
+changed or added. A reworded idea keeps its id and hit/miss tallies, so tell the
+owner when a fix changes what an idea means. Recall cards are graded against key
+ideas, and their answers are separate copies of the text: fix both.
+
+### How to change cards
+
+Same rule as the map: run `cards apply` **without** `--yes`, show the owner the
+preview, and apply only after they agree.
+
+```json
+{"edits": [{"id": 12, "rev": "from cards list --json", "answer": "new text", "why": "wrong sign"}],
+ "adds":  [{"topic": 3, "question": "...", "answer": "...", "why": "..."}]}
+```
+
+An edit keeps the card's schedule and review history, so tell the owner when a
+fix changes what a card is really asking. `rev` stops you overwriting a newer
+edit. Cloze cards are edited in the app. New cards are basic cards. A field
+that comes back still showing `[name]` keeps the original name; new text can't
+contain `[name]`.
 
 ## Developing
 

@@ -1,4 +1,4 @@
-"""rr — read your Recall & Reflect data and edit the knowledge map from a shell.
+"""rr — read your Recall & Reflect data and edit the map, topics and cards from a shell.
 
 Built for Claude Code (and you): plain-text in, plain-text out, the app's own
 rules on every write. Works whether or not the app is running.
@@ -8,18 +8,28 @@ rules on every write. Works whether or not the app is running.
     python tools/rr.py map weak [-n 15]                   weakest items, with paths
     python tools/rr.py topics list [--unplaced] [--search WORDS]
     python tools/rr.py topics show ID
+    python tools/rr.py topics export [--id ID]... [-o FILE]   topics as JSON, for editing
+    python tools/rr.py topics apply FILE [--yes]          edit topic text and key ideas
+    python tools/rr.py cards list [--topic ID]... [--json] [-o FILE]
+    python tools/rr.py cards apply FILE [--yes]           edit card text, add cards
 
 `map apply` previews by default and changes nothing; --yes applies, and
---delete is also required when the file drops existing items.
+--delete is also required when the file drops existing items. `topics apply`
+and `cards apply` also preview unless --yes, and apply all of a file or none of it.
 
 Privacy: this tool's output may be read by a cloud model (that's the point of
 running it under Claude Code), so it follows the same gates as cloud assist —
 People and Private topics are never listed or shown, saved People names are
 replaced with [name], and every output is recorded in Settings › Sent to cloud
-as "rr CLI". Only the map is writable; topics and cards are read-only here.
+as "rr CLI". The map, topic text, key ideas and card text are writable. Nothing
+here deletes a topic, card or key idea, reschedules a card, or changes a topic's
+subject or privacy. Edited key ideas and cards keep their tallies and schedules.
 """
 
 import argparse
+import difflib
+import hashlib
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +44,7 @@ from app.db.repository import Repository                          # noqa: E402
 from app.services.cloud import redact_people                      # noqa: E402
 
 LOG_MODEL = "rr CLI (external tool)"
+REDACTED = "[name]"
 
 
 class Ctx:
@@ -190,6 +201,312 @@ def topics_show(ctx: Ctx, args) -> int:
     return 0
 
 
+# ---------- topic edits ----------
+
+TOPIC_FIELDS = {"id", "rev", "title", "content", "ideas", "why"}
+
+
+def _topic_rev(title: str, content: str, ideas: list[dict]) -> str:
+    """Fingerprint of a topic's text, so an edit can't overwrite a newer one."""
+    parts = [title, content] + [f"{i['id']}:{i['idea']}" for i in ideas]
+    return hashlib.sha1("\0".join(parts).encode("utf-8")).hexdigest()[:12]
+
+
+def _changed_bits(old: str, new: str, context: int = 6) -> list[str]:
+    """Just the changed stretches of a long text, with a few words either side."""
+    a, b = old.split(), new.split()
+    out = []
+    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    for group in matcher.get_grouped_opcodes(context):
+        i1, i2 = group[0][1], group[-1][2]
+        j1, j2 = group[0][3], group[-1][4]
+        out += ["  - ... " + " ".join(a[i1:i2]) + " ...", "  + ... " + " ".join(b[j1:j2]) + " ..."]
+    return out
+
+
+def topics_export(ctx: Ctx, args) -> int:
+    hidden = _hidden_ids(ctx.repo)
+    wanted = args.id or []
+    if any(t in hidden for t in wanted):
+        print("That topic is People or Private: it stays on this machine and isn't shown here.")
+        return 4
+    rows = ctx.repo.db.fetch_all("SELECT id, title, content FROM learnings WHERE is_active = 1 ORDER BY id")
+    out = []
+    for r in rows:
+        if r["id"] in hidden or (wanted and r["id"] not in wanted):
+            continue
+        ideas = ctx.repo.get_key_ideas(r["id"])
+        out.append({"id": r["id"], "rev": _topic_rev(r["title"], r["content"], ideas),
+                    "title": ctx.redact(r["title"]), "content": ctx.redact(r["content"]),
+                    "ideas": [{"id": i["id"], "idea": ctx.redact(i["idea"])} for i in ideas]})
+    ctx.emit("topics export", json.dumps(out, ensure_ascii=False, indent=1), args.output)
+    return 0
+
+
+def _clean_text(value, shown: str, label: str, errors: list[str]):
+    """New text for a field, or None if it's unchanged or unusable."""
+    text = value.strip() if isinstance(value, str) else ""
+    if text == shown:                       # came back as shown: keep the original
+        return None
+    if not text:
+        errors.append(f"{label} can't be empty")
+    elif REDACTED in text:
+        errors.append(f"{label} contains {REDACTED}, which would replace a saved name")
+    else:
+        return text
+    return None
+
+
+def _plan_topics(ctx: Ctx, data: dict) -> tuple[list[str], list[dict], list[str]]:
+    errors: list[str] = []
+    edits: list[dict] = []
+    out: list[str] = []
+    unknown = set(data) - {"edits"}
+    if unknown:
+        errors.append(f"unknown section(s) {sorted(unknown)}: only edits are supported")
+    hidden = _hidden_ids(ctx.repo)
+    seen: set[int] = set()
+    for e in data.get("edits", []):
+        tid = e.get("id")
+        topic = None if tid in hidden else ctx.repo.get_learning(tid)
+        if not topic or not topic.is_active:   # same answer for a hidden topic as a missing one
+            errors.append(f"no topic {tid}")
+            continue
+        if tid in seen:
+            errors.append(f"topic {tid} is edited twice")
+            continue
+        seen.add(tid)
+        extra = set(e) - TOPIC_FIELDS
+        if extra:
+            errors.append(f"topic {tid}: can't change {sorted(extra)} here")
+            continue
+        ideas = ctx.repo.get_key_ideas(tid)
+        if e.get("rev") != _topic_rev(topic.title, topic.content, ideas):
+            errors.append(f"topic {tid} changed since it was exported: export it again")
+            continue
+        new = {"id": tid, "title": topic.title, "content": topic.content, "ideas": {}, "new_ideas": []}
+        lines: list[str] = []
+        shown_title = ctx.redact(topic.title)
+        if "title" in e:
+            text = _clean_text(e["title"], shown_title, f"topic {tid}: title", errors)
+            if text:
+                new["title"] = text
+                lines += [f"  - title: {shown_title}", f"  + title: {text}"]
+        if "content" in e:
+            shown = ctx.redact(topic.content)
+            text = _clean_text(e["content"], shown, f"topic {tid}: content", errors)
+            if text:
+                new["content"] = text
+                lines += ["  content:"] + _changed_bits(shown, text)
+        by_id = {i["id"]: i for i in ideas}
+        have = {ctx.redact(i["idea"]) for i in ideas}
+        for item in e.get("ideas", []):
+            iid = item.get("id")
+            if iid is None:
+                text = item.get("idea").strip() if isinstance(item.get("idea"), str) else ""
+                if not text:
+                    errors.append(f"topic {tid}: a new key idea can't be empty")
+                elif REDACTED in text:
+                    errors.append(f"topic {tid}: a new key idea contains {REDACTED}")
+                elif text in have:
+                    errors.append(f"topic {tid} already has the key idea {text!r}")
+                else:
+                    have.add(text)
+                    new["new_ideas"].append(text)
+                    lines.append(f"  + new key idea: {text}")
+            elif iid not in by_id:
+                errors.append(f"topic {tid} has no key idea {iid}")
+            elif iid in new["ideas"]:
+                errors.append(f"key idea {iid} is edited twice")
+            else:
+                shown = ctx.redact(by_id[iid]["idea"])
+                text = _clean_text(item.get("idea"), shown, f"key idea {iid}", errors)
+                if text:
+                    new["ideas"][iid] = text
+                    lines += [f"  - key idea: {shown}", f"  + key idea: {text}"]
+        if lines:
+            edits.append(new)
+            out.append(f"edit topic {tid} ({shown_title})")
+            if e.get("why"):
+                out.append(f"  why: {e['why']}")
+            out += lines
+    return errors, edits, out
+
+
+def topics_apply(ctx: Ctx, args) -> int:
+    raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        print(f"Not applied: the file isn't valid JSON ({exc}).")
+        return 2
+    if not isinstance(data, dict):
+        print('Not applied: expected {"edits": [...]}.')
+        return 2
+    errors, edits, lines = _plan_topics(ctx, data)
+    if errors:
+        ctx.emit("topics apply", "\n".join(["Not applied. Fix these first:"] + ["  x " + e for e in errors]))
+        return 2
+    if not edits:
+        print("No changes.")
+        return 0
+    if not args.yes:
+        ctx.emit("topics apply", "\n".join(lines + ["", f"Preview only: {len(edits)} topic(s). Re-run with --yes to apply."]))
+        return 0
+    ctx.repo.apply_topic_changes(edits)
+    print(f"Applied: {len(edits)} topic(s).")
+    return 0
+
+
+# ---------- cards ----------
+
+def _rev(question: str, answer: str) -> str:
+    """Fingerprint of a card's text, so an edit can't overwrite a newer one."""
+    return hashlib.sha1(f"{question}\0{answer}".encode("utf-8")).hexdigest()[:12]
+
+
+def _visible_cards(repo: Repository) -> dict[int, dict]:
+    """Every card a cloud model may see, by id: never People or Private ones."""
+    hidden = _hidden_ids(repo)
+    rows = repo.db.fetch_all(
+        "SELECT q.id, q.learning_id, q.question, q.answer, q.card_type, q.suspended, "
+        "l.title, l.subject, (SELECT COUNT(*) FROM reviews r WHERE r.question_id = q.id) AS reviews "
+        "FROM questions q JOIN learnings l ON l.id = q.learning_id "
+        "WHERE l.is_active = 1 ORDER BY l.subject COLLATE NOCASE, l.id, q.id")
+    return {r["id"]: dict(r) for r in rows if r["learning_id"] not in hidden}
+
+
+def cards_list(ctx: Ctx, args) -> int:
+    topics = args.topic or []
+    hidden = _hidden_ids(ctx.repo)
+    if any(t in hidden for t in topics):
+        print("That topic is People or Private: it stays on this machine and isn't shown here.")
+        return 4
+    cards = [c for c in _visible_cards(ctx.repo).values() if not topics or c["learning_id"] in topics]
+    if args.json:
+        text = json.dumps([{
+            "id": c["id"], "rev": _rev(c["question"], c["answer"]), "topic": c["learning_id"],
+            "topic_title": ctx.redact(c["title"]), "subject": ctx.redact(c["subject"] or ""),
+            "type": c["card_type"], "reviews": c["reviews"], "suspended": bool(c["suspended"]),
+            "question": ctx.redact(c["question"]), "answer": ctx.redact(c["answer"]),
+        } for c in cards], ensure_ascii=False, indent=1)
+    else:
+        lines = []
+        for c in cards:
+            note = f"{c['card_type']}, {c['reviews']} review(s)" + (", suspended" if c["suspended"] else "")
+            lines += [f"# card {c['id']}  topic {c['learning_id']}: {ctx.redact(c['title'])}  ({note})",
+                      "Q: " + ctx.redact(c["question"]), "A: " + ctx.redact(c["answer"]), ""]
+        lines.append(f"{len(cards)} card(s)")
+        text = "\n".join(lines)
+    ctx.emit("cards list", text, args.output)
+    return 0
+
+
+def _plan_cards(ctx: Ctx, data: dict) -> tuple[list[str], list[dict], list[dict], list[str]]:
+    """Check a change file against the database. Returns errors, edits, adds, preview lines."""
+    cards = _visible_cards(ctx.repo)
+    errors: list[str] = []
+    edits: list[dict] = []
+    adds: list[dict] = []
+    out: list[str] = []
+    unknown = set(data) - {"edits", "adds"}
+    if unknown:
+        errors.append(f"unknown section(s) {sorted(unknown)}: only edits and adds are supported")
+
+    seen: set[int] = set()
+    for e in data.get("edits", []):
+        cid = e.get("id")
+        card = cards.get(cid)
+        if not card:                        # same answer for a hidden card as a missing one
+            errors.append(f"no card {cid}")
+            continue
+        if cid in seen:
+            errors.append(f"card {cid} is edited twice")
+            continue
+        seen.add(cid)
+        if card["card_type"] == "cloze":   # rendered from cloze_source, not the card text
+            errors.append(f"card {cid} is a cloze card: edit it in the app")
+            continue
+        if e.get("rev") != _rev(card["question"], card["answer"]):
+            errors.append(f"card {cid} changed since it was listed: list it again")
+            continue
+        new = {"id": cid, "question": card["question"], "answer": card["answer"]}
+        changed = []
+        for field in ("question", "answer"):
+            if field not in e:
+                continue
+            value = (e[field] or "").strip() if isinstance(e[field], str) else ""
+            shown = ctx.redact(card[field])
+            if value == shown:              # came back as shown: keep the original
+                continue
+            if not value:
+                errors.append(f"card {cid}: {field} can't be empty")
+            elif REDACTED in value:
+                errors.append(f"card {cid}: {field} contains {REDACTED}, which would replace a saved name")
+            else:
+                new[field] = value
+                changed.append((field, shown, value))
+        if changed:
+            edits.append(new)
+            out.append(f"edit card {cid} ({ctx.redact(card['title'])}; {card['reviews']} review(s), schedule kept)")
+            if e.get("why"):
+                out.append(f"  why: {e['why']}")
+            for field, old, value in changed:
+                out += [f"  - {field}: {old}", f"  + {field}: {value}"]
+
+    hidden = _hidden_ids(ctx.repo)
+    active = {r["id"] for r in ctx.repo.db.fetch_all("SELECT id FROM learnings WHERE is_active = 1")}
+    titles = {c["learning_id"]: c["title"] for c in cards.values()}
+    existing = {(c["learning_id"], c["question"]) for c in cards.values()}
+    for a in data.get("adds", []):
+        topic = a.get("topic")
+        q = a["question"].strip() if isinstance(a.get("question"), str) else ""
+        ans = a["answer"].strip() if isinstance(a.get("answer"), str) else ""
+        if topic in hidden or topic not in active:
+            errors.append(f"no topic {topic}")
+        elif not q or not ans:
+            errors.append(f"new card on topic {topic}: question and answer are both required")
+        elif REDACTED in q or REDACTED in ans:
+            errors.append(f"new card on topic {topic}: contains {REDACTED}")
+        elif (topic, q) in existing:
+            errors.append(f"topic {topic} already has the card {q!r}")
+        else:
+            existing.add((topic, q))
+            adds.append({"topic": topic, "question": q, "answer": ans})
+            title = titles.get(topic) or ctx.repo.get_learning(topic).title
+            out.append(f"add card to topic {topic} ({ctx.redact(title)})")
+            if a.get("why"):
+                out.append(f"  why: {a['why']}")
+            out += [f"  + question: {q}", f"  + answer: {ans}"]
+    return errors, edits, adds, out
+
+
+def cards_apply(ctx: Ctx, args) -> int:
+    raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        print(f"Not applied: the file isn't valid JSON ({exc}).")
+        return 2
+    if not isinstance(data, dict):
+        print('Not applied: expected {"edits": [...], "adds": [...]}.')
+        return 2
+    errors, edits, adds, lines = _plan_cards(ctx, data)
+    if errors:
+        ctx.emit("cards apply", "\n".join(["Not applied. Fix these first:"] + ["  x " + e for e in errors]))
+        return 2
+    if not edits and not adds:
+        print("No changes.")
+        return 0
+    summary = f"{len(edits)} edit(s), {len(adds)} new card(s)"
+    if not args.yes:
+        ctx.emit("cards apply", "\n".join(lines + ["", f"Preview only: {summary}. Re-run with --yes to apply."]))
+        return 0
+    ctx.repo.apply_card_changes(edits, adds)
+    print(f"Applied: {summary}.")
+    return 0
+
+
 def main(argv=None, ctx: Ctx | None = None) -> int:
     p = argparse.ArgumentParser(prog="rr", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="group", required=True)
@@ -208,7 +525,7 @@ def main(argv=None, ctx: Ctx | None = None) -> int:
     w.add_argument("-n", type=int, default=15)
     w.set_defaults(fn=map_weak)
 
-    t = sub.add_parser("topics", help="your topics (read-only)").add_subparsers(dest="cmd", required=True)
+    t = sub.add_parser("topics", help="your topics").add_subparsers(dest="cmd", required=True)
     tl = t.add_parser("list", help="id, cards, recall, placed?, subject / title")
     tl.add_argument("--unplaced", action="store_true", help="only topics not in the map")
     tl.add_argument("--search", help="words that must all appear in title or subject")
@@ -216,10 +533,31 @@ def main(argv=None, ctx: Ctx | None = None) -> int:
     ts = t.add_parser("show", help="one topic: content, key ideas, where it sits in the map")
     ts.add_argument("id", type=int)
     ts.set_defaults(fn=topics_show)
+    te = t.add_parser("export", help="topics as JSON, with the revs and key idea ids edits need")
+    te.add_argument("--id", type=int, action="append", help="only this topic (repeatable)")
+    te.add_argument("-o", "--output", help="write to a file instead of stdout")
+    te.set_defaults(fn=topics_export)
+    tp = t.add_parser("apply", help="apply a JSON file of topic edits (previews unless --yes)")
+    tp.add_argument("file", help='JSON with "edits" [id, rev, title?, content?, ideas?, why?], or -')
+    tp.add_argument("--yes", action="store_true", help="apply the changes")
+    tp.set_defaults(fn=topics_apply)
+
+    c = sub.add_parser("cards", help="review cards: read, edit text, add").add_subparsers(dest="cmd", required=True)
+    cl = c.add_parser("list", help="cards with their question and answer")
+    cl.add_argument("--topic", type=int, action="append", help="only this topic (repeatable)")
+    cl.add_argument("--json", action="store_true", help="JSON, with the rev each edit must quote")
+    cl.add_argument("-o", "--output", help="write to a file instead of stdout")
+    cl.set_defaults(fn=cards_list)
+    ca = c.add_parser("apply", help="apply a JSON file of edits and adds (previews unless --yes)")
+    ca.add_argument("file", help='JSON with "edits" [id, rev, question?, answer?, why?] and "adds" [topic, question, answer, why?], or -')
+    ca.add_argument("--yes", action="store_true", help="apply the changes")
+    ca.set_defaults(fn=cards_apply)
 
     args = p.parse_args(argv)
     return args.fn(ctx or Ctx(), args)
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):   # Windows consoles default to cp1252; cards hold σ, π, ...
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
