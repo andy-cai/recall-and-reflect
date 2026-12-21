@@ -3,6 +3,7 @@ import { el, clear, toast, state, infoTip } from '../store.js';
 import { api } from '../api.js';
 import { navigate, refreshBadge } from '../app.js';
 import { renderMathIn } from '../math.js';
+import { clozeField, clozeNumbers } from '../editing.js';
 
 const CONF = { 1: 'Guessing', 2: 'Pretty sure', 3: 'Certain' };
 
@@ -86,6 +87,11 @@ export async function render({ params } = {}) {
   let idx = 0, revealed = false, confidence = null, hints = 0, cardStart = 0, verdict = null;
   let reviewedCount = 0, correctish = 0, lastRecall = '', suggested = null, rateGrid = null;
   let ideaResults = null;
+  // Leeches: cards that keep lapsing. `held` = the card on screen was just rated
+  // into one; idx already points at the next card while the notice is offered.
+  let held = false;
+  const newLeeches = new Map();          // card id -> lapses, for cards that became one this session
+  const lapsesOf = (c) => newLeeches.get(c.id) || (c.leech ? c.lapses : 0);
 
   function total() { return cards.length; }  // grows if a confident miss is re-queued
 
@@ -99,7 +105,7 @@ export async function render({ params } = {}) {
   function showCard() {
     if (idx >= total()) return finish();
     revealed = false; confidence = null; hints = 0; verdict = null; suggested = null; rateGrid = null;
-    ideaResults = null;
+    ideaResults = null; held = false;
     cardStart = Date.now();
     updateProgress();
     clear(stage);
@@ -134,6 +140,7 @@ export async function render({ params } = {}) {
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
       el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+    if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
     const recallInput = el('textarea', { class: 'input', rows: '3', placeholder:
@@ -176,7 +183,7 @@ export async function render({ params } = {}) {
   }
 
   async function reveal() {
-    if (revealed) return;
+    if (revealed || held) return;
     revealed = true;
     const c = current();
     const recallText = (stage._recallInput?.value || '').trim();
@@ -194,6 +201,7 @@ export async function render({ params } = {}) {
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
       el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+    if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
     if (recallText) {
@@ -397,17 +405,43 @@ export async function render({ params } = {}) {
       idea_results: ideaResults,
     };
     revealed = false; // guard against double
-    try { await api.answer(payload); } catch (e) { toast('Could not save: ' + e.message); }
+    let res = null;
+    try { res = await api.answer(payload); } catch (e) { toast('Could not save: ' + e.message); }
     reviewedCount += 1;
     if (verdict === 'correct' || (verdict == null && r >= 3)) correctish += 1;
     idx += 1;
     refreshBadge();
+    if (res && res.leech && !lapsesOf(c)) {   // this lapse made it a leech: offer the fix once
+      newLeeches.set(c.id, res.lapses);
+      held = true;
+      clear(stage);
+      const slot = el('div', {});
+      stage.append(
+        el('div', { class: 'q-card' },
+          el('div', { class: 'src' }, c.title ? `from · ${c.title}` : ''),
+          el('div', { class: 'q' }, c.front)),
+        leechNote(c, slot, showCard), slot);
+      renderMathIn(stage);
+      return;
+    }
     showCard();
+  }
+
+  // A card that keeps lapsing is usually a badly formed card; one quiet line offers the fix.
+  function leechNote(c, slot, onContinue) {
+    return el('div', { class: 'row spread', style: { marginTop: '6px' } },
+      el('span', { class: 'muted', style: { fontSize: '12.5px' } },
+        `Slipped ${lapsesOf(c)} times. Rewrite it or set it aside.`),
+      el('div', { class: 'row', style: { gap: '4px' } },
+        el('button', { class: 'btn-ghost card-act', onClick: () => { if (!slot.firstChild) toggleEditPanel(c, slot); } }, 'Rewrite'),
+        el('button', { class: 'btn-ghost card-act',
+          onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); advance(); } }, 'Suspend'),
+        onContinue ? el('button', { class: 'btn-ghost card-act', onClick: onContinue }, 'Continue ›') : null));
   }
 
   // Move on without rating (after Not today / Suspend, which handled the card).
   function advance() {
-    idx += 1;
+    if (!held) idx += 1;                    // a held card was rated: idx already moved on
     showCard();
   }
 
@@ -415,7 +449,7 @@ export async function render({ params } = {}) {
   // skip lets it go) and sorts behind your other due cards until you rate it.
   function skipCard() {
     const c = current();
-    if (!c) return;
+    if (!c || held) return;
     api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
     const othersLeft = idx < cards.length - 1;
     if (!c._skipped && othersLeft) {
@@ -434,8 +468,34 @@ export async function render({ params } = {}) {
   function toggleEditPanel(c, slot) {
     if (slot.firstChild) { clear(slot); return; }
     if (c.card_type === 'cloze') {
-      slot.append(el('div', { class: 'muted', style: { fontSize: '12.5px', textAlign: 'right', padding: '6px 2px' } },
-        'Cloze cards are edited from their source in the Library.'));
+      // A cloze card is edited through its source text; its sibling cards
+      // (other cN numbers) follow, and the ones that stay keep their schedule.
+      const field = clozeField(c.source || '');
+      field.area.addEventListener('keydown', (e) => e.stopPropagation());
+      const mine = clozeNumbers(c.source || '');
+      async function saveSource() {
+        const src = field.read();
+        const lost = mine.filter(n => !clozeNumbers(src).includes(n));
+        if (lost.length && !confirm(
+          `${lost.map(n => 'c' + n).join(', ')} ${lost.length > 1 ? 'are' : 'is'} no longer in the text. Delete ${lost.length > 1 ? 'those cards' : 'that card'} and ${lost.length > 1 ? 'their' : 'its'} review history?`)) return;
+        try {
+          const r = await api.updateCard(c.id, { source: src });
+          clear(slot);
+          if (!r.card) { toast('Saved. This card was removed.'); refreshBadge(); advance(); return; }
+          Object.assign(c, { front: r.card.front, answer: r.card.answer, reference: r.card.answer, source: r.card.source });
+          toast('Card updated');
+          showCard();
+        } catch (e) { toast('Save failed: ' + e.message); }
+      }
+      slot.append(el('div', { class: 'card stack', style: { marginTop: '8px', padding: '14px', textAlign: 'left' } },
+        field.node,
+        el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
+          el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
+            onClick: async () => { await api.buryCard(c.id, 1); toast('Not today. Back tomorrow.'); clear(slot); advance(); } }, 'Not today'),
+          el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
+            onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
+          el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' }, onClick: saveSource }, 'Save'))));
+      field.area.focus();
       return;
     }
     const cloudReady = !!(state.settings && state.settings.cloud && state.settings.cloud.ready)
@@ -449,6 +509,7 @@ export async function render({ params } = {}) {
       try {
         await api.updateCard(c.id, { question: q, answer: a });
         c.front = q; c.answer = a;
+        c.leech = false; newLeeches.delete(c.id);   // a rewritten leech starts over (server resets lapses)
         toast('Card updated');
         clear(slot);
         showCard();
@@ -502,6 +563,7 @@ export async function render({ params } = {}) {
     const res = await api.undo();
     if (!res || !res.question_id) { toast('Nothing to undo'); return; }
     if (idx > 0) idx -= 1;
+    if (cards[idx]) newLeeches.delete(cards[idx].id);   // the undone lapse no longer counts
     reviewedCount = Math.max(0, reviewedCount - 1);
     refreshBadge();
     showCard();
@@ -530,6 +592,11 @@ export async function render({ params } = {}) {
       return;
     }
     if (e.key === 'Escape') { navigate('#/today'); return; }
+    if (held) {                            // leech notice showing: Space/Enter continues
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); showCard(); }
+      else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+      return;
+    }
     if (e.key.toLowerCase() === 's') { e.preventDefault(); skipCard(); return; }
     if (!revealed) {
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }

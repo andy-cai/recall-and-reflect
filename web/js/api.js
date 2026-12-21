@@ -37,6 +37,9 @@ export async function* streamText(url, body) {
   }
 }
 
+export const EXPORT_JSON_URL = '/api/data/export';
+export const EXPORT_CSV_URL = '/api/data/export.csv';
+
 export const api = {
   // dashboards
   today: () => jfetch('GET', '/api/today'),
@@ -45,17 +48,25 @@ export const api = {
   // settings + llm
   getSettings: () => jfetch('GET', '/api/settings'),
   updateSettings: (b) => jfetch('PUT', '/api/settings', b),
-  llmStatus: () => jfetch('GET', '/api/llm/status'),
   prompts: () => jfetch('GET', '/api/prompts'),
   cloudLog: () => jfetch('GET', '/api/cloud/log'),
   clearCloudLog: () => jfetch('POST', '/api/cloud/log/clear'),
 
+  // your data: exports are plain downloads (EXPORT_JSON_URL / EXPORT_CSV_URL)
+  dataStatus: () => jfetch('GET', '/api/data/status'),
+  backupNow: () => jfetch('POST', '/api/data/backup'),
+  restoreData: (doc, replace = false) => jfetch('POST', '/api/data/restore' + (replace ? '?replace=1' : ''), doc),
+  schedulerFit: () => jfetch('GET', '/api/scheduler/fit'),
+  runSchedulerFit: () => jfetch('POST', '/api/scheduler/fit'),
+  resetSchedulerFit: () => jfetch('POST', '/api/scheduler/fit/reset'),
+
   // capture
-  captureCards: (transcript, n = 4, use_cloud = false) => jfetch('POST', '/api/capture/cards', { transcript, n, use_cloud }),
-  captureIdeas: (transcript, use_cloud = false) => jfetch('POST', '/api/capture/ideas', { transcript, use_cloud }),
+  // `cloud` = { use_cloud, subject, private }: the server refuses the cloud for People/private topics
+  captureCards: (transcript, n = 4, cloud = {}) => jfetch('POST', '/api/capture/cards', { transcript, n, ...cloud }),
+  captureIdeas: (transcript, cloud = {}) => jfetch('POST', '/api/capture/ideas', { transcript, ...cloud }),
   prettify: (text) => jfetch('POST', '/api/capture/prettify', { text }),
   captureSubject: (transcript) => jfetch('POST', '/api/capture/subject', { transcript }),
-  followupStream: (messages, use_cloud = false) => streamText('/api/capture/followup', { messages, use_cloud }),
+  followupStream: (messages, cloud = {}) => streamText('/api/capture/followup', { messages, ...cloud }),
 
   // subjects
   subjects: () => jfetch('GET', '/api/subjects'),
@@ -63,6 +74,8 @@ export const api = {
   assignSubjects: (assignments) => jfetch('POST', '/api/subjects/assign', { assignments }),
   subjectCounts: (name) => jfetch('GET', '/api/subjects/counts?name=' + encodeURIComponent(name || '')),
   deleteSubject: (subject) => jfetch('POST', '/api/subjects/delete', { subject }),
+  setSubjectExam: (subject, date) => jfetch('POST', '/api/subjects/exam', { subject, date }),   // date null clears
+  leeches: () => jfetch('GET', '/api/cards/leeches'),
 
   // starter curriculum (seed decks)
   seedStatus: () => jfetch('GET', '/api/seeds/status'),

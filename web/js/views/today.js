@@ -113,6 +113,38 @@ function buildAtlas(tree) {
   return card;
 }
 
+function buildLeeches(n) {
+  const list = el('div', { class: 'stack', style: { gap: '8px', marginTop: '12px' }, hidden: true });
+  let loaded = false;
+  const btn = el('button', { class: 'btn', onClick: async () => {
+    list.hidden = !list.hidden;
+    btn.textContent = list.hidden ? 'Show' : 'Hide';
+    if (loaded || list.hidden) return;
+    loaded = true;
+    const r = await api.leeches().catch(() => ({ cards: [] }));
+    for (const c of r.cards) {
+      list.append(el('div', { class: 'list-row', onClick: () => navigate('#/library/' + c.learning_id) },
+        el('div', { style: { flex: '1', minWidth: '0' } },
+          el('div', { class: 'title' }, c.label),
+          el('div', { class: 'meta' }, (c.card_type === 'recall' ? '' : c.title + ' · ') + `${c.lapses} lapses`)),
+        el('button', { class: 'btn-ghost card-act', onClick: async (e) => {
+          e.stopPropagation();
+          await api.suspendCard(c.question_id, true);
+          e.currentTarget.closest('.list-row').remove();
+          toast('Suspended.'); refreshBadge();
+        } }, 'Suspend')));
+    }
+    renderMathIn(list);
+  } }, 'Show');
+  return el('div', { class: 'card', style: { marginTop: '16px' } },
+    el('div', { class: 'row spread' },
+      el('div', {},
+        el('div', { style: { fontWeight: '580' } }, `${n} card${n !== 1 ? 's keep' : ' keeps'} slipping`),
+        el('div', { class: 'muted', style: { fontSize: '13.5px' } }, 'Open one to rewrite it; a clearer card usually sticks.')),
+      btn),
+    list);
+}
+
 export async function render() {
   const [t, tree] = await Promise.all([api.today(), api.map().catch(() => null)]);
   const view = el('div', { class: 'view' });
@@ -179,6 +211,21 @@ export async function render() {
   }
 
   view.append(hero);
+
+  // Exams inside the next month: the subject's cards are being held to a higher bar
+  if (t.exams && t.exams.length) {
+    view.append(el('div', { class: 'card stack', style: { marginTop: '16px', gap: '10px' } },
+      ...t.exams.map(x => el('div', { class: 'row spread' },
+        el('div', {},
+          el('span', { style: { fontWeight: '580' } }, x.subject),
+          el('span', { class: 'muted', style: { fontSize: '13.5px' } },
+            ' · ' + (x.days === 0 ? 'exam today' : `exam in ${x.days} day${x.days !== 1 ? 's' : ''}`))),
+        x.due > 0 ? el('button', { class: 'btn', onClick: () => navigate('#/recall?subject=' + encodeURIComponent(x.subject)) },
+          `Review ${x.due} →`) : null))));
+  }
+
+  // Leeches: cards that keep lapsing usually need rewriting, not more reviews
+  if (t.leeches > 0) view.append(buildLeeches(t.leeches));
 
   if (tree) view.append(buildAtlas(tree));
 

@@ -126,6 +126,13 @@ CREATE TABLE IF NOT EXISTS map_links (
     PRIMARY KEY (node_id, learning_id)
 );
 
+-- Exam-date mode: an optional deadline per subject (subjects are just the text
+-- on learnings.subject, so the date is keyed by that name). Rules: app/core/exam.py.
+CREATE TABLE IF NOT EXISTS subject_exams (
+    subject TEXT PRIMARY KEY COLLATE NOCASE,
+    exam_date TEXT NOT NULL               -- ISO date, local
+);
+
 CREATE INDEX IF NOT EXISTS idx_map_nodes_parent ON map_nodes(parent_id, position);
 CREATE INDEX IF NOT EXISTS idx_map_links_learning ON map_links(learning_id);
 CREATE INDEX IF NOT EXISTS idx_key_ideas_learning ON key_ideas(learning_id);

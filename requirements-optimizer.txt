@@ -1,0 +1,13 @@
+# Optional: "Scheduler fit" (Settings) trains the FSRS parameters on your own
+# review history. py-fsrs's optimiser needs PyTorch, which is large, so it is
+# kept out of requirements.txt; the app runs fully without it.
+#
+#   pip install -r requirements-optimizer.txt      (then restart the app)
+#
+# A CPU-only torch is enough and much smaller:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-optimizer.txt
+
+torch>=2.0
+pandas>=2.0
+tqdm>=4.60

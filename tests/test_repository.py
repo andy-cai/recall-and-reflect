@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 from app.db.database import Database, to_iso
 from app.db.repository import Repository
@@ -145,9 +146,11 @@ class TestHypercorrection(RepoCase):
         _, (qb,) = self.make_topic("B")
         self.set_reviewed(qa, stability=10, reviewed_days_ago=10)
         self.set_reviewed(qb, stability=10, reviewed_days_ago=10)
-        plain = self.repo.apply_review(self.repo.get_question(qa), rating=2)
-        hyper = self.repo.apply_review(self.repo.get_question(qb), rating=2,
-                                       confidence=3, ai_verdict="wrong")
+        # real reviews are fuzzed; pin the draw so the two intervals are comparable
+        with mock.patch("fsrs.scheduler.random", return_value=0.5):
+            plain = self.repo.apply_review(self.repo.get_question(qa), rating=2)
+            hyper = self.repo.apply_review(self.repo.get_question(qb), rating=2,
+                                           confidence=3, ai_verdict="wrong")
         self.assertLess(hyper.interval_days, plain.interval_days)
 
     def test_learning_step_persists_and_undo_restores_it(self):

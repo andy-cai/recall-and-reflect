@@ -2,13 +2,15 @@
 
 import threading
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, Union
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.core.cloze import extract_cloze_cards
+from app.config import LEECH_LAPSES
+from app.core.cloze import render_answer, render_question, validate_cloze
+from app.core.exam import parse_date
 from app.db.knowledge_map import MapStore
 from app.db.repository import Repository
 from app.services.cloud import CloudError, get_cloud
@@ -62,12 +64,9 @@ def _persist_cards(repo: Repository, learning_id: int, cards: list[CardIn]) -> i
     for c in cards:
         ctype = (c.type or "basic").strip().lower()
         if ctype == "cloze" and c.source.strip():
-            for cc in extract_cloze_cards(c.source.strip()):
-                repo.create_question(
-                    learning_id, cc.question, cc.answer, card_type="cloze",
-                    cloze_source=c.source.strip(), cloze_index=cc.index,
-                )
-                n += 1
+            # one card per cN; a source that does not validate is skipped
+            if validate_cloze(c.source.strip()) is None:
+                n += len(repo.create_cloze_note(learning_id, c.source.strip()))
         elif c.question.strip() and c.answer.strip():
             repo.create_question(learning_id, c.question.strip(), c.answer.strip())
             n += 1
@@ -153,13 +152,20 @@ def get_learning(learning_id: int):
             {
                 "id": c.id, "question": c.question, "answer": c.answer,
                 "card_type": c.card_type, "cloze_source": c.cloze_source,
+                "cloze_index": c.cloze_index,
                 "suspended": c.suspended, "state": c.state,
                 "next_review_at": c.next_review_at.isoformat() if c.next_review_at else None,
                 "stability": round(c.stability, 1),
+                "lapses": c.lapses, "leech": c.lapses >= LEECH_LAPSES and not c.suspended,
             }
             for c in cards
         ],
     }
+
+
+class KeyIdeaIn(BaseModel):
+    id: Optional[int] = None
+    idea: str = ""
 
 
 class LearningUpdate(BaseModel):
@@ -169,7 +175,8 @@ class LearningUpdate(BaseModel):
     subject: Optional[str] = None
     notes: Optional[str] = None
     tags: list[str] = []
-    key_ideas: Optional[list[str]] = None
+    # plain texts, or {"id", "idea"} to edit a saved idea in place (keeps its tallies)
+    key_ideas: Optional[list[Union[str, KeyIdeaIn]]] = None
     private: Optional[bool] = None
 
 
@@ -180,9 +187,11 @@ def update_learning(learning_id: int, body: LearningUpdate):
                          reflection=body.reflection, subject=body.subject,
                          tags=body.tags, notes=body.notes, private=body.private)
     if body.key_ideas is not None:
-        repo.set_key_ideas(learning_id, body.key_ideas)
+        repo.sync_key_ideas(learning_id, [
+            {"idea": k} if isinstance(k, str) else {"id": k.id, "idea": k.idea}
+            for k in body.key_ideas])
     _embed_async(learning_id, body.title, body.content)
-    return {"ok": True}
+    return {"ok": True, "key_ideas": repo.get_key_ideas(learning_id)}
 
 
 class PrivateReq(BaseModel):
@@ -321,7 +330,9 @@ def check_dupes(body: DupeCheckReq):
 
 @router.post("/learnings/{learning_id}/generate")
 def generate_more(learning_id: int):
-    """Generate a few more recall questions for an existing topic (on demand)."""
+    """Generate a few more cards for an existing topic (on demand): open
+    questions, plus cloze where the material is a definition, formula or list.
+    Local model only."""
     repo = Repository()
     llm = get_llm()
     learning = repo.get_learning(learning_id)
@@ -331,15 +342,24 @@ def generate_more(learning_id: int):
         return JSONResponse({"error": "no_local_model"}, status_code=503)
     transcript = f"Topic: {learning.title}\n\n{learning.content or ''}\n\n{learning.reflection or ''}".strip()
     try:
-        cards = llm.generate_cards(transcript, n=3, basic_only=True)
+        cards = llm.generate_cards(transcript, n=3, basic_only=False)
     except OllamaError as e:
         return JSONResponse({"error": str(e)}, status_code=502)
-    added = 0
+    have = {c.cloze_source for c in repo.get_questions_for_learning(learning_id) if c.cloze_source}
+    added = cloze = 0
     for c in cards:
-        if c.get("type") == "basic" and c.get("question") and c.get("answer"):
+        if c.get("type") == "cloze":
+            src = (c.get("source") or "").strip()
+            if src in have or validate_cloze(src) is not None:
+                continue
+            made = len(repo.create_cloze_note(learning_id, src))
+            have.add(src)
+            added += made
+            cloze += made
+        elif c.get("question") and c.get("answer"):
             repo.create_question(learning_id, c["question"], c["answer"], card_type="basic")
             added += 1
-    return {"added": added}
+    return {"added": added, "cloze": cloze}
 
 
 @router.delete("/learnings/{learning_id}")
@@ -350,20 +370,65 @@ def delete_learning(learning_id: int):
 
 @router.post("/learnings/{learning_id}/cards")
 def add_card(learning_id: int, body: CardIn):
+    """Add one card by hand. type 'cloze' takes a `source` with {{c1::…}}
+    deletions and makes one card per cN."""
     repo = Repository()
+    if not repo.get_learning(learning_id):
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    if (body.type or "").strip().lower() == "cloze":
+        problem = validate_cloze(body.source.strip())
+        if problem:
+            return JSONResponse({"error": problem}, status_code=400)
+    elif not (body.question.strip() and body.answer.strip()):
+        return JSONResponse({"error": "A card needs a question and an answer."}, status_code=400)
     n = _persist_cards(repo, learning_id, [body])
     return {"added": n}
 
 
 class CardUpdate(BaseModel):
-    question: str
-    answer: str
+    question: str = ""
+    answer: str = ""
+    source: Optional[str] = None   # cloze cards: the note's source text
 
 
 @router.put("/cards/{card_id}")
 def update_card(card_id: int, body: CardUpdate):
-    Repository().update_question(card_id, body.question.strip(), body.answer.strip())
-    return {"ok": True}
+    """Edit a card. A cloze card is edited through its source: every card of
+    that note is re-derived, cards are added/removed to match the cN numbers,
+    and the ones that stay keep their schedule."""
+    repo = Repository()
+    q = repo.get_question(card_id)
+    if not q:
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    if q.card_type == "cloze":
+        if body.source is None:
+            return JSONResponse({"error": "Cloze cards are edited through their source text."},
+                                status_code=400)
+        source = body.source.strip()
+        problem = validate_cloze(source)
+        if problem:
+            return JSONResponse({"error": problem}, status_code=400)
+        res = repo.update_cloze_source(card_id, source)
+        kept = card_id in res["updated"]
+        if kept and q.lapses >= LEECH_LAPSES and source != (q.cloze_source or "").strip():
+            repo.reset_lapses(card_id)   # a rewritten leech starts its lapse count over
+        return {
+            "ok": True, "updated": len(res["updated"]), "added": len(res["added"]),
+            "removed": len(res["removed"]),
+            # how this card reads now; null when its cN left the source
+            "card": {"front": render_question(source, q.cloze_index),
+                     "answer": render_answer(source, q.cloze_index),
+                     "source": source} if kept else None,
+        }
+    # rewriting a leech resets its lapse count (see Repository.update_question)
+    reset = repo.update_question(card_id, body.question.strip(), body.answer.strip())
+    return {"ok": True, "leech_reset": bool(reset)}
+
+
+@router.get("/cards/leeches")
+def list_leeches():
+    """Cards that keep slipping: lapsed LEECH_LAPSES+ times and not suspended."""
+    return {"threshold": LEECH_LAPSES, "cards": Repository().leeches()}
 
 
 @router.delete("/cards/{card_id}")
@@ -380,7 +445,8 @@ class RefineReq(BaseModel):
 @router.post("/cards/{card_id}/refine")
 def refine_card(card_id: int, body: RefineReq):
     """Rewrite a card from the learner's feedback. Local model by default;
-    Claude only when the user explicitly clicked the cloud action."""
+    Gemini (cloud assist) only when the user explicitly clicked the cloud
+    action, and never for a People or private topic (403)."""
     repo = Repository()
     q = repo.get_question(card_id)
     if not q:
@@ -524,6 +590,25 @@ def clear_focus():
 def list_subjects():
     repo = Repository()
     return {"subjects": repo.subjects_summary(), "names": repo.subject_names()}
+
+
+class SubjectExamReq(BaseModel):
+    subject: str
+    date: Optional[str] = None   # ISO date; null clears it
+
+
+@router.post("/subjects/exam")
+def set_subject_exam(body: SubjectExamReq):
+    """Set or clear a subject's exam date (rules: app/core/exam.py)."""
+    name = body.subject.strip()
+    if not name:
+        return JSONResponse({"error": "Pick a subject first."}, status_code=400)
+    when = parse_date(body.date) if body.date else None
+    if body.date and when is None:
+        return JSONResponse({"error": "Use a date like 2027-01-15."}, status_code=400)
+    repo = Repository()
+    repo.set_subject_exam(name, when)
+    return {"ok": True, "subject": name, "exam_date": when.isoformat() if when else None}
 
 
 @router.get("/subjects/counts")
