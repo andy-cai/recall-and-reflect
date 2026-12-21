@@ -40,7 +40,9 @@ pip install -r requirements.txt
 python run.py
 ```
 
-The app opens at <http://127.0.0.1:8765>. Without Ollama running it still works — you
+The app opens at <http://127.0.0.1:8765>. If Windows has that port reserved (Hyper-V, WSL and Docker
+reserve shifting ranges), the launcher moves to the next free one and says so; set
+`RR_PORT` to pin a port. Without Ollama running it still works — you
 just write cards manually and self-grade reviews.
 
 **Optional: scheduler fit.** Fitting the scheduler to your own reviews uses py-fsrs's

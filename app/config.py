@@ -45,7 +45,7 @@ DB_PATH = Path(os.environ["RR_DB_PATH"]) if os.environ.get("RR_DB_PATH") else DA
 
 # --- Server ---
 HOST = "127.0.0.1"   # loopback only — not reachable from the network
-PORT = 8765
+PORT = int(os.environ.get("RR_PORT", "8765") or 8765)   # run.py moves to the next free port if Windows has this one reserved
 
 # --- Ollama (local only) ---
 OLLAMA_BASE_URL = "http://localhost:11434"
