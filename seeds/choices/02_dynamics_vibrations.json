@@ -27,7 +27,7 @@
    "question": "A rotor is statically balanced (CM on the axis) but still shakes its bearings at speed. What's wrong, and what does it mean in inertia terms?",
    "correct": "Dynamic imbalance: nonzero products of inertia, so the spin axis isn't a principal axis and $H$ isn't parallel to $\\omega$.",
    "distractors": [
-    "Static imbalance: the CM sits off the spin axis, so a centrifugal force $me\\omega^2$ rotates with the shaft at speed.",
+    "Unequal transverse inertias: $I_{xx} \\neq I_{yy}$ about the spin axis, so $H$ fluctuates twice per rev and shakes the bearings.",
     "Excess polar inertia: $I_{zz}$ about the spin axis is too large, so $H = I\\omega$ grows with speed and overloads the bearings.",
     "Gyroscopic precession: gravity's torque on the spinning rotor forces $H$ to precess, loading the bearings once per rev."
    ]

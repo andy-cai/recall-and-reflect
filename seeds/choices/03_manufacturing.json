@@ -68,7 +68,7 @@
    "correct": "The tooth enters at full chip thickness and exits thin, so no rubbing; avoid it on machines with backlash or on hard scale.",
    "distractors": [
     "The tooth enters at zero chip thickness and exits thick, so no impact; avoid it on machines with backlash or on thin walls.",
-    "The tooth enters at full chip thickness and exits thin, so no rubbing; avoid it on rigid CNC machines or on soft alloys.",
+    "The tooth enters at zero chip thickness and exits thick, so less heat; avoid it on rigid CNC machines or on soft alloys.",
     "The cutter opposes the feed, taking up table slack and damping chatter; avoid it on hardened steel or on finish passes."
    ]
   },
@@ -115,7 +115,7 @@
   {
    "topic": "Casting processes & solidification defects",
    "question": "Use Chvorinov's rule to explain why a riser works and how you'd shape it.",
-   "correct": "Freezing time scales with $(V/A)^n$, so give the riser a larger V/A than the casting with a compact shape so it freezes last.",
+   "correct": "Freezing time scales with $(V/A)^n$, so give the riser a compact shape with a larger V/A than the casting so it freezes last.",
    "distractors": [
     "Freezing time scales with $(A/V)^n$, so give the riser a larger A/V than the casting with a thin shape so it freezes last.",
     "Freezing time scales with $(V/A)^n$, so give the riser a smaller V/A than the casting with a thin shape so it freezes first.",
@@ -137,9 +137,9 @@
    "question": "Why does a forged connecting rod outlast an identical machined-from-billet one in fatigue?",
    "correct": "Forging makes grain flow and inclusions follow the contour, parallel to the load path instead of ending at the surface.",
    "distractors": [
-    "Forging refines the grains to an equiaxed shape, removing all directionality so that no plane is weaker than another.",
+    "Forging recrystallizes the grains to an equiaxed shape, removing the directionality that makes rolled billet weak crosswise.",
     "Forging leaves a decarburized skin that is softer and tougher, blunting cracks before they can grow from the surface.",
-    "Forging closes every inclusion and pore completely, leaving defect-free metal with no sites where cracks can start."
+    "Forging work-hardens the surface to a hard skin, raising the endurance limit where the machined billet stays soft."
    ]
   },
   {

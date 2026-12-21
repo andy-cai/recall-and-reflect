@@ -25,7 +25,7 @@
   {
    "topic": "Cell dynamics: pulse testing & HPPC",
    "question": "In a pulse test, why attribute the instantaneous voltage step to ohmic resistance and the slow tail to diffusion?",
-   "correct": "Ohmic paths respond instantly as $V = IR$, while charge transfer and diffusion build gradients over seconds to minutes.",
+   "correct": "Ohmic paths respond instantly as $V = IR$, while lithium diffusion builds concentration gradients over seconds to minutes.",
    "distractors": [
     "Ohmic paths respond slowly as the conductors heat up, while diffusion gradients form instantly when the current steps.",
     "The step is the double-layer capacitance charging, while the tail is ohmic resistance rising as the cell warms up.",

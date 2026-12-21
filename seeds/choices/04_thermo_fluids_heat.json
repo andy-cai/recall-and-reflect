@@ -268,7 +268,7 @@
    "correct": "It adds outer surface area, cutting $1/hA$; below $r_c = k/h$ that outweighs the added conduction resistance.",
    "distractors": [
     "It adds outer surface area, cutting $1/hA$; above $r_c = k/h$ that outweighs the added conduction resistance.",
-    "It raises the wire's temperature, lifting ΔT; below $r_c = h/k$ that outweighs the added conduction resistance.",
+    "It raises the wire's temperature, lifting ΔT; above $r_c = k/h$ that outweighs the added conduction resistance.",
     "It traps a still film of air, raising h; below $r_c = 2k/h$ that outweighs the added conduction resistance."
    ]
   },
@@ -329,7 +329,7 @@
    "distractors": [
     "Anodizing raises ε from ~0.05 to ~0.85, though radiation carries only about one percent of a passive heatsink's heat.",
     "Anodizing raises surface k several-fold, and conduction carries roughly a third to half of a passive heatsink's heat.",
-    "Black dye raises ε only in visible light, where radiation carries nearly all of a passive heatsink's heat."
+    "Black dye raises ε only in visible light, though radiation carries only about one percent of a passive heatsink's heat."
    ]
   },
   {

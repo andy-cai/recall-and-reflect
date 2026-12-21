@@ -275,7 +275,7 @@
   {
    "topic": "Mohr's circle & stress transformation",
    "question": "When is the true maximum shear stress NOT the in-plane Mohr's circle radius, and what is it instead?",
-   "correct": "When $\\sigma_1$ and $\\sigma_2$ share a sign: then $\\tau_{max} = \\sigma_1/2$ out of plane, using $\\sigma_3 = 0$.",
+   "correct": "When $\\sigma_1$ and $\\sigma_2$ are both tensile: then $\\tau_{max} = \\sigma_1/2$ out of plane, using $\\sigma_3 = 0$.",
    "distractors": [
     "When $\\sigma_1$ and $\\sigma_2$ have opposite signs: then $\\tau_{max} = \\sigma_1/2$ out of plane, using $\\sigma_3 = 0$.",
     "When $\\sigma_1$ and $\\sigma_2$ share a sign: then $\\tau_{max} = (\\sigma_1 + \\sigma_2)/2$, the circle's center value.",
@@ -349,7 +349,7 @@
    "distractors": [
     "Von Mises predicts yield first, at $\\tau_y = 0.5\\,\\sigma_y$ versus Tresca at $0.577\\,\\sigma_y$, about 15% apart.",
     "Tresca predicts yield first, at $\\tau_y = 0.577\\,\\sigma_y$ versus Von Mises at $0.707\\,\\sigma_y$, about 22% apart.",
-    "Neither does: both predict yield at $\\tau_y = 0.5\\,\\sigma_y$ in pure torsion and differ only in biaxial tension."
+    "Von Mises predicts yield first, at $\\tau_y = 0.577\\,\\sigma_y$ versus Tresca at $0.707\\,\\sigma_y$, about 22% apart."
    ]
   },
   {
@@ -379,7 +379,7 @@
    "distractors": [
     "Because $K_I = \\beta\\sigma\\sqrt{\\pi a}$ must stay below the yield strength $\\sigma_y$, which gives $a \\propto 1/\\sigma^2$.",
     "Because net-section stress $\\sigma/(1 - a/W)$ must stay below a fixed $S_{ut}$, which gives $a \\propto 1/\\sigma^2$.",
-    "Because Griffith's energy release $G \\propto \\sigma a^2$ must stay below a fixed $G_c$, which gives $a \\propto 1/\\sigma^2$."
+    "Because the crack-mouth opening $\\propto \\sigma a^2$ must stay below a fixed limit, which gives $a \\propto 1/\\sigma^2$."
    ]
   },
   {
@@ -408,7 +408,7 @@
    "correct": "Soderberg lowest, Goodman next, Gerber highest: Soderberg's line ends at $S_y$, Goodman's at $S_{ut}$, Gerber is a parabola.",
    "distractors": [
     "Gerber lowest, Goodman next, Soderberg highest: Gerber's parabola ends at $S_y$, the straight lines both end at $S_{ut}$.",
-    "Goodman lowest, Soderberg next, Gerber highest: Goodman's line ends at $S_e$, Soderberg's at $S_y$, Gerber is a parabola.",
+    "Gerber lowest, Soderberg next, Goodman highest: Gerber's parabola sits inside both lines, and Goodman's line ends above $S_{ut}$.",
     "Soderberg lowest, Gerber next, Goodman highest: Soderberg's line ends at $S_y$, Gerber's parabola dips below Goodman's line."
    ]
   },
@@ -489,7 +489,7 @@
    "distractors": [
     "Static: the notch root strain-hardens above the peak stress; fatigue: cycling softens it until the whole section yields.",
     "Static: the load is applied too slowly to concentrate at a notch; fatigue: rapid cycling gives stress no time to spread out.",
-    "Static: the safety factor already covers $K_t$; fatigue: $S_e$ data come from notched bars, so $K_t$ would count twice."
+    "Static: the safety factor already covers $K_t$; fatigue: safety factors are smaller, so $K_t$ has to be applied explicitly."
    ]
   },
   {
