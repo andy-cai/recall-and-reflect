@@ -3,8 +3,10 @@
     python run.py
 """
 
+import socket
 import sys
 import threading
+import time
 import webbrowser
 
 if sys.version_info < (3, 10):
@@ -18,9 +20,20 @@ from app.config import HOST, PORT
 
 
 def _open_browser() -> None:
+    """Open the app once the server is actually listening, so a slow start
+    never lands the browser on "refused to connect"."""
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection((HOST, PORT), timeout=0.5):
+                break
+        except OSError:
+            time.sleep(0.3)
+    else:
+        return   # the server never came up; its error is in the console window
     webbrowser.open(f"http://{HOST}:{PORT}")
 
 
 if __name__ == "__main__":
-    threading.Timer(1.4, _open_browser).start()
+    threading.Thread(target=_open_browser, daemon=True).start()
     uvicorn.run("app.main:app", host=HOST, port=PORT, reload=False, log_level="info")
