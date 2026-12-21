@@ -1,0 +1,496 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Cell capacity testing: CC-CV protocols",
+   "question": "Why does a cell discharged at 3C deliver noticeably fewer Ah than at C/5, and why does some of it 'come back' after a rest?",
+   "correct": "IR drop and concentration polarization hit the voltage cutoff early while lithium remains; rest relaxes the gradients.",
+   "distractors": [
+    "High current permanently destroys active material on each cycle; the rest lets the SEI layer partially re-form and heal.",
+    "Joule heating at 3C raises self-discharge so charge leaks away internally; the rest lets the cell cool and recover it.",
+    "The open-circuit voltage curve shifts down at high rate, shrinking true capacity; the rest lets the curve shift back."
+   ]
+  },
+  {
+   "topic": "Cell capacity testing: CC-CV protocols",
+   "question": "A new cell and an aged cell follow the same CC-CV protocol to the same cutoff. Why does the aged one spend visibly longer in CV, and what free diagnostic does that give you?",
+   "correct": "Higher resistance adds IR overpotential, so it hits the ceiling earlier; CV-time fraction tracks resistance growth.",
+   "distractors": [
+    "Lower capacity makes the taper current decay more slowly; CV duration then directly measures the remaining capacity.",
+    "Higher self-discharge holds the taper current above cutoff for longer; CV duration then tracks the leakage current.",
+    "A thicker SEI raises open-circuit voltage, so it hits the ceiling earlier; CV-time fraction tracks the OCV shift."
+   ]
+  },
+  {
+   "topic": "Cell dynamics: pulse testing & HPPC",
+   "question": "In a pulse test, why attribute the instantaneous voltage step to ohmic resistance and the slow tail to diffusion?",
+   "correct": "Ohmic paths respond instantly as $V = IR$, while charge transfer and diffusion build gradients over seconds to minutes.",
+   "distractors": [
+    "Ohmic paths respond slowly as the conductors heat up, while diffusion gradients form instantly when the current steps.",
+    "The step is the double-layer capacitance charging, while the tail is ohmic resistance rising as the cell warms up.",
+    "The step is the OCV shifting with state of charge, while the tail is contact resistance settling as the tabs heat."
+   ]
+  },
+  {
+   "topic": "ACIR vs DCIR",
+   "question": "A cell measures 15 mΩ ACIR but 28 mΩ DCIR at 10 s. Which number predicts voltage sag during a 10-second acceleration — and why does the production line use the other one?",
+   "correct": "DCIR, since a 10 s pulse includes charge-transfer and diffusion polarization; ACIR is used as it is fast and repeatable.",
+   "distractors": [
+    "ACIR, since 1 kHz excitation captures the full load impedance; DCIR is used on the line as it needs no SOC conditioning.",
+    "DCIR, since a 10 s pulse isolates the pure ohmic resistance; ACIR is used on the line as it includes diffusion effects.",
+    "ACIR, since sag is set by the ohmic core alone; DCIR is used on the line as it is the faster and more repeatable test."
+   ]
+  },
+  {
+   "topic": "ACIR vs DCIR",
+   "question": "Why is a DCIR number meaningless without pulse duration, SOC, and temperature attached?",
+   "correct": "Longer pulses add diffusion polarization, and charge-transfer resistance varies strongly with SOC and temperature.",
+   "distractors": [
+    "Longer pulses let polarization relax so DCIR falls with duration, and charge-transfer resistance drops in the cold.",
+    "Pulse duration only changes instrument noise, but cell capacity varies with SOC and temperature and rescales DCIR.",
+    "DCIR is constant with pulse duration, but the ohmic resistance of foils and tabs varies severalfold with SOC."
+   ]
+  },
+  {
+   "topic": "ACIR vs DCIR",
+   "question": "Two cells from one lot match on capacity but one reads 20% higher ACIR. Why does the pack builder reject the pairing even though the energy is identical?",
+   "correct": "In parallel the low-R cell takes more current and ages faster; in series the high-R cell sags and heats most.",
+   "distractors": [
+    "In parallel the high-R cell takes more current and ages faster; in series the low-R cell sags and heats most.",
+    "In parallel both cells share current equally anyway; in series the high-R cell carries less current and lags.",
+    "Higher ACIR means lower true capacity, so in series that cell overcharges and in parallel it back-feeds its mate."
+   ]
+  },
+  {
+   "topic": "Pack design flow: LapSim to cell count",
+   "question": "Why is a pack's peak power an electrical number but its continuous power a thermal one — and what test data feeds each?",
+   "correct": "Peak is limited by voltage sag (HPPC resistance); continuous by $I^2R$ heat versus cooling rejection (thermal design).",
+   "distractors": [
+    "Peak is limited by fuse $I^2t$ rating (fuse curves); continuous by the cell's datasheet C-rate (capacity test data).",
+    "Peak is limited by $I^2R$ heat versus cooling (thermal design); continuous by voltage sag at low SOC (HPPC resistance).",
+    "Peak is limited by the cell's stored energy (capacity test); continuous by inverter voltage limits (OCV-SOC curve)."
+   ]
+  },
+  {
+   "topic": "Pack design flow: LapSim to cell count",
+   "question": "Walk the series-parallel split: what fixes S, what fixes P, and which way do you round each?",
+   "correct": "S = pack max voltage ÷ cell max voltage, rounded down; P = the larger of the capacity or current need, rounded up.",
+   "distractors": [
+    "S = pack max voltage ÷ cell nominal voltage, rounded up; P = the larger of the capacity or current need, rounded down.",
+    "S = pack max voltage ÷ cell max voltage, rounded up; P = the smaller of the capacity or current need, rounded up.",
+    "S = peak current ÷ cell current limit, rounded up; P = pack max voltage ÷ cell max voltage, rounded down."
+   ]
+  },
+  {
+   "topic": "Pack design flow: LapSim to cell count",
+   "question": "Why can't the pack be sized in one pass — what makes the mass loop converge rather than circle forever?",
+   "correct": "Added cells add mass, raising energy per lap; it converges because each added kg demands less than a kg of new cells.",
+   "distractors": [
+    "Added cells add mass, raising energy per lap; it converges because each added kg demands more than a kg of new cells.",
+    "Added cells add mass, raising energy per lap; it converges because regen recovers all the extra energy of that mass.",
+    "Added cells add mass, raising energy per lap; it converges because cell specific energy rises as the pack grows."
+   ]
+  },
+  {
+   "topic": "HV bay packaging: DFA & DFR",
+   "question": "Why does the HV interlock loop (HVIL) thread through every removable cover and connector — what does it actually do electrically, and what does it NOT protect against?",
+   "correct": "A series low-voltage loop that opens the contactors when any cover is removed; it can't remove charge stored in the link.",
+   "distractors": [
+    "A series high-voltage loop that blows the main fuse when any cover is removed; it can't protect against overcurrent.",
+    "A ground-fault monitor that opens the contactors on insulation leakage to chassis; it can't detect a removed cover.",
+    "A series low-voltage loop that discharges the cells when any cover is removed; it can't act while the vehicle is moving."
+   ]
+  },
+  {
+   "topic": "HV bay packaging: DFA & DFR",
+   "question": "A torqued busbar joint shows discoloration at the one-year inspection. Walk the failure chain — and name the design features that catch or break it early.",
+   "correct": "Preload relaxes, contact resistance rises, $I^2R$ heat oxidizes the faces; Belleville washers and torque stripes help.",
+   "distractors": [
+    "Preload rises with thermal cycling, plating cracks, galvanic corrosion follows; thread-locker and flat washers help.",
+    "Current crowding melts the plating, contact resistance falls, current hogging heats it; thicker busbars and fuses help.",
+    "Skin effect pushes DC current to the joint edges, $I^2R$ heat tarnishes them; wider busbars and silver plating help."
+   ]
+  },
+  {
+   "topic": "HV bay packaging: DFA & DFR",
+   "question": "Two identical-looking connectors sit within reach of each other's harnesses in the HV bay. Why is that a build-stopper rather than a training item, and what's the poka-yoke fix?",
+   "correct": "Mis-mating at 400 V can defeat the safety chain or short circuits irreversibly; fix with mechanically keyed connectors.",
+   "distractors": [
+    "Mis-mating at 400 V only delays the build while faults are traced; fix with colour-coded labels and operator sign-off.",
+    "Identical connectors double the spare-part count and inventory cost; fix with one common connector family throughout.",
+    "Adjacent connectors violate creepage distance between their housings; fix with wider spacing of the identical parts."
+   ]
+  },
+  {
+   "topic": "Battery test apparatus: loads & bidirectional supplies",
+   "question": "A 600 W load rated 120 V / 30 A refuses to pull 30 A from your cell at 2.8 V. Neither the power nor current rating is exceeded — what spec did you miss?",
+   "correct": "Minimum operating voltage: the FET bank needs voltage headroom, so available current derates toward zero at low volts.",
+   "distractors": [
+    "Slew rate: the control loop cannot ramp to 30 A fast enough at low volts, so the load times out before it settles.",
+    "Power envelope: the constant-power hyperbola clips available current below its rated value at low terminal voltages.",
+    "Voltage resolution: the 120 V range cannot resolve 2.8 V accurately, so the current loop refuses to regulate there."
+   ]
+  },
+  {
+   "topic": "Battery test apparatus: loads & bidirectional supplies",
+   "question": "What error does remote (4-wire) sense remove in cell testing, and how can the sense leads themselves create a hazard?",
+   "correct": "It removes lead and contact voltage drop; a broken or swapped sense lead makes the supply wind up its output.",
+   "distractors": [
+    "It removes lead and contact voltage drop; the sense leads carry the full test current and can overheat if thin.",
+    "It removes current-measurement offset in the shunt; a broken sense lead makes the supply shut its output off.",
+    "It removes thermocouple EMF at the cell tabs; a swapped sense lead makes the supply read current with reversed sign."
+   ]
+  },
+  {
+   "topic": "Battery test apparatus: loads & bidirectional supplies",
+   "question": "When does a bidirectional supply genuinely replace a supply-plus-load pair, and what's the energy argument for the price tag?",
+   "correct": "When the protocol crosses zero current seamlessly, as in regen cycling; it returns discharge energy to the grid.",
+   "distractors": [
+    "When the protocol needs currents beyond a single load's rating; it stores discharge energy in an internal battery.",
+    "When the protocol only ever discharges at constant current; it burns the discharge energy more efficiently as heat.",
+    "When the protocol needs finer voltage accuracy than a load gives; it halves charging energy by power-factor correction."
+   ]
+  },
+  {
+   "topic": "Composite enclosures & bonded joint testing",
+   "question": "Why does a longer overlap stop adding strength to a bonded lap joint beyond a certain length?",
+   "correct": "Shear stress concentrates at the overlap ends, so extra length only adds nearly unloaded middle (shear lag).",
+   "distractors": [
+    "Shear stress peaks at mid-overlap, so extra length only adds nearly unloaded material at the two ends.",
+    "Peel stress grows in proportion to overlap length, so extra length makes the joint fail in peel before shear.",
+    "Adhesive cures less completely in the middle of long overlaps, so extra length only adds weak, under-cured bond."
+   ]
+  },
+  {
+   "topic": "Composite enclosures & bonded joint testing",
+   "question": "The adhesive system was fully qualified during development. Why does production still cure witness coupons alongside every bond batch?",
+   "correct": "Strength depends on batch process variables that leave no visible trace; coupons prove that day's process.",
+   "distractors": [
+    "Qualification data expires statistically after a set number of builds; coupons re-prove the joint design each time.",
+    "Cured bonds can be fully verified by ultrasonic NDT anyway; coupons only calibrate the NDT equipment that day.",
+    "Strength depends on joint geometry, which drifts with tool wear; coupons measure that day's overlap dimensions."
+   ]
+  },
+  {
+   "topic": "Cell electrochemistry & chemistries",
+   "question": "Why does LFP's flat open-circuit-voltage curve, a feature for power delivery, become a problem for the BMS?",
+   "correct": "Voltage barely changes from ~20–90% SOC, so a few mV of measurement error becomes tens of percent SOC error.",
+   "distractors": [
+    "Voltage barely changes from ~20–90% SOC, so the BMS cannot detect overvoltage or undervoltage of a single cell.",
+    "Flat voltage hides current-sensor drift, so coulomb counting becomes unusable and voltage lookup must replace it.",
+    "Flat voltage means equal power at every SOC, so the BMS cannot enforce its power limits near empty or full."
+   ]
+  },
+  {
+   "topic": "Cell electrochemistry & chemistries",
+   "question": "NMC for a range-critical EV, LFP for a grid buffer — defend the stereotype on energy, safety, life/cost, and SOC estimability, and name when it flips.",
+   "correct": "NMC: higher voltage and specific energy; LFP: safer, longer-lived, cheaper but heavier; flips when lifetime cost beats mass.",
+   "distractors": [
+    "NMC: lower voltage but higher specific energy; LFP: safer and lighter per kWh; flips when energy density is existential.",
+    "NMC: higher energy and higher runaway onset; LFP: cheaper but shorter-lived; flips when cycle count is the business case.",
+    "NMC: higher energy and a flat OCV for the BMS; LFP: safer with sloped OCV; flips when SOC accuracy outweighs pack mass."
+   ]
+  },
+  {
+   "topic": "Cell electrochemistry & chemistries",
+   "question": "An 'energy' cell and a 'power' cell of the same chemistry and format — what's physically different inside, and what breaks if you swap them?",
+   "correct": "Energy cells use thick, dense electrodes; in power duty they overheat and risk lithium plating on fast charge.",
+   "distractors": [
+    "Energy cells use thin electrodes with more foil; in power duty they overheat and risk plating on fast discharge.",
+    "Energy cells use thick, dense electrodes; in power duty their lower resistance lets them over-deliver current.",
+    "Energy cells use more electrolyte and thinner separator; in power duty they short internally at high current."
+   ]
+  },
+  {
+   "topic": "Plating, galvanic corrosion & intermetallics",
+   "question": "Why is a steel fastener in an aluminum HV busbar joint a corrosion problem, but an aluminum rivet in a steel panel even worse?",
+   "correct": "Aluminum is the anode in both, but the rivet is a tiny anode facing a large cathode, concentrating the attack.",
+   "distractors": [
+    "Steel is the anode in both, but the rivet is a tiny cathode facing a large anode, concentrating the attack.",
+    "Aluminum is the anode in both, but the rivet's larger potential difference to steel speeds up the attack.",
+    "The anode swaps between the cases, and the rivet's oxide film is thinner than the busbar's, so it dissolves faster."
+   ]
+  },
+  {
+   "topic": "Plating, galvanic corrosion & intermetallics",
+   "question": "Why is gold plated only a fraction of a micron thick over a nickel underlayer, rather than thicker gold straight onto the copper?",
+   "correct": "Gold gives the noble contact surface; nickel blocks copper diffusion through it and adds hardness against fretting.",
+   "distractors": [
+    "Gold gives the noble contact surface; nickel is there to improve solderability and lower the bulk resistance.",
+    "Gold gives the bulk conductivity; nickel is a sacrificial anode that corrodes to protect the copper underneath.",
+    "Gold blocks copper diffusion to the surface; nickel supplies the low, stable contact resistance at the mating face."
+   ]
+  },
+  {
+   "topic": "Cell heat generation mechanisms",
+   "question": "A cell measurably cools during part of a low-rate charge. Which heat term explains this and why doesn't it help at high rate?",
+   "correct": "Reversible entropic heat $T\\Delta S$, which scales with $I$ while Joule heating scales with $I^2$ and buries it.",
+   "distractors": [
+    "Reversible entropic heat $T\\Delta S$, which is independent of $I$ while Joule heating scales with $I$ and buries it.",
+    "Concentration overpotential heat, which is negative on charge and scales with $I$ while Joule heating scales with $I^2$.",
+    "Endothermic SEI side reactions, which stay constant with $I$ while Joule heating scales with $I^2$ and buries them."
+   ]
+  },
+  {
+   "topic": "Cell heat generation mechanisms",
+   "question": "Raising continuous current 41% doubles the pack's heat load. What law is that, and why must the cooling system be sized for end-of-life cells anyway?",
+   "correct": "$Q = I^2R$, so $1.41^2 = 2$; resistance grows with age, so the same duty cycle generates more heat at end of life.",
+   "distractors": [
+    "$Q = I^2R$, so $1.41^2 = 2$; capacity fades with age, so the same duty cycle is a lower C-rate at end of life.",
+    "$Q = IV$, so heat tracks power; coolant degrades with age, so the same heat load is harder to reject at end of life.",
+    "$Q = I^2R$, so $1.41^2 = 2$; entropic heat grows with age, so the reversible term dominates heating at end of life."
+   ]
+  },
+  {
+   "topic": "BMS architecture & cell balancing",
+   "question": "Passive balancing literally burns energy, yet it dominates production packs. When does active balancing actually earn its cost and complexity?",
+   "correct": "When imbalance is large or energy precious: mismatched or second-life cells, long strings, or supporting a weak cell.",
+   "distractors": [
+    "When cells are healthy and well matched: milliamp-hour daily drift is corrected faster by shuttling than by bleeding.",
+    "When the pack is LFP: the flat OCV curve stops bleed resistors from working, so charge must be shuttled instead.",
+    "When a cell has lost capacity: active shuttling permanently restores the weak cell's capacity to match the string."
+   ]
+  },
+  {
+   "topic": "BMS architecture & cell balancing",
+   "question": "Why does one weak cell set the capacity of a 100-cell series string — and why can't the charger just push a little more in to compensate?",
+   "correct": "Same current through all, so the weakest cell hits both voltage limits first; pushing more in overcharges it.",
+   "distractors": [
+    "Same voltage across all, so the weakest cell takes the least current; pushing more in overheats the charger.",
+    "Same current through all, so the strongest cell hits both voltage limits first; pushing more in overcharges it.",
+    "Same current through all, so the weakest cell hits the top limit last; pushing more in is undone by balancing."
+   ]
+  },
+  {
+   "topic": "BMS architecture & cell balancing",
+   "question": "Why is balancing scheduled near the top of charge rather than mid-discharge?",
+   "correct": "Near full the OCV curve is steep, so voltage differences reveal real SOC differences; mid-curve they are just noise.",
+   "distractors": [
+    "Near full the OCV curve is flat, so all cells read the same voltage and bleed equally; mid-curve they diverge too fast.",
+    "Near full the cell resistance is lowest, so bleed currents can be largest; mid-curve resistance limits them to noise.",
+    "Near full the cells have equal capacity, so equal voltages mean equal charge; mid-curve capacity differences dominate."
+   ]
+  },
+  {
+   "topic": "SOC & SOH estimation",
+   "question": "With a perfect initial SOC, why does pure coulomb counting still walk away from the truth — name the three drift sources and what anchors it back.",
+   "correct": "Sensor offset integrates, coulombic efficiency is below 1, and Q fades; OCV rests or full-charge resets anchor it.",
+   "distractors": [
+    "Sensor noise averages out, but temperature, hysteresis and self-heating bias it; a longer integration window anchors it.",
+    "Voltage-sensor offset, OCV hysteresis and cell imbalance accumulate; periodic recalibration of the shunt anchors it.",
+    "Sensor offset integrates, efficiency exceeds 1, and Q grows with age; resetting to 50% at every key-on anchors it."
+   ]
+  },
+  {
+   "topic": "SOC & SOH estimation",
+   "question": "A pack reports 95% capacity SOH yet fails its application in winter. Which second health number did the spec miss, and why do the two diverge?",
+   "correct": "Resistance growth (power SOH): it limits power via $I \\cdot R$ sag and ages by different mechanisms than capacity.",
+   "distractors": [
+    "Self-discharge rate (leakage SOH): it drains the pack overnight in the cold and ages independently of capacity.",
+    "Coulombic efficiency (charge SOH): it limits energy returned per cycle and falls in the cold faster than capacity.",
+    "Cell imbalance (balance SOH): it limits usable energy via the weakest cell and widens in the cold unlike capacity."
+   ]
+  },
+  {
+   "topic": "Battery degradation & aging mechanisms",
+   "question": "A telecom backup battery and an e-bike battery both die in four years. Different killers — what aged each, and why does mixing up the fixes waste money?",
+   "correct": "Backup: calendar aging at high SOC and heat, fix with lower float and cooling; e-bike: cycle damage, fix with shallower window.",
+   "distractors": [
+    "Backup: cycle damage from float ripple, fix with cycle-rated cells; e-bike: calendar aging, fix with storage at full charge.",
+    "Backup: lithium plating from trickle charge, fix with a warmer cabinet; e-bike: calendar aging, fix with cooler storage.",
+    "Backup: calendar aging at low SOC and cold, fix with full float and heating; e-bike: cycle damage, fix with deeper cycling."
+   ]
+  },
+  {
+   "topic": "Battery degradation & aging mechanisms",
+   "question": "Why does charging below ~0 °C at normal rates damage a cell when discharging at the same temperature is merely inefficient?",
+   "correct": "Cold slows intercalation, so anode potential drops below 0 V vs Li/Li+ and lithium plates; discharge has no plating path.",
+   "distractors": [
+    "Cold freezes the electrolyte, so charge current cracks the separator; discharge current flows the other way and avoids it.",
+    "Cold slows intercalation, so cathode potential rises past its limit and releases oxygen; discharge lowers it instead.",
+    "Cold thickens the SEI, so charging strips it off and exposes graphite; discharge rebuilds the layer and so is harmless."
+   ]
+  },
+  {
+   "topic": "Precharge & contactor sequencing",
+   "question": "Why does the precharge resistor absorb exactly ½CV² no matter what resistance you pick — and what does R actually control?",
+   "correct": "The integral of $I^2R$ over the exponential is $\\frac{1}{2}CV^2$ for any R; R sets only peak current and wait time.",
+   "distractors": [
+    "The integral of $I^2R$ over the exponential is $\\frac{1}{2}CV^2$ for any R; R sets only the final link voltage reached.",
+    "The resistor and capacitor form a divider that splits $CV^2$ evenly for any R; R sets only the stored link energy.",
+    "The capacitor returns half of its $CV^2$ to the resistor at closing for any R; R sets only the contactor arc voltage."
+   ]
+  },
+  {
+   "topic": "Precharge & contactor sequencing",
+   "question": "At shutdown the contactors are commanded open but the DC-link voltage doesn't fall. What happened, why is it dangerous, and what check should have caught it before the NEXT drive cycle?",
+   "correct": "A welded contactor keeps HV on the bus; a per-cycle weld check opening one contactor at a time should catch it.",
+   "distractors": [
+    "A tripped interlock loop keeps HV on the bus; a per-cycle insulation-resistance check to chassis should catch it.",
+    "A blown main fuse keeps HV on the bus; a per-cycle continuity check through the precharge resistor should catch it.",
+    "A shorted load keeps HV on the bus; a per-cycle precharge timeout watching the link voltage rise should catch it."
+   ]
+  },
+  {
+   "topic": "Precharge & contactor sequencing",
+   "question": "Why close the negative contactor first, precharge second, and the positive main last — what is each step's closure protected by?",
+   "correct": "Negative closes into no circuit, precharge closes with current limited to $V/R$, positive closes at near-zero ΔV.",
+   "distractors": [
+    "Negative closes at near-zero ΔV, precharge closes into no circuit, positive closes with current limited to $V/R$.",
+    "Negative closes with current limited to $V/R$, precharge closes at near-zero ΔV, positive closes into no circuit.",
+    "Negative closes into no circuit, precharge closes at near-zero ΔV, positive closes with current limited to $V/R$."
+   ]
+  },
+  {
+   "topic": "Pack thermal management",
+   "question": "Every cell stays inside its allowed temperature window, yet a steady 6 °C cell-to-cell gradient still costs pack life. Through what mechanism?",
+   "correct": "Arrhenius aging makes warmer cells fade faster, creating mismatch, and the weakest cell sets pack end of life.",
+   "distractors": [
+    "Thermal expansion mismatch between warm and cool cells fatigues the busbar welds, which sets pack end of life.",
+    "Warmer cells have lower resistance and so age slower, leaving the coolest cells to wear out and set end of life.",
+    "Thermoelectric currents circulate between warm and cool cells, steadily discharging the pack and wasting its life."
+   ]
+  },
+  {
+   "topic": "Pack thermal management",
+   "question": "When is forced air honestly enough for a pack, and what requirement most often flips the decision to a liquid cold plate?",
+   "correct": "Air suits gentle, intermittent duty with loose ΔT needs; DC fast charge or sustained high C-rate flips it to liquid.",
+   "distractors": [
+    "Air suits sustained high C-rate duty with tight ΔT needs; the need for cold-climate preheating flips it to liquid.",
+    "Air suits any duty provided the fan is large enough; only the packaging volume of the ducting flips it to liquid.",
+    "Air suits gentle, intermittent duty with loose ΔT needs; pack voltage rising above 400 V is what flips it to liquid."
+   ]
+  },
+  {
+   "topic": "Pack thermal management",
+   "question": "Cooling wants thermal paths between cells and the plate; propagation resistance wants cells isolated from each other. How do real packs satisfy both?",
+   "correct": "Make conduction directional: pull heat down into the plate and block lateral cell-to-cell paths with barriers.",
+   "distractors": [
+    "Make conduction lateral: link the cells with aluminium fins to share heat and isolate them all from the plate.",
+    "Make the plate do both: raise coolant flow so far that a runaway cell is quenched before its neighbours heat.",
+    "Make spacing do both: leave wide air gaps between the cells and rely on natural convection for normal cooling."
+   ]
+  },
+  {
+   "topic": "Fusing & overcurrent protection",
+   "question": "A fuse rated 58 V AC held fine in a 400 V DC pack short — until it didn't. What rating was ignored?",
+   "correct": "The DC voltage and interrupt rating: DC has no current zero-crossings, so the arc across the element persists.",
+   "distractors": [
+    "The continuous current rating: DC heats the element more than AC of equal RMS, so it melts at lower current.",
+    "The $I^2t$ melt rating: DC has no zero-crossings, so the element takes far longer to melt than it would on AC.",
+    "The ambient temperature derating: DC packs run hotter than AC gear, so the element opens before a real fault."
+   ]
+  },
+  {
+   "topic": "Fusing & overcurrent protection",
+   "question": "A 100 A fuse carries 115 A for hours without opening. Is it broken — and what should be protecting against that 'just-under' overload?",
+   "correct": "No: fuses carry ~110% indefinitely and open reliably only well above; mild overloads are the BMS's job.",
+   "distractors": [
+    "Yes: fuses must open within seconds at any current above rating; mild overloads are the fuse's own job.",
+    "No: fuses open only above about ten times rating; mild overloads are harmless and need no protection.",
+    "Yes: its element has aged and drifted upward in rating; mild overloads need a fresh, smaller fuse."
+   ]
+  },
+  {
+   "topic": "PCB design: the Altium workflow",
+   "question": "Why do current-shunt measurements demand Kelvin connections, and what does that physically look like in the layout?",
+   "correct": "Shunts are sub-milliohm, so sensing through power copper adds error; sense traces tap the inner pads, carrying no current.",
+   "distractors": [
+    "Shunts are high-impedance, so sense traces pick up noise; guard rings surround the shunt pads, tied to analog ground.",
+    "Shunts self-heat, so their resistance drifts; wide thermal-relief pours on both pads carry heat away from the part.",
+    "Shunts are sub-milliohm, so the signal is tiny; sense traces tap the outer power pours, kept wide to cut resistance."
+   ]
+  },
+  {
+   "topic": "PCB design: the Altium workflow",
+   "question": "The schematic simulates perfectly and the netlist is DRC-clean, yet the assembled board is scrap. What class of error survived every electrical check, and what gate catches it?",
+   "correct": "Library errors such as a mirrored or mis-pitched footprint; verify each footprint against the datasheet drawing.",
+   "distractors": [
+    "Connectivity errors such as unconnected nets or shorted drivers; run the electrical rules check on the schematic.",
+    "Spacing errors such as traces closer than minimum clearance; run the design rules check on the finished layout.",
+    "Component-value errors such as a wrong resistor or capacitor; rerun the circuit simulation with tolerances."
+   ]
+  },
+  {
+   "topic": "PCB design: the Altium workflow",
+   "question": "Your HV sense board passes electrical DRC but fails safety review on creepage. What's the distinction DRC missed, and what are the layout fixes?",
+   "correct": "DRC checked straight-line clearance, not the path along the surface; fix with wider spacing rules or milled slots.",
+   "distractors": [
+    "DRC checked the path along the surface, not straight-line clearance; fix with thicker soldermask or conformal coat.",
+    "DRC checked trace width, not dielectric thickness between layers; fix with thicker prepreg or an extra ground plane.",
+    "DRC checked straight-line clearance, not trace current capacity; fix with wider traces or heavier copper weight."
+   ]
+  },
+  {
+   "topic": "Seal design & leak testing",
+   "question": "Why does a pressure-decay leak test give false failures in the morning and false passes in the afternoon, and what's the fix?",
+   "correct": "Trapped-air pressure tracks temperature, so a cooling part mimics a leak; fix by temperature compensation or soak.",
+   "distractors": [
+    "Trapped-air pressure tracks temperature, so a warming part mimics a leak; fix by testing at a higher fill pressure.",
+    "Trapped-air pressure tracks humidity, so morning condensation mimics a leak; fix by drying the test air supply.",
+    "Seal rubber stiffens when cool, so morning parts really do leak more; fix by raising the squeeze on the O-ring."
+   ]
+  },
+  {
+   "topic": "Seal design & leak testing",
+   "question": "O-ring groove design holds squeeze in a band and caps fill around 85%. What fails at each extreme — too little squeeze, too much, and an overfilled groove?",
+   "correct": "Too little squeeze leaks at worst-case cold; too much damages and sets the ring; overfill extrudes it or jacks the joint.",
+   "distractors": [
+    "Too little squeeze extrudes the ring; too much leaks at worst-case cold; overfill merely raises the installation force.",
+    "Too little squeeze leaks at worst-case heat; too much seals better indefinitely; overfill compresses the rubber's volume.",
+    "Too little squeeze causes compression set; too much lets the ring roll and spiral; overfill starves the gland of lubricant."
+   ]
+  },
+  {
+   "topic": "Battery abuse testing & HV insulation",
+   "question": "Why can a pack that meets clearance requirements still fail insulation in service due to creepage, and what two design levers fix it?",
+   "correct": "Creepage runs along surfaces where dust and humidity form tracks; lengthen the surface path and use higher-CTI material.",
+   "distractors": [
+    "Creepage runs through air where altitude lowers breakdown strength; widen the air gap and pressurize the enclosure.",
+    "Creepage runs along surfaces where dust and humidity form tracks; shorten the surface path and use lower-CTI material.",
+    "Creepage runs through bulk insulation where voids cause corona; thicken the insulation and round off sharp edges."
+   ]
+  },
+  {
+   "topic": "Battery abuse testing & HV insulation",
+   "question": "Why is the trigger method — nail, film heater, overcharge — such a fought-over detail in propagation (PPR) testing?",
+   "correct": "Each trigger creates a different failure mode, heat and ejecta path, so results only compare at matched triggers.",
+   "distractors": [
+    "Each trigger creates the same runaway once started, so the dispute is only about test cost and lab turnaround.",
+    "Each trigger releases the same energy, but only nail tests are repeatable, so regulators accept no other method.",
+    "Each trigger creates a different failure mode, so labs average the results of all three to compare designs."
+   ]
+  },
+  {
+   "topic": "Structure-scale vibration testing & simulation",
+   "question": "Your shaker fixture has a resonance at 800 Hz, inside the test band. Why does a 'passing' endurance run mean nothing, and how should it have been caught?",
+   "correct": "The fixture resonance over- and under-tests the article versus the control point; survey the bare fixture beforehand.",
+   "distractors": [
+    "The fixture resonance adds damping that uniformly lowers article input; raise the control level by the measured Q.",
+    "The fixture resonance shifts the article's natural frequencies permanently; re-run the modal survey after the test.",
+    "The fixture resonance only affects the control accelerometer reading; move the accelerometer onto the shaker armature."
+   ]
+  },
+  {
+   "topic": "Structure-scale vibration testing & simulation",
+   "question": "FE modal frequencies match test within 2%, but the MAC values are poor. What does that combination tell you about the model — and about the test?",
+   "correct": "Frequencies match by compensating errors while mass and stiffness are misdistributed; sparse sensors may also alias shapes.",
+   "distractors": [
+    "Frequencies prove the model correct while MAC is only sensitive to damping; noisy accelerometers explain the poor values.",
+    "Frequencies match because damping is modelled correctly while mass is misdistributed; excess shaker force distorts shapes.",
+    "Frequencies and shapes are redundant checks, so the model is valid for stress; the MAC calculation itself needs rescaling."
+   ]
+  },
+  {
+   "topic": "Structure-scale vibration testing & simulation",
+   "question": "Mass and stiffness come from CAD, but vibration engineers insist damping must be measured. Why is damping different, and how much does guessing it cost?",
+   "correct": "Damping has no geometric theory, living in joint micro-slip; response scales as $1/(2\\zeta)$, so 2× error is 2× stress.",
+   "distractors": [
+    "Damping has no geometric theory, living in joint micro-slip; response scales as $1/\\zeta^2$, so 2× error is 4× stress.",
+    "Damping follows from material loss factor alone, set in CAD; response scales as $\\sqrt{\\zeta}$, so 2× error is 1.4× stress.",
+    "Damping depends only on the test fixture, not the article; response scales as $1/(2\\zeta)$, so 2× error is 2× frequency shift."
+   ]
+  }
+ ]
+}

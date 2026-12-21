@@ -1,5 +1,7 @@
 """All database access. apply_review() owns the FSRS state transition."""
 
+import json
+import re
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -480,7 +482,49 @@ class Repository:
             + (", lapses = 0" if reset else "") + " WHERE id = ?",
             (question, answer, question_id),
         )
+        if old and old["answer"] != answer:
+            # stored options were written against the old answer: they may no
+            # longer be wrong, or parallel to it
+            self.delete_choices(question_id)
         return reset
+
+    # ---------- stored multiple-choice options (Easy session) ----------
+
+    def get_choices(self, question_id: int) -> Optional[dict]:
+        """{"distractors": [str], "correct": short answer or None, "source": str} or None."""
+        row = self.db.fetch_one(
+            "SELECT * FROM question_choices WHERE question_id = ?", (question_id,))
+        if not row:
+            return None
+        try:
+            items = json.loads(row["distractors"])
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(items, list):
+            return None
+        return {"distractors": [d for d in items if isinstance(d, str) and d.strip()],
+                "correct": (row["correct"] or "").strip() or None,
+                "source": row["source"] or ""}
+
+    def set_choices(self, question_id: int, distractors: list[str],
+                    correct: Optional[str] = None, source: str = "import", conn=None) -> None:
+        sql = ("INSERT INTO question_choices (question_id, distractors, correct, source, created_at) "
+               "VALUES (?, ?, ?, ?, ?) ON CONFLICT(question_id) DO UPDATE SET "
+               "distractors = excluded.distractors, correct = excluded.correct, "
+               "source = excluded.source, created_at = excluded.created_at")
+        args = (question_id, json.dumps(list(distractors), ensure_ascii=False),
+                (correct or "").strip() or None, source, to_iso(datetime.now()))
+        if conn is not None:
+            conn.execute(sql, args)
+        else:
+            self.db.execute(sql, args)
+
+    def delete_choices(self, question_id: int) -> None:
+        self.db.execute("DELETE FROM question_choices WHERE question_id = ?", (question_id,))
+
+    def _drop_topic_choices(self, conn, learning_id: int) -> None:
+        conn.execute("DELETE FROM question_choices WHERE question_id IN "
+                     "(SELECT id FROM questions WHERE learning_id = ?)", (learning_id,))
 
     def reset_lapses(self, question_id: int) -> None:
         self.db.execute("UPDATE questions SET lapses = 0 WHERE id = ?", (question_id,))
@@ -591,6 +635,7 @@ class Repository:
         self, limit: int = 200, tag: Optional[str] = None,
         learning_id: Optional[int] = None, subject: Optional[str] = None,
         focus: bool = False, learning_ids: Optional[list[int]] = None,
+        prefer_choice: bool = False,
     ) -> list[Question]:
         """Build the review queue.
 
@@ -602,6 +647,8 @@ class Repository:
           would prime the rest);
         - new-card introductions are throttled by the new-per-day setting,
           focused topics claiming the budget first.
+        An Easy session (prefer_choice) puts question cards, the ones that can be
+        answered by multiple choice, ahead of free-recall and cloze cards.
         Topic-scoped practice (learning_id) skips the shaping — you asked for
         exactly these cards.
         """
@@ -661,6 +708,9 @@ class Repository:
         def risk(q: Question) -> tuple:
             back = (1, skipped[q.id]) if q.id in skipped else (0, "")
             is_focus = 0 if q.id in focused else 1
+            if prefer_choice:   # stays inside the skipped/focus tiers
+                pickable = q.card_type == "basic" and not re.search(r"\bsketch\b", q.question or "", re.I)
+                is_focus = (is_focus, 0 if pickable else 1)
             if q.state == int(State.NEW) or q.stability <= 0:
                 return (*back, is_focus, 1, 0.0)
             elapsed = 0.0
@@ -668,7 +718,7 @@ class Repository:
                 elapsed = (now - q.last_reviewed_at).total_seconds() / 86400
             recall = retrievability(q.stability, elapsed, weights)
             if q.id in cramming and recall < exam_rules.EXAM_PRIORITY_RECALL:
-                is_focus = 0
+                is_focus = (0, is_focus[1]) if prefer_choice else 0
             return (*back, is_focus, 0, recall)
 
         new_budget = max(0, self.get_new_per_day() - self.new_cards_today())
@@ -809,8 +859,14 @@ class Repository:
         self, q: Question, rating: int, recall_text: Optional[str] = None,
         confidence: Optional[int] = None, ai_verdict: Optional[str] = None,
         elapsed_ms: Optional[int] = None, bury_siblings: bool = True,
-        idea_results: Optional[str] = None,
+        idea_results: Optional[str] = None, mode: Optional[str] = None,
     ) -> ScheduleResult:
+        if mode == "choice":
+            # Recognising an answer among options is easier than recalling it:
+            # a pick never earns more than Good, and carries no confidence or
+            # AI verdict (so calibration stats only ever see typed recalls).
+            rating = min(int(rating), int(Rating.GOOD))
+            confidence = ai_verdict = None
         now = datetime.now()
         card = CardState(
             state=State(q.state), stability=q.stability, difficulty=q.difficulty,
@@ -844,8 +900,8 @@ class Repository:
                     lapses_before, last_reviewed_before,
                     stability_after, difficulty_after, state_after, next_review_after,
                     lapses_after, interval_after, elapsed_ms, idea_results,
-                    step_before, step_after
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    step_before, step_after, mode
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     q.id, rating, to_iso(now), recall_text, confidence, ai_verdict,
@@ -853,7 +909,7 @@ class Repository:
                     q.lapses, to_iso(q.last_reviewed_at),
                     result.stability, result.difficulty, int(result.state),
                     to_iso(result.next_review_at), result.lapses, result.interval_days,
-                    elapsed_ms, idea_results, q.step, result.step,
+                    elapsed_ms, idea_results, q.step, result.step, mode,
                 ),
             )
             conn.commit()
@@ -1026,6 +1082,7 @@ class Repository:
                     "SELECT id, answer FROM questions WHERE learning_id = ?", (learning_id,)).fetchall():
                 conn.execute("UPDATE questions SET answer = ? WHERE id = ?",
                              ((r["answer"] or "").rstrip() + "\n" + line, r["id"]))
+            self._drop_topic_choices(conn, learning_id)   # the answers changed
             conn.commit()
 
     _ASSOC_PREFIXES = ("your association:", "🧷 your association:")
@@ -1048,6 +1105,7 @@ class Repository:
                     lines.append(line)
                 conn.execute("UPDATE questions SET answer = ? WHERE id = ?",
                              ("\n".join(lines), r["id"]))
+            self._drop_topic_choices(conn, learning_id)   # the answers changed
             conn.commit()
 
     # ---------- cloud audit log ----------

@@ -8,6 +8,7 @@ rules on every write. Works whether or not the app is running.
     python tools/rr.py map weak [-n 15]                   weakest items, with paths
     python tools/rr.py topics list [--unplaced] [--search WORDS]
     python tools/rr.py topics show ID
+    python tools/rr.py cards export [-o FILE]             question cards as JSON (read-only)
 
 `map apply` previews by default and changes nothing; --yes applies, and
 --delete is also required when the file drops existing items.
@@ -20,6 +21,7 @@ as "rr CLI". Only the map is writable; topics and cards are read-only here.
 """
 
 import argparse
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from app.core.choices import eligible                             # noqa: E402
 from app.core.fsrs import retrievability                          # noqa: E402
 from app.db.database import from_iso                              # noqa: E402
 from app.db.knowledge_map import MapStore                         # noqa: E402
@@ -191,6 +194,33 @@ def topics_show(ctx: Ctx, args) -> int:
     return 0
 
 
+# ---------- cards (read-only) ----------
+
+def cards_export(ctx: Ctx, args) -> int:
+    """Question cards that can be multiple choice, as JSON: the input for
+    writing answer options. The owner imports the result themselves
+    (Settings › Your data); nothing here writes."""
+    hidden = _hidden_ids(ctx.repo)
+    have = {r["question_id"] for r in ctx.repo.db.fetch_all("SELECT question_id FROM question_choices")}
+    rows = ctx.repo.db.fetch_all(
+        """
+        SELECT q.id, q.question, q.answer, q.card_type, l.id AS lid, l.title, l.subject
+        FROM questions q JOIN learnings l ON l.id = q.learning_id
+        WHERE l.is_active = 1 AND q.suspended = 0 AND q.card_type = 'basic'
+        ORDER BY l.subject COLLATE NOCASE, l.title COLLATE NOCASE, q.id
+        """)
+    cards = [
+        {"question_id": r["id"], "topic_id": r["lid"], "topic": ctx.redact(r["title"]),
+         "subject": ctx.redact(r["subject"] or ""), "question": ctx.redact(r["question"]),
+         "answer": ctx.redact(r["answer"]), "has_choices": r["id"] in have}
+        for r in rows
+        if r["lid"] not in hidden and eligible(r["card_type"], r["question"], r["answer"])
+    ]
+    doc = {"format": "recall-and-reflect/cards", "version": 1, "cards": cards}
+    ctx.emit("cards export", json.dumps(doc, ensure_ascii=False, indent=1), args.output)
+    return 0
+
+
 def main(argv=None, ctx: Ctx | None = None) -> int:
     p = argparse.ArgumentParser(prog="rr", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="group", required=True)
@@ -217,6 +247,11 @@ def main(argv=None, ctx: Ctx | None = None) -> int:
     ts = t.add_parser("show", help="one topic: content, key ideas, where it sits in the map")
     ts.add_argument("id", type=int)
     ts.set_defaults(fn=topics_show)
+
+    c = sub.add_parser("cards", help="your question cards (read-only)").add_subparsers(dest="cmd", required=True)
+    ce = c.add_parser("export", help="question cards that can be multiple choice, as JSON")
+    ce.add_argument("-o", "--output", help="write to a file instead of stdout")
+    ce.set_defaults(fn=cards_export)
 
     args = p.parse_args(argv)
     return args.fn(ctx or Ctx(), args)

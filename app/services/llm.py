@@ -182,6 +182,10 @@ class PrettyText(BaseModel):
     text: str = Field(default="", description="the same text with math typeset as $...$ TeX")
 
 
+class Distractors(BaseModel):
+    distractors: list[str] = Field(default_factory=list, description="plausible but wrong answers")
+
+
 class FocusPlan(BaseModel):
     subjects: list[str] = Field(default_factory=list, description="existing subject names the user wants to prioritize")
     learning_ids: list[int] = Field(default_factory=list, description="ids of specific topics the user wants to prioritize")
@@ -377,6 +381,16 @@ Each topic is a concise title (a concept, skill, result, or fact worth rememberi
 its own), plus an optional one-line note ONLY if the text says something specific about
 it. Split granularly enough that each could be reviewed separately, but never invent
 topics that aren't in the text. Output only the structured object."""
+
+
+_DISTRACTOR_SYSTEM = """You write the WRONG options for a multiple-choice study question.
+
+Given a question and its correct answer, write the requested number of answers that are
+plausible to someone who half-remembers the material but are clearly incorrect: a common
+misconception, a reversed relationship, a neighbouring concept, a wrong number or cause.
+Match the correct answer's length, tone and level of detail so it does not stand out.
+Never restate or paraphrase the correct answer, never write "all/none of the above",
+and make each option different from the others. Output only the structured object."""
 
 
 ASSISTANT_SYSTEM = """You are Ask R&R, the helper inside Recall & Reflect, a local study app. Views: Today
@@ -686,6 +700,19 @@ class LLMService:
             verdict = "partial"
         return {"verdict": verdict, "missing": grade.missing.strip(), "poke": grade.poke.strip()}
 
+    def choice_distractors(self, question: str, answer: str, n: int = 3) -> list[str]:
+        """Wrong options for an Easy-session card that the library can't fill.
+        Local fast model only; this is never routed to the cloud."""
+        prompt = (f"Question:\n{question}\n\nCorrect answer:\n{clip_middle(answer, 800)}\n\n"
+                  f"Write {n} wrong option{'s' if n != 1 else ''}.")
+        messages = [
+            {"role": "system", "content": _DISTRACTOR_SYSTEM},
+            {"role": "user", "content": prompt},
+        ]
+        result = self._complete_json(messages, Distractors, temperature=0.6, num_predict=600,
+                                     fast=True, think=False)
+        return [d.strip() for d in result.distractors if d and d.strip()][:n]
+
     def suggest_subject(self, text: str, existing: list[str]) -> str:
         ex = ", ".join(existing) if existing else "(none yet)"
         messages = [
@@ -854,6 +881,11 @@ def prompt_catalog() -> list[dict]:
          "styled": False, "reasoning": "off",
          "what": "Grades a card answer against its reference, then pokes at the gap.",
          "system": _GRADE_SYSTEM},
+        {"id": "distractors", "name": "Easy session options", "runs": "fast", "cloud": False,
+         "styled": False, "reasoning": "off",
+         "what": "Writes wrong options for a multiple-choice card, only when your own "
+                 "cards can't supply three. Never used for People.",
+         "system": _DISTRACTOR_SYSTEM},
         {"id": "drill", "name": "Drill cards", "runs": "main", "cloud": False,
          "styled": True, "reasoning": "default",
          "what": "Writes one focused question for an idea you've missed twice running.",

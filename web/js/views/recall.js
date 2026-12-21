@@ -49,12 +49,18 @@ export async function render({ params } = {}) {
 
   const data = await api.queue({ tag: params?.tag || null, learning_id: params?.learning || null,
     subject: params?.subject, limit: params?.limit || null,
-    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null });
+    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null,
+    easy: params?.easy === '1' });
   const cards = data.cards;
+
+  // Easy session (?easy=1): question cards are answered by picking one of four
+  // options; everything else is think-then-reveal. No typing, no confidence.
+  let easy = params?.easy === '1';
+  const choiceable = (c) => c.card_type === 'basic' && !isSketch(c);
 
   // Scheduled teach swap-in: at most one solid topic per session teaches instead
   // of recalling (deterministic per day, ~1 in 3 of the eligible).
-  if (llmOk) {
+  if (llmOk && !easy) {
     const candidate = cards.find(c => c.teach_eligible && (c.id + new Date().getDate()) % 3 === 0);
     if (candidate) candidate._teach = true;
   }
@@ -77,9 +83,13 @@ export async function render({ params } = {}) {
   // top progress
   const progLabel = el('div', { class: 'prog-label' });
   const progBar = el('div', { class: 'progress', style: { flex: '1' } }, el('i'));
+  const easyTag = easy ? el('button', { class: 'btn-ghost card-act',
+    title: 'Type your answers for the rest of this session',
+    onClick: () => { easy = false; easyTag.remove(); if (!revealed && !held) showCard(); } },
+    'Easy · switch to normal') : null;
   wrap.append(el('div', { class: 'review-top' },
     el('button', { class: 'btn btn-ghost', style: { padding: '6px 10px' }, onClick: () => navigate('#/today') }, '✕ Exit'),
-    progBar, progLabel));
+    progBar, progLabel, easyTag));
 
   const stage = el('div', {});           // rebuilt per card / phase
   wrap.append(stage);
@@ -87,6 +97,9 @@ export async function render({ params } = {}) {
   let idx = 0, revealed = false, confidence = null, hints = 0, cardStart = 0, verdict = null;
   let reviewedCount = 0, correctish = 0, lastRecall = '', suggested = null, rateGrid = null;
   let ideaResults = null;
+  // Easy session: `choice` is set while a card's options are on screen;
+  // `allowed` limits the ratings once one is picked (a pick tops out at Good).
+  let choice = null, allowed = null, loading = false, renderToken = 0;
   // Leeches: cards that keep lapsing. `held` = the card on screen was just rated
   // into one; idx already points at the next card while the notice is offered.
   let held = false;
@@ -106,6 +119,8 @@ export async function render({ params } = {}) {
     if (idx >= total()) return finish();
     revealed = false; confidence = null; hints = 0; verdict = null; suggested = null; rateGrid = null;
     ideaResults = null; held = false;
+    choice = null; allowed = null; loading = false;
+    const token = ++renderToken;
     cardStart = Date.now();
     updateProgress();
     clear(stage);
@@ -143,6 +158,23 @@ export async function render({ params } = {}) {
     if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
+    stage._recallInput = null; stage._hintBox = null; stage._showHint = null;
+    if (easy && choiceable(c) && c._choices !== null) {
+      renderMathIn(qcard);
+      if (c._choices === undefined) {       // not asked yet: null = no options for this card
+        loading = true;
+        stage.append(el('div', { class: 'row', style: { justifyContent: 'center', padding: '18px' } },
+          el('span', { class: 'spin' })));
+        api.choices(c.id).then(r => (r && r.options ? r : null)).catch(() => null).then(r => {
+          c._choices = r;
+          if (token === renderToken && current() === c) showCard();
+        });
+        return;
+      }
+      showOptions(c);
+      return;
+    }
+
     const recallInput = el('textarea', { class: 'input', rows: '3', placeholder:
       isPerson(c) ? 'Their name; typing it out is what makes it stick. Add whatever else comes back…'
       : isSketch(c) ? 'Optional: list the features you drew (axes, shape, landmarks) and the AI will check them…'
@@ -159,19 +191,21 @@ export async function render({ params } = {}) {
     const hintBtn = el('button', { class: 'btn btn-ghost', onClick: showHint }, 'Hint (H)');
     const revealBtn = el('button', { class: 'btn btn-primary btn-lg', onClick: reveal }, 'Reveal answer ·  Space');
 
+    // Easy session, card without options: think, then reveal. Nothing to type.
     stage.append(
       el('div', { class: 'stack', style: { marginTop: '18px' } },
-        recallInput,
-        el('div', { class: 'muted center', style: { fontSize: '12px' } }, 'How sure are you, before you peek?',
+        easy ? null : recallInput,
+        easy ? null : el('div', { class: 'muted center', style: { fontSize: '12px' } }, 'How sure are you, before you peek?',
           infoTip('Committing to a confidence first makes recall more effortful, and being surprised by a confident miss helps the correction stick (the hypercorrection effect).')),
-        confRow,
+        easy ? null : confRow,
         hintBox,
         el('div', { class: 'row', style: { justifyContent: 'center', gap: '10px', marginTop: '4px' } }, hintBtn, revealBtn)));
 
-    stage._recallInput = recallInput;
+    stage._recallInput = easy ? null : recallInput;
     stage._hintBox = hintBox;
     renderMathIn(qcard);
-    setTimeout(() => recallInput.focus(), 30);
+    if (!easy) setTimeout(() => recallInput.focus(), 30);
+    else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 
     function showHint() {
       const maxHints = c.ideas && c.ideas.length ? c.ideas.length : 3;
@@ -182,8 +216,62 @@ export async function render({ params } = {}) {
     stage._showHint = showHint;
   }
 
+  // ---------- Easy session: pick one of four ----------
+  function showOptions(c) {
+    const { options, correct } = c._choices;
+    const buttons = options.map((text, i) => el('button', { class: 'choice', onClick: () => pick(i) },
+      el('span', { class: 'key' }, String(i + 1)),
+      el('span', { class: 't' }, text)));
+    const list = el('div', { class: 'choice-list' }, ...buttons);
+    choice = { correct, buttons, text: options[correct], picked: null, hinted: false };
+    stage.append(list);
+    renderMathIn(list);
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    // Hint: take one wrong option away (once).
+    stage._showHint = () => {
+      if (!choice || choice.hinted || choice.picked != null) return;
+      choice.hinted = true;
+      const wrong = buttons.map((_, i) => i).filter(i => i !== correct);
+      const out = buttons[wrong[c.id % wrong.length]];
+      out.disabled = true; out.classList.add('out');
+    };
+  }
+
+  function pick(i) {
+    if (!choice || choice.picked != null || held || !choice.buttons[i] || choice.buttons[i].disabled) return;
+    const c = current();
+    const right = i === choice.correct;
+    choice.picked = i;
+    revealed = true;
+    choice.buttons.forEach((b, n) => {
+      b.disabled = true;
+      if (n === choice.correct) { b.classList.add('right'); b.firstChild.textContent = '✓'; }
+      else if (n === i) { b.classList.add('wrong'); b.firstChild.textContent = '✕'; }
+    });
+    // The full answer, unless the right option already is the full answer.
+    let answerBox = null;
+    if (choice.text.trim() !== (c.answer || '').trim()) {
+      answerBox = el('div', { class: 'a-reveal' },
+        el('div', { class: 'lbl' }, 'Answer'),
+        el('div', { class: 'a' }, c.answer));
+      stage.append(answerBox);
+      renderMathIn(answerBox);
+    }
+    if (isPerson(c)) stage.append(personPanel(c, answerBox || el('div', {})));
+    // Recognising is easier than recalling: right = Hard or Good, wrong = Again.
+    allowed = right ? [2, 3] : [1];
+    suggested = right ? 3 : 1;
+    rateGrid = buildRateGrid(c, allowed);
+    stage.append(rateGrid);
+    stage.append(el('div', { class: 'row', style: { justifyContent: 'center', gap: '14px', marginTop: '12px' } },
+      el('span', { class: 'muted', style: { fontSize: '12px' } },
+        el('span', { class: 'kbd' }, 'Enter'), right ? ' Good' : ' continues'),
+      el('button', { class: 'btn-ghost', style: { fontSize: '12px', padding: '4px 8px' }, onClick: doUndo }, '↶ Undo (Z)')));
+    rateGrid.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   async function reveal() {
-    if (revealed || held) return;
+    if (revealed || held || choice || loading) return;
     revealed = true;
     const c = current();
     const recallText = (stage._recallInput?.value || '').trim();
@@ -377,14 +465,15 @@ export async function render({ params } = {}) {
       `AI suggests · ${v === 'correct' ? '✓ got it' : v === 'partial' ? '◐ partial' : '✕ missed'} · Enter`));
   }
 
-  function buildRateGrid(c) {
+  function buildRateGrid(c, only = null) {
     const grid = el('div', { class: 'rate-grid' });
     const defs = [
       ['again', 'Again', c.intervals.again, 1],
       ['hard', 'Hard', c.intervals.hard, 2],
       ['good', 'Good', c.intervals.good, 3],
       ['easy', 'Easy', c.intervals.easy, 4],
-    ];
+    ].filter(d => !only || only.includes(d[3]));
+    if (only) grid.style.gridTemplateColumns = `repeat(${defs.length}, 1fr)`;
     for (const [cls, name, iv, r] of defs) {
       grid.append(el('button', { class: 'rate-btn ' + cls, onClick: () => rate(r) },
         el('span', { class: 'name ' + cls }, name),
@@ -396,8 +485,14 @@ export async function render({ params } = {}) {
 
   async function rate(r) {
     if (!revealed) return;
+    if (allowed && !allowed.includes(r)) return;   // a pick offers Hard/Good, or Again
     const c = current();
-    const payload = {
+    const picked = !!choice;
+    const payload = picked ? {
+      question_id: c.id, rating: r, mode: 'choice',
+      elapsed_ms: Date.now() - cardStart,
+      bury: !params?.learning,
+    } : {
       question_id: c.id, rating: r,
       recall: lastRecall, confidence, ai_verdict: verdict,
       elapsed_ms: Date.now() - cardStart,
@@ -408,7 +503,7 @@ export async function render({ params } = {}) {
     let res = null;
     try { res = await api.answer(payload); } catch (e) { toast('Could not save: ' + e.message); }
     reviewedCount += 1;
-    if (verdict === 'correct' || (verdict == null && r >= 3)) correctish += 1;
+    if (picked ? r >= 2 : (verdict === 'correct' || (verdict == null && r >= 3))) correctish += 1;
     idx += 1;
     refreshBadge();
     if (res && res.leech && !lapsesOf(c)) {   // this lapse made it a leech: offer the fix once
@@ -509,6 +604,7 @@ export async function render({ params } = {}) {
       try {
         await api.updateCard(c.id, { question: q, answer: a });
         c.front = q; c.answer = a;
+        c._choices = undefined;                     // options follow the new text
         c.leech = false; newLeeches.delete(c.id);   // a rewritten leech starts over (server resets lapses)
         toast('Card updated');
         clear(slot);
@@ -599,12 +695,15 @@ export async function render({ params } = {}) {
     }
     if (e.key.toLowerCase() === 's') { e.preventDefault(); skipCard(); return; }
     if (!revealed) {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }
+      // options on screen: 1–4 pick one (they rate only once an answer is shown)
+      if (choice && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }
       else if (e.key.toLowerCase() === 'h') { e.preventDefault(); stage._showHint && stage._showHint(); }
       else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
     } else {
       if (['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); rate(Number(e.key)); }
       else if (e.key === 'Enter' && suggested) { e.preventDefault(); rate(suggested); }
+      else if (e.key === ' ' && allowed && allowed.length === 1) { e.preventDefault(); rate(allowed[0]); }
       else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
     }
   }

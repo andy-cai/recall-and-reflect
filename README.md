@@ -105,7 +105,7 @@ Four guarantees around that exception:
 
 ## Your data
 
-Settings → **Your data** has four buttons, all local:
+Settings → **Your data** has five buttons, all local:
 
 - **Export JSON** — everything in one versioned file: topics, key ideas, tags, cards
   with their scheduling state, reviews, the map and settings. People and Private topics
@@ -116,6 +116,13 @@ Settings → **Your data** has four buttons, all local:
 - **Restore…** — loads an Export JSON file into an empty library. If yours isn't empty
   it asks before replacing it, and backs up the current database first. A restore never
   switches cloud assist on.
+- **Import answer options…** — multiple-choice options for the Easy session, from a
+  JSON file: `{"format": "recall-and-reflect/choices", "version": 1, "items": [...]}`.
+  Each item names a card by `question_id` or by `topic` title, plus its `question`
+  text (which must match the card as it reads now), at least three `distractors`, and
+  optionally a short `correct` form of the answer to show as the right option. Items
+  that don't fit a card are skipped and counted. Editing a card's answer drops its
+  stored options.
 
 To go back to a file backup, stop the app and copy it over `data/recall.db`.
 
@@ -145,6 +152,7 @@ benchmark scores, and "What the AI is asked" shows every system prompt verbatim.
 |-------|--------------|
 | **Reflect** | Free-flow chat → 2–3 generative follow-ups (skippable) → the AI distills editable **key ideas** (the rubric your recall is graded against) + optional detail questions → save. |
 | **Recall** | Free recall (type it) → confidence → AI grades **per key idea** (✓/◐/✕ checklist) + one Socratic poke → rate (1–4, with the verdict-consistent rating pre-highlighted — `Enter` takes it). Confident misses return at the end of the session and a bit sooner next time (hypercorrection). An idea missed twice in a row earns its own drill card. **Sketch tasks** ("Sketch the S-N curve…") are drawn on nearby paper; the reveal is a feature checklist (axes, shape, landmarks), and anything you type about your drawing gets the AI check. |
+| **Easy session** | For a day you'd otherwise skip (Today › **Easy session**; the evening wind-down uses it too). Question cards become multiple choice: pick one of four with `1`–`4`, no typing, no confidence, no AI grading. A right pick offers Hard or Good (`Enter` = Good), a wrong one Again; a pick never earns Easy, because recognising is easier than recalling. The wrong options are ones written for the card when it has them (the starter curriculum ships with them; Settings › Your data › *Import answer options…* adds your own), otherwise answers from your other cards, nearest topics first, with the local model filling a gap. People cards only draw from other People cards, and nothing draws from People or Private topics. Free-recall, cloze and sketch cards are think-then-reveal. `H` removes one wrong option; *switch to normal* in the header goes back to typing. |
 | **Organize** | Each note gets a **Subject** (its home area). The Library's *Explore* view groups concepts by subject, and the local AI can suggest subjects for an uncategorized backlog (you approve). |
 | **Map** | Library › **Map** is an editable outline of the areas you want to keep (a degree review, a job's skill tree). Items link to topics, and each item's status is **computed from your reviews**, never highlighted by hand: solid (recall ≥ 85%), fading (60–85%), shaky (< 60%, an idea missed twice running, or flagged `!`), new, or no cards yet. Outliner keys: `Enter` edit / new item below, `Tab` / `⇧Tab` indent, `Alt+↑↓` move, `←→` fold, `Del` remove. *Cover in Reflect* turns an uncovered item into a topic that files itself there; *Place topics* matches unplaced topics to items (wording, plus meaning with an embed model; you confirm); an inbox holds gaps you haven't placed. The **Atlas** (also on Today) draws the whole map as blocks sized by how much is in them and tinted by how well they're holding; click one for its weakest items or to review just that branch. |
 | **Focus** | Prioritize what matters now: star topics in the Library, focus a whole subject, or just tell Today *"vibrations final next week"* — the local model matches it to your real topics (you confirm). Focused topics jump every queue and claim the new-card budget first. |

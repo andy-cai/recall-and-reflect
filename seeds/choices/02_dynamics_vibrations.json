@@ -1,0 +1,416 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Moving reference frames: velocity & acceleration",
+   "question": "Where does the factor of 2 in the Coriolis term $2\\Omega\\times v_{rel}$ come from?",
+   "correct": "Two equal effects: the frame rotating $v_{rel}$, and the changing position altering the transport velocity $\\Omega\\times r$.",
+   "distractors": [
+    "Two equal effects: the centripetal term $\\Omega\\times(\\Omega\\times r)$ counted once for each of the two frames involved.",
+    "It comes from differentiating $\\frac{1}{2}\\Omega^2 r^2$: the same factor of 2 that turns a kinetic energy into a force.",
+    "Two equal effects: the frame's angular acceleration $\\dot{\\Omega}\\times r$, and the rotation of the position vector $r$."
+   ]
+  },
+  {
+   "topic": "Moving reference frames: velocity & acceleration",
+   "question": "A pin slides outward at constant speed along a slot in a turntable spinning at constant $\\Omega$. What force must the slot wall exert, and which acceleration term demands it?",
+   "correct": "A sideways (tangential) force $F = 2m\\Omega v_{rel}$, demanded by the Coriolis term.",
+   "distractors": [
+    "A sideways (tangential) force $F = m\\Omega v_{rel}$, demanded by the Coriolis term.",
+    "A radial force $F = m\\Omega^2 r$ along the slot, demanded by the centripetal term.",
+    "No force at all, since the pin's speed along the slot and $\\Omega$ are both constant."
+   ]
+  },
+  {
+   "topic": "Mass moment of inertia & the inertia matrix",
+   "question": "A rotor is statically balanced (CM on the axis) but still shakes its bearings at speed. What's wrong, and what does it mean in inertia terms?",
+   "correct": "Dynamic imbalance: nonzero products of inertia, so the spin axis isn't a principal axis and $H$ isn't parallel to $\\omega$.",
+   "distractors": [
+    "Static imbalance: the CM sits off the spin axis, so a centrifugal force $me\\omega^2$ rotates with the shaft at speed.",
+    "Excess polar inertia: $I_{zz}$ about the spin axis is too large, so $H = I\\omega$ grows with speed and overloads the bearings.",
+    "Gyroscopic precession: gravity's torque on the spinning rotor forces $H$ to precess, loading the bearings once per rev."
+   ]
+  },
+  {
+   "topic": "Mass moment of inertia & the inertia matrix",
+   "question": "Toss a phone spinning about each of its three principal axes. Which one tumbles, and why does a spin-stabilized satellite care?",
+   "correct": "The intermediate axis tumbles; with energy dissipation a satellite ends up spinning about its maximum-inertia axis.",
+   "distractors": [
+    "The minimum-inertia axis tumbles; with energy dissipation a satellite ends up spinning about its intermediate axis.",
+    "The maximum-inertia axis tumbles; with energy dissipation a satellite ends up spinning about its minimum-inertia axis.",
+    "The intermediate axis tumbles; with energy dissipation a satellite ends up spinning about its minimum-inertia axis."
+   ]
+  },
+  {
+   "topic": "Impulse, momentum & impacts",
+   "question": "In a perfectly plastic collision (e = 0), where does the lost kinetic energy go, and why is momentum still conserved?",
+   "correct": "Energy goes into deformation, heat and vibration; momentum survives because contact forces are internal and equal-opposite.",
+   "distractors": [
+    "Energy goes into deformation, heat and vibration; momentum survives because the contact forces vanish when $e = 0$.",
+    "Energy is carried off as motion of the merged body; momentum survives because contact forces are internal and equal-opposite.",
+    "Energy is stored elastically and returned on rebound; momentum survives because the contact forces are conservative."
+   ]
+  },
+  {
+   "topic": "Impulse, momentum & impacts",
+   "question": "During impact analysis, weight and spring forces are routinely dropped from the momentum balance. When is that licensed, and what's the trap case?",
+   "correct": "When contact is brief so finite forces give negligible impulse; traps are long soft impacts and impulsive constraint reactions.",
+   "distractors": [
+    "When contact is brief so finite forces give negligible impulse; the only trap is a pinned body, whose pin reaction stays finite.",
+    "When the colliding bodies are stiff so finite forces do negligible work; traps are oblique impacts and impacts with $e < 1$.",
+    "When the impact is elastic so no impulse is lost to deformation; traps are plastic impacts and bodies that stick together."
+   ]
+  },
+  {
+   "topic": "Mechanisms: mobility & Grashof",
+   "question": "Kutzbach says your linkage has M = 0 but the physical prototype clearly moves. What's going on?",
+   "correct": "Special geometry such as equal parallel links makes constraints redundant; the formula counts topology, not dimensions.",
+   "distractors": [
+    "Joint clearances and link flexibility supply the motion; the formula is exact for any linkage that is truly rigid.",
+    "The ground link was wrongly counted in $n$; excluding it, as the formula requires, restores the missing freedom.",
+    "The linkage is non-Grashof, so no link can fully rotate; zero mobility only means it rocks rather than cranks."
+   ]
+  },
+  {
+   "topic": "Mechanisms: mobility & Grashof",
+   "question": "You need a motor-driven four-bar whose input rotates fully while the output rocks. Which Grashof condition and inversion do you specify — and what changes if you ground the shortest link instead?",
+   "correct": "Grashof with the shortest link as crank beside ground gives a crank-rocker; grounding the shortest gives a double-crank.",
+   "distractors": [
+    "Grashof with the shortest link as crank beside ground gives a crank-rocker; grounding the shortest gives a double-rocker.",
+    "Grashof with the shortest link as the coupler gives a crank-rocker; grounding the shortest link gives a double-crank.",
+    "Non-Grashof with the longest link as crank beside ground gives a crank-rocker; grounding the shortest gives a triple-rocker."
+   ]
+  },
+  {
+   "topic": "Velocity & acceleration analysis: IC's and polygons",
+   "question": "In a quick-return mechanism, when is the Coriolis acceleration component largest, and why do these mechanisms demand it in analysis?",
+   "correct": "When slider speed along the arm and the arm's $\\omega$ are both large; it is a slider-on-rotating-link mechanism.",
+   "distractors": [
+    "When the arm reverses at the stroke ends and its $\\alpha$ peaks; it is a slider-on-rotating-link mechanism.",
+    "When the slider is farthest from the pivot so $\\Omega^2 r$ peaks; it is a slider-on-rotating-link mechanism.",
+    "When the slider stops momentarily on the arm while $\\omega$ is large; it is a slider-on-rotating-link mechanism."
+   ]
+  },
+  {
+   "topic": "Velocity & acceleration analysis: IC's and polygons",
+   "question": "Two meshing gears plus the ground frame make three bodies. Where does Arnold-Kennedy force the gears' relative IC to sit, and what law of gearing falls out?",
+   "correct": "On the line of centers at the pitch point; a constant speed ratio requires the pitch point to stay fixed during mesh.",
+   "distractors": [
+    "On the line of action at the contact point; a constant speed ratio requires the contact point to stay fixed during mesh.",
+    "On the line of centers at its midpoint; a constant speed ratio requires the two gears to have equal pitch radii.",
+    "On the line of centers at the pitch point; a constant speed ratio requires the pressure angle to stay fixed during mesh."
+   ]
+  },
+  {
+   "topic": "D'Alembert's principle & inertia forces",
+   "question": "For bearing forces in a high-speed linkage, what does D'Alembert's trick buy you that raw Newton ($\\Sigma M = I\\alpha$) doesn't?",
+   "correct": "With $-ma$ and $-I\\alpha$ on the free body, you may sum moments about any convenient point to eliminate unknowns.",
+   "distractors": [
+    "With $-ma$ and $-I\\alpha$ on the free body, the joint reactions do no work and drop out of the equations entirely.",
+    "With $-ma$ and $-I\\alpha$ on the free body, accelerations need not be found from kinematics before solving for forces.",
+    "With $-ma$ and $-I\\alpha$ on the free body, the inertia terms cancel in pairs so each link becomes a two-force member."
+   ]
+  },
+  {
+   "topic": "D'Alembert's principle & inertia forces",
+   "question": "A linkage's shaking force has been balanced to zero, yet the frame still vibrates. What did the D'Alembert bookkeeping leave over?",
+   "correct": "The shaking moment: inertia forces sum to zero, but their moments and the $-I\\alpha$ torques form a time-varying couple.",
+   "distractors": [
+    "The second harmonic: inertia forces sum to zero only at the fundamental, leaving a net shaking force at $2\\omega$.",
+    "The Coriolis forces: the $-ma$ bookkeeping covers only normal and tangential terms, leaving $2\\Omega v_{rel}$ unbalanced.",
+    "The link weights: inertia forces sum to zero, but gravity on the moving links still gives a time-varying net force."
+   ]
+  },
+  {
+   "topic": "D'Alembert's principle & inertia forces",
+   "question": "When does treating 'centrifugal force' as a real force give correct answers, and what's the classic way to double-count it?",
+   "correct": "Valid when $m\\omega^2 r$ outward is written with $\\Sigma F = 0$; the error is also setting $\\Sigma F = ma$ on that same free body.",
+   "distractors": [
+    "Valid when $m\\omega^2 r$ outward is written with $\\Sigma F = ma$; the error is setting $\\Sigma F = 0$ on that same free body.",
+    "Valid when $m\\omega^2 r$ inward is written with $\\Sigma F = 0$; the error is also including the Coriolis force on that free body.",
+    "Valid only while $\\omega$ is constant, written with $\\Sigma F = 0$; the error is using it once the body has angular acceleration."
+   ]
+  },
+  {
+   "topic": "Deriving equations of motion (Newton, energy, Rayleigh)",
+   "question": "Rayleigh's quotient with a guessed mode shape always errs in which direction for the first natural frequency, and why?",
+   "correct": "It overestimates $\\omega_1$, because any shape other than the true mode adds constraint and stiffens the system.",
+   "distractors": [
+    "It underestimates $\\omega_1$, because any shape other than the true mode adds effective mass to the system.",
+    "It underestimates $\\omega_1$, because the assumed shape neglects the stiffness of the higher modes it leaves out.",
+    "It errs in either direction, because a guessed shape may be stiffer or more massive than the true mode."
+   ]
+  },
+  {
+   "topic": "Deriving equations of motion (Newton, energy, Rayleigh)",
+   "question": "Newton free-body vs the energy method for deriving an EOM: when does the energy method simply fail to deliver, and what does Newton cost you in exchange for generality?",
+   "correct": "Energy fails with damping, forcing or multiple DOF; Newton requires every constraint and internal force drawn correctly.",
+   "distractors": [
+    "Energy fails for nonlinear springs or large angles; Newton requires the system to be conservative to close the equations.",
+    "Energy fails with gravity or preloaded springs; Newton requires an assumed mode shape before the equation can be written.",
+    "Energy fails with damping, forcing or multiple DOF; Newton requires small motions since it cannot handle nonlinearity."
+   ]
+  },
+  {
+   "topic": "Free vibration & viscous damping regimes",
+   "question": "From a ring-down trace, amplitude drops from 12 mm to 6 mm over 5 cycles. Find ζ.",
+   "correct": "$\\delta = \\frac{1}{5}\\ln 2 = 0.139$, so $\\zeta \\approx \\delta/2\\pi = 0.022$.",
+   "distractors": [
+    "$\\delta = \\ln 2 = 0.693$, so $\\zeta \\approx \\delta/2\\pi = 0.110$.",
+    "$\\delta = \\frac{1}{5}\\ln 2 = 0.139$, so $\\zeta \\approx \\delta/\\pi = 0.044$.",
+    "$\\delta = \\frac{1}{5}(0.5) = 0.100$, so $\\zeta \\approx \\delta/2\\pi = 0.016$."
+   ]
+  },
+  {
+   "topic": "Free vibration & viscous damping regimes",
+   "question": "How do you tell viscous from Coulomb damping just by looking at a decay trace?",
+   "correct": "Viscous: exponential envelope, equal ratios per cycle; Coulomb: straight-line envelope, stopping abruptly off zero.",
+   "distractors": [
+    "Viscous: straight-line envelope, equal decrements per cycle; Coulomb: exponential envelope, creeping asymptotically to zero.",
+    "Viscous: exponential envelope, equal ratios per cycle; Coulomb: exponential envelope too, but with a much longer period.",
+    "Viscous: exponential envelope, period lengthening each cycle; Coulomb: straight-line envelope, stopping exactly at zero."
+   ]
+  },
+  {
+   "topic": "Harmonic excitation & resonance",
+   "question": "At resonance (r = 1), what limits the vibration amplitude, and what is it numerically?",
+   "correct": "Only damping: stiffness and inertia forces cancel, so $X = (F_0/k)/(2\\zeta)$, i.e. $Q$ times static deflection.",
+   "distractors": [
+    "Only damping: stiffness and inertia forces cancel, so $X = (F_0/k)/\\zeta$, i.e. $2Q$ times static deflection.",
+    "Only stiffness: damping and inertia forces cancel, so $X = F_0/k$, i.e. exactly the static deflection.",
+    "Only damping: stiffness and inertia forces cancel, so $X = (F_0/k)/(2\\zeta)^2$, i.e. $Q^2$ times static deflection."
+   ]
+  },
+  {
+   "topic": "Harmonic excitation & resonance",
+   "question": "Why is the 90° phase lag a more reliable resonance indicator than the amplitude peak?",
+   "correct": "Phase crosses 90° exactly at $r = 1$ for any damping, while the amplitude peak shifts below $r = 1$ and flattens as ζ grows.",
+   "distractors": [
+    "Phase crosses 90° exactly at $r = 1$ for any damping, while the amplitude peak shifts above $r = 1$ and sharpens as ζ grows.",
+    "Phase crosses 90° at the damped frequency $\\omega_d$, while the amplitude peak sits at $r = 1$ but is hard to resolve as ζ grows.",
+    "Phase jumps from 0° to 180° at $r = 1$ only when undamped, while the amplitude peak stays at $r = 1$ but flattens as ζ grows."
+   ]
+  },
+  {
+   "topic": "Harmonic excitation & resonance",
+   "question": "Rank $\\omega_n$, $\\omega_d$, and the forced amplitude-peak frequency for an underdamped system, and name a case where confusing them costs you.",
+   "correct": "$\\omega_{peak} < \\omega_d < \\omega_n$; tuning an absorber or notch filter to the amplitude peak instead of $\\omega_n$ mistunes it.",
+   "distractors": [
+    "$\\omega_d < \\omega_{peak} < \\omega_n$; tuning an absorber or notch filter to the amplitude peak instead of $\\omega_n$ mistunes it.",
+    "$\\omega_n < \\omega_d < \\omega_{peak}$; tuning an absorber or notch filter to $\\omega_n$ instead of the amplitude peak mistunes it.",
+    "$\\omega_{peak} = \\omega_d < \\omega_n$; tuning an absorber or notch filter to $\\omega_n$ instead of the ring-down frequency mistunes it."
+   ]
+  },
+  {
+   "topic": "Arbitrary excitation: impulse & convolution",
+   "question": "A motor runs at 600 RPM but a structure with f_n = 30 Hz resonates anyway. How?",
+   "correct": "600 RPM is 10 Hz, but non-sinusoidal forcing contains a 3rd harmonic at 30 Hz that excites the resonance.",
+   "distractors": [
+    "600 RPM is 10 Hz, but a linear structure responds at its own 30 Hz whenever it is forced at any lower frequency.",
+    "600 RPM is 60 Hz, and the structure is excited by the half-order subharmonic of that forcing at 30 Hz.",
+    "600 RPM is 10 Hz, but damping lowers the resonance from 30 Hz toward the forcing frequency until the two meet."
+   ]
+  },
+  {
+   "topic": "Arbitrary excitation: impulse & convolution",
+   "question": "Why does the whole impulse-response/convolution machinery collapse for a system with a hardening (cubic) spring?",
+   "correct": "Convolution is superposition, which needs linearity; with $kx + \\epsilon x^3$ no single $h(t)$ describes the system.",
+   "distractors": [
+    "Convolution needs a conservative system; with $kx + \\epsilon x^3$ energy is not conserved, so $h(t)$ decays wrongly.",
+    "Convolution needs time-invariance; with $kx + \\epsilon x^3$ the stiffness varies in time, so $h(t)$ shifts with $\\tau$.",
+    "Convolution needs a stable system; with $kx + \\epsilon x^3$ the hardening response diverges, so $h(t)$ is unbounded."
+   ]
+  },
+  {
+   "topic": "Vibration isolation & transmissibility",
+   "question": "Why does adding damping to engine mounts make steady-state isolation worse at cruise but still get specified?",
+   "correct": "Above $r = \\sqrt{2}$ the damper transmits force, but damping is needed to limit amplitude passing through $r = 1$ at startup.",
+   "distractors": [
+    "Below $r = \\sqrt{2}$ the damper transmits force, but damping is needed to limit amplitude at high $r$ where isolation fails.",
+    "Above $r = 1$ the damper stiffens the mount and raises $\\omega_n$, but damping is needed to move resonance out of the startup range.",
+    "Above $r = \\sqrt{2}$ the damper transmits force, but damping is needed to keep the cruise speed out of the amplification band."
+   ]
+  },
+  {
+   "topic": "Vibration isolation & transmissibility",
+   "question": "Why must an accelerometer's natural frequency be far ABOVE the measured band, while a vibrometer's must be far below?",
+   "correct": "The sensor reads relative motion $Z$: for $r \\ll 1$ it tracks acceleration, for $r \\gg 1$ it tracks base displacement.",
+   "distractors": [
+    "The sensor reads relative motion $Z$: for $r \\ll 1$ it tracks base displacement, for $r \\gg 1$ it tracks acceleration.",
+    "The sensor reads absolute motion of its mass: for $r \\ll 1$ it tracks acceleration, for $r \\gg 1$ it tracks velocity.",
+    "The sensor reads relative motion $Z$: for $r \\ll 1$ it tracks base velocity, for $r \\gg 1$ it tracks acceleration."
+   ]
+  },
+  {
+   "topic": "Rotating imbalance",
+   "question": "Rotating imbalance and base excitation both produce r²-shaped response curves — but their high-r limits send opposite design messages. What are the limits?",
+   "correct": "Base excitation: transmissibility → 0, so isolation works; imbalance: $X \\to me/M$, a floor only balancing removes.",
+   "distractors": [
+    "Base excitation: transmissibility → 1, so isolation fails; imbalance: $X \\to 0$, so running faster removes the response.",
+    "Base excitation: transmissibility → 0, so isolation works; imbalance: $X \\to \\infty$ like $\\omega^2$, so speed must be capped.",
+    "Base excitation: transmissibility → $2\\zeta$, a floor set by damping; imbalance: $X \\to 0$, so softer mounts remove it."
+   ]
+  },
+  {
+   "topic": "Rotating imbalance",
+   "question": "Why do washing machines ship with a large concrete block bolted inside?",
+   "correct": "It raises $M$, shrinking the orbit $X = me/M$ at spin, and lowers $\\omega_n$, pushing $r$ further above $\\sqrt{2}$.",
+   "distractors": [
+    "It raises $M$, shrinking the forcing $me\\omega^2$ at spin, and raises $\\omega_n$, pushing resonance above spin speed.",
+    "It raises $M$, shrinking the orbit $X = me/M$ at spin, and raises $\\zeta$, cutting the amplitude at resonance.",
+    "It offsets the load, cancelling the imbalance $me$ at spin, and lowers $\\omega_n$, pushing $r$ further above $\\sqrt{2}$."
+   ]
+  },
+  {
+   "topic": "Multi-DOF systems: modes & orthogonality",
+   "question": "Why can a force applied at a certain point fail to excite one of the modes entirely?",
+   "correct": "The modal force is the projection $\\phi_i^T F$, which is zero if the force acts at a node of that mode.",
+   "distractors": [
+    "The modal force is the projection $\\phi_i^T F$, which is zero if the force acts at an antinode of that mode.",
+    "The modal force is the product $\\phi_i^T M \\phi_j$, which is zero because distinct modes are mass-orthogonal.",
+    "The modal force is the projection $\\phi_i^T F$, which is zero if the forcing frequency is far from $\\omega_i$."
+   ]
+  },
+  {
+   "topic": "Multi-DOF systems: modes & orthogonality",
+   "question": "A machine resonates at its fixed running frequency, so you bolt on a small spring-mass tuned to that frequency. Why does the main mass stop moving — and what new risk did you just buy?",
+   "correct": "The absorber's spring force cancels the applied force; but there are now two natural frequencies straddling the old one.",
+   "distractors": [
+    "The absorber's damper dissipates the input energy; but the added mass lowers the natural frequency toward startup speeds.",
+    "The absorber's spring force cancels the applied force; but the single resonance is now sharper and sits at running speed.",
+    "The absorber's added mass detunes the main resonance; but its spring now carries the full static weight of the machine."
+   ]
+  },
+  {
+   "topic": "Continuous systems: strings, bars, beams",
+   "question": "A guitar string sounds 'musical' but a struck cantilever sounds 'clangy'. Explain with mode spacing.",
+   "correct": "String overtones are integer multiples of the fundamental; beam modes go as $(\\beta_n L)^2$, giving inharmonic partials.",
+   "distractors": [
+    "String overtones are odd multiples of the fundamental only; beam modes are integer multiples, giving harsh even partials.",
+    "String overtones are integer multiples of the fundamental; beam modes are equally harmonic but die out faster by damping.",
+    "String overtones go as $\\sqrt{n}$ and blend into one pitch; beam modes go as $n$, giving widely separated distinct tones."
+   ]
+  },
+  {
+   "topic": "Lagrange's equations & generalized coordinates",
+   "question": "Same linkage, two questions — equations of motion, and bearing loads. Why might you use Lagrange for the first but Newton for the second?",
+   "correct": "Lagrange eliminates workless constraint forces, so joint reactions never appear; Newton's free bodies expose every reaction.",
+   "distractors": [
+    "Lagrange handles only conservative systems, so bearing friction is lost; Newton's free bodies include every dissipative force.",
+    "Lagrange gives only linearized equations, so large loads are inaccurate; Newton's free bodies keep the full nonlinearity.",
+    "Lagrange eliminates the inertia forces, so dynamic loads never appear; Newton's free bodies expose the $ma$ and $I\\alpha$ terms."
+   ]
+  },
+  {
+   "topic": "Lagrange's equations & generalized coordinates",
+   "question": "What property of constraint forces lets Lagrange ignore them — and what common situation breaks that property?",
+   "correct": "Ideal constraints act perpendicular to permitted motion and do zero virtual work; sliding friction breaks this.",
+   "distractors": [
+    "Ideal constraints are conservative and derive from a potential included in $U$; time-varying forcing breaks this.",
+    "Ideal constraints are internal and cancel in pairs by Newton's third law; an external ground reaction breaks this.",
+    "Ideal constraints act along the permitted motion and do equal and opposite work; rolling without slip breaks this."
+   ]
+  },
+  {
+   "topic": "Lagrange's equations & generalized coordinates",
+   "question": "How do you get a multi-DOF vibration model — [M] and [K] matrices — straight out of a Lagrangian, without drawing a single free body?",
+   "correct": "Expand $T$ and $U$ to quadratic order about equilibrium: $M$ is the velocity Hessian of $T$, $K$ the Hessian of $U$.",
+   "distractors": [
+    "Expand $T$ and $U$ to linear order about equilibrium: $M$ is the velocity gradient of $T$, $K$ the gradient of $U$.",
+    "Expand $T$ and $U$ to quadratic order about equilibrium: $M$ is the Hessian of $U$, $K$ the velocity Hessian of $T$.",
+    "Expand $T$ and $U$ to quadratic order about any position: $M$ is the Hessian of $T$ in $q$, $K$ that of $U$ in $\\dot{q}$."
+   ]
+  },
+  {
+   "topic": "Critical speeds & shaft whirl",
+   "question": "A pump rotor actually runs smoother above its critical speed than just below it. Where has the mass center gone, and what's the residual orbit?",
+   "correct": "The response lags ~180°, so the CM moves toward the spin axis and the geometric center orbits at a radius approaching $e$.",
+   "distractors": [
+    "The response lags ~90°, so the CM leads the deflection and the geometric center orbits at a radius approaching $e/2\\zeta$.",
+    "The response lags ~180°, so the CM moves outboard of the deflection and the geometric center orbits at a radius approaching 0.",
+    "The response stays in phase, so the CM whirls outboard and the geometric center orbits at a radius falling as $1/\\omega^2$."
+   ]
+  },
+  {
+   "topic": "Critical speeds & shaft whirl",
+   "question": "What limits how slowly you may accelerate a supercritical turbine through its critical speed?",
+   "correct": "Steady-state amplitude there is damping-limited but takes time to build, so a slow sweep lets it reach the clearances.",
+   "distractors": [
+    "Steady-state amplitude there is stiffness-limited and builds instantly, so a slow sweep overheats the bearings instead.",
+    "Gyroscopic stiffening there takes time to develop, so a slow sweep leaves the forward-whirl mode too soft to cross.",
+    "Steady-state amplitude there is damping-limited but takes time to build, so a slow sweep is safe and a fast one is not."
+   ]
+  },
+  {
+   "topic": "Critical speeds & shaft whirl",
+   "question": "Why does a long slender shaft whirl at a dangerously low speed, and which design change raises the first critical fastest?",
+   "correct": "$k = 48EI/L^3$ makes $\\omega_{cr}$ fall like $L^{-3/2}$; shortening the span raises it fastest, then diameter ($\\propto d^2$).",
+   "distractors": [
+    "$k = 48EI/L^3$ makes $\\omega_{cr}$ fall like $L^{-3}$; a higher-strength steel raises it fastest, then diameter ($\\propto d^4$).",
+    "$k = 3EI/L$ makes $\\omega_{cr}$ fall like $L^{-1/2}$; a larger diameter raises it fastest ($\\propto d^4$), then a shorter span.",
+    "$k = 48EI/L^3$ makes $\\omega_{cr}$ fall like $L^{-3/2}$; a higher-strength steel raises it fastest, then a shorter span."
+   ]
+  },
+  {
+   "topic": "Balancing: static vs dynamic",
+   "question": "A driveshaft passes a knife-edge balance check perfectly, yet hammers both bearings at speed — out of phase with each other. What survived the check, and why won't any single correction mass fix it?",
+   "correct": "Couple unbalance: the principal axis is tilted with the CM on-axis; one mass only moves the CM, so two planes are needed.",
+   "distractors": [
+    "Static unbalance: the CM is off-axis but too slightly for gravity; one mass only tilts the axis, so two planes are needed.",
+    "Couple unbalance: the CM is off-axis in two planes at once; one mass cancels only one plane's share of the CM offset.",
+    "Shaft whirl: the driveshaft is running at its critical speed; one mass cannot add the damping that limits the orbit."
+   ]
+  },
+  {
+   "topic": "Balancing: static vs dynamic",
+   "question": "Why do ISO balance grades let a slow paper-mill roll carry far more residual unbalance than a turbocharger of the same mass?",
+   "correct": "Grades hold $e_{per}\\,\\omega = G$ constant, so allowable eccentricity scales as $1/\\omega$: the slow roll gets a larger budget.",
+   "distractors": [
+    "Grades hold $e_{per}\\,\\omega^2 = G$ constant, so allowable eccentricity scales as $1/\\omega^2$: the slow roll gets a larger budget.",
+    "Grades hold $e_{per}\\sqrt{\\omega} = G$ constant, so allowable eccentricity scales as $1/\\sqrt{\\omega}$: the slow roll gets a larger budget.",
+    "Grades hold $e_{per}\\,\\omega = G$ constant only above the critical speed: the slow roll runs subcritical and so is exempt."
+   ]
+  },
+  {
+   "topic": "Gyroscopic effects & precession",
+   "question": "Why doesn't a fast-spinning top fall over — and why does its wobble speed UP as the spin dies?",
+   "correct": "Gravity's horizontal torque makes $H$ precess rather than fall, at $\\Omega = mgr/(I\\omega)$, so $\\Omega$ rises as $\\omega$ drops.",
+   "distractors": [
+    "Centrifugal force on the spinning mass holds the axis upright, wobbling at $\\Omega = mgr/(I\\omega)$, so $\\Omega$ rises as $\\omega$ drops.",
+    "Gravity's horizontal torque makes $H$ precess rather than fall, at $\\Omega = mgr\\,\\omega/I$, so $\\Omega$ rises as the tilt grows.",
+    "Conservation of $H$ with no net torque keeps the axis fixed, and the wobble at $\\Omega = \\omega$ only looks faster as spin slows."
+   ]
+  },
+  {
+   "topic": "Gyroscopic effects & precession",
+   "question": "On takeoff, a taildragger with a clockwise-from-cockpit propeller raises its tail — and the airplane swerves left. Trace the gyroscopic cause.",
+   "correct": "Pitching the nose down torques the spinning prop, which responds 90° later in its rotation sense: a yaw to the left.",
+   "distractors": [
+    "Raising the tail speeds up the spiralling slipstream, which strikes the left side of the fin harder: a yaw to the left.",
+    "Raising the tail loads the descending blade more than the ascending one, shifting thrust to the right: a yaw to the left.",
+    "Engine torque reaction rolls the airframe left, pressing the left wheel harder into the runway: a yaw to the left."
+   ]
+  },
+  {
+   "topic": "Random vibration & PSD",
+   "question": "Your avionics bracket sees a flat 0.04 g²/Hz spec, and the structures group wants to stiffen it 'to reduce vibration'. When does stiffening make the response WORSE?",
+   "correct": "With a flat PSD, raising $f_n$ raises rms acceleration like $\\sqrt{f_n}$; it pays only if the input rolls off or $Q$ drops.",
+   "distractors": [
+    "With a flat PSD, raising $f_n$ lowers rms acceleration like $1/\\sqrt{f_n}$; it hurts only if the input rises above the old $f_n$.",
+    "With a flat PSD, raising $f_n$ raises rms acceleration like $f_n^2$; it pays only if relative displacement rises as well.",
+    "With a flat PSD, raising $f_n$ leaves rms acceleration unchanged; it hurts only if the added stiffness also raises $Q$."
+   ]
+  },
+  {
+   "topic": "Random vibration & PSD",
+   "question": "A 6 g sine dwell at $f_n$ versus a broadband random input with 6 $G_{rms}$ overall: why aren't these comparable g-for-g for a Q = 25 resonator?",
+   "correct": "Sine response is coherent, $Q$ × input; random response grows like $\\sqrt{Q}$ and depends on $W$ at $f_n$, not overall $G_{rms}$.",
+   "distractors": [
+    "Sine response is coherent, $\\sqrt{Q}$ × input; random response grows like $Q$ and depends on overall $G_{rms}$, not $W$ at $f_n$.",
+    "Sine response is coherent, $Q$ × input; random response is also $Q$ × input, but taken on the 3σ peak instead of the rms.",
+    "Sine response is coherent, $Q$ × input; random response grows like $Q^2$ and depends on the PSD's bandwidth, not its level."
+   ]
+  }
+ ]
+}

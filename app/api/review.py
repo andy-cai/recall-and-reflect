@@ -15,6 +15,7 @@ from app.core.fsrs import CardState, State, format_result, preview_intervals
 from app.db.models import Question
 from app.db.knowledge_map import MapStore
 from app.db.repository import Repository
+from app.services.choices import build_choices
 from app.services.llm import OllamaError, get_llm
 
 router = APIRouter(prefix="/api/review", tags=["review"])
@@ -66,7 +67,8 @@ def _serialize(q: Question, title: str, retention: float,
 @router.get("/queue")
 def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
           subject: Optional[str] = None, limit: int = 200,
-          focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None):
+          focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None,
+          easy: int = 0):
     repo = Repository()
     branch = MapStore(repo.db).subtree_learning_ids(node) if node else None
     retention = repo.get_desired_retention()
@@ -76,7 +78,8 @@ def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
         due = repo.evening_queue(limit=min(limit, 10))
     else:
         due = repo.get_due_questions(limit=limit, tag=tag, learning_id=learning_id,
-                                     subject=subject, focus=bool(focus), learning_ids=branch)
+                                     subject=subject, focus=bool(focus), learning_ids=branch,
+                                     prefer_choice=bool(easy))
 
     titles: dict[int, str] = {}
     subjects: dict[int, str] = {}
@@ -101,6 +104,14 @@ def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
         for q in due
     ]
     return {"cards": cards, "llm": get_llm().status()["available"]}
+
+
+@router.get("/choices")
+def choices(question_id: int):
+    """Easy session: four options for a question card, stable for the day.
+    {"options": null} when the card isn't multiple choice (free recall, cloze,
+    a sketch task) or three good wrong answers can't be found."""
+    return build_choices(Repository(), question_id)
 
 
 class GradeReq(BaseModel):
@@ -186,6 +197,7 @@ class AnswerReq(BaseModel):
     elapsed_ms: Optional[int] = None
     bury: bool = True   # false for topic-scoped practice sessions
     idea_results: Optional[list[dict]] = None  # rubric outcomes from /grade
+    mode: Optional[str] = None  # "choice" = picked from options (Easy session): capped at Good
 
 
 @router.post("/answer")
@@ -201,6 +213,7 @@ def answer(req: AnswerReq):
         q, req.rating, recall_text=req.recall, confidence=req.confidence,
         ai_verdict=req.ai_verdict, elapsed_ms=req.elapsed_ms, bury_siblings=req.bury,
         idea_results=json.dumps(req.idea_results) if req.idea_results else None,
+        mode="choice" if req.mode == "choice" else None,
     )
     return {
         "interval_days": result.interval_days,

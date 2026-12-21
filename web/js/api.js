@@ -56,6 +56,7 @@ export const api = {
   dataStatus: () => jfetch('GET', '/api/data/status'),
   backupNow: () => jfetch('POST', '/api/data/backup'),
   restoreData: (doc, replace = false) => jfetch('POST', '/api/data/restore' + (replace ? '?replace=1' : ''), doc),
+  importChoices: (doc) => jfetch('POST', '/api/data/choices', doc),
   schedulerFit: () => jfetch('GET', '/api/scheduler/fit'),
   runSchedulerFit: () => jfetch('POST', '/api/scheduler/fit'),
   resetSchedulerFit: () => jfetch('POST', '/api/scheduler/fit/reset'),
@@ -129,7 +130,7 @@ export const api = {
   mapStarters: () => jfetch('GET', '/api/map/starters'),
   mapForLearning: (id) => jfetch('GET', `/api/map/learning/${id}`),
 
-  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null } = {}) => {
+  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null, easy = false } = {}) => {
     const p = new URLSearchParams();
     if (node) p.set('node', node);
     if (tag) p.set('tag', tag);
@@ -138,6 +139,7 @@ export const api = {
     if (limit) p.set('limit', limit);
     if (focus) p.set('focus', '1');
     if (mode) p.set('mode', mode);
+    if (easy) p.set('easy', '1');
     const qs = p.toString();
     return jfetch('GET', '/api/review/queue' + (qs ? `?${qs}` : ''));
   },
@@ -159,6 +161,7 @@ export const api = {
   focusClear: () => jfetch('POST', '/api/focus/clear'),
   setPriority: (id, priority) => jfetch('POST', `/api/learnings/${id}/priority`, { priority }),
   grade: (question_id, recall) => jfetch('POST', '/api/review/grade', { question_id, recall }),
+  choices: (question_id) => jfetch('GET', `/api/review/choices?question_id=${question_id}`),
   answer: (b) => jfetch('POST', '/api/review/answer', b),
   undo: () => jfetch('POST', '/api/review/undo'),
 

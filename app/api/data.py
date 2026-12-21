@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from app.db import backup
 from app.db.database import get_database
 from app.db.repository import Repository
+from app.services.choices import ChoicesError, import_choices
 from app.services.llm import OllamaError, get_llm
 
 router = APIRouter(prefix="/api/data", tags=["data"])
@@ -76,6 +77,17 @@ def restore(doc: Any = Body(...), replace: bool = False):
                             status_code=409 if e.occupied else 400)
     _reload_settings()
     return {"ok": True, **result}
+
+
+@router.post("/choices")
+def import_answer_options(doc: Any = Body(...)):
+    """Attach written multiple-choice options to cards (Easy session). The
+    file is one you chose in your own browser; see app/services/choices.py
+    for the format. Items that don't fit a card are skipped and reported."""
+    try:
+        return import_choices(Repository(get_database()), doc)
+    except ChoicesError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 def _reload_settings() -> None:

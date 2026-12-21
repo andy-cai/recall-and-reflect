@@ -1,0 +1,756 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Classes of engineering materials",
+   "question": "Why are ceramics strong in compression but unreliable in tension?",
+   "correct": "No slip means cracks are never blunted, so tensile strength is set by the worst flaw and sits far below compressive strength.",
+   "distractors": [
+    "Their bonds resist compression but not stretching, so the lattice itself pulls apart at a far lower stress in tension.",
+    "Dislocations glide easily in tension but lock in compression, so the material yields early in tension and hardens in compression.",
+    "Their low stiffness lets tensile loads pull the grains apart, whereas compression closes the grain boundaries and stiffens them."
+   ]
+  },
+  {
+   "topic": "Classes of engineering materials",
+   "question": "All steels share E ≈ 200 GPa, yet their yield strengths span nearly a factor of 10. Why — and what does that mean when a part is too flexible vs too weak?",
+   "correct": "Stiffness comes from bond stretching, strength from blocking dislocations; so heat treatment fixes weak parts, not flexible ones.",
+   "distractors": [
+    "Stiffness comes from dislocation density, strength from bond energy; so heat treatment fixes flexible parts, not weak ones.",
+    "Both come from grain size, but stiffness saturates early; so a harder steel cures a weak part and slightly stiffens a flexible one.",
+    "Stiffness comes from carbon content, strength from grain size; so a higher-carbon steel fixes flexible parts, not weak ones."
+   ]
+  },
+  {
+   "topic": "Classes of engineering materials",
+   "question": "Why is a composite laminate's strength quoted with a layup and load direction while steel gets one number — and which failure modes have no metal analogue?",
+   "correct": "Fibers carry load only along their length, so strength depends on layup and angle; new modes are ply cracking and delamination.",
+   "distractors": [
+    "The matrix carries most load and is rate-sensitive, so strength depends on layup and speed; new modes are necking and shear lips.",
+    "Plies are isotropic but weakly bonded, so strength depends on ply count alone; new modes are ply yielding and strain hardening.",
+    "Fibers buckle in tension but not compression, so strength depends on load sign and layup; new modes are necking and creep rupture."
+   ]
+  },
+  {
+   "topic": "Crystal structures: FCC, BCC, HCP",
+   "question": "Why does steel (BCC ferrite) have a ductile-brittle transition temperature but aluminum (FCC) doesn't?",
+   "correct": "BCC slip is thermally activated, so cold cleavage beats slip; FCC close-packed slip needs no thermal help and stays ductile.",
+   "distractors": [
+    "FCC slip is thermally activated, yet aluminum's low melting point keeps it mobile; BCC slip is athermal but blocked by carbon.",
+    "BCC has more slip systems, which tangle and lock when cold; FCC has fewer systems, so its dislocations never jam when cold.",
+    "BCC iron transforms to brittle martensite when cold enough; FCC aluminum has no such phase change and keeps its ductile structure."
+   ]
+  },
+  {
+   "topic": "Crystal structures: FCC, BCC, HCP",
+   "question": "Which phase of steel is FCC, and what does that explain about it?",
+   "correct": "Austenite (γ): FCC explains its hot ductility and its higher carbon solubility than ferrite, the basis of heat-treating.",
+   "distractors": [
+    "Ferrite (α): FCC explains its softness at room temperature and its low carbon solubility, the reason pearlite forms on cooling.",
+    "Martensite: FCC explains its high hardness after quenching and its trapped carbon, the reason it must be tempered before use.",
+    "Austenite (γ): FCC explains its ductile-brittle transition and its lower carbon solubility than ferrite, the basis of quenching."
+   ]
+  },
+  {
+   "topic": "Crystal structures: FCC, BCC, HCP",
+   "question": "Why is magnesium sheet formed warm (~250 °C) when aluminum forms fine at room temperature?",
+   "correct": "Cold HCP Mg slips almost only on basal planes, short of the ~5 independent systems needed; heat activates non-basal slip.",
+   "distractors": [
+    "Cold HCP Mg has 12 slip systems that tangle and work-harden too fast; heat triggers recovery that cancels the hardening.",
+    "Cold Mg sits below a ductile-brittle transition caused by thermally activated BCC slip; heat lifts it above that transition.",
+    "Cold Mg carries a thick brittle oxide that cracks and notches the sheet during bending; heat makes that oxide layer ductile."
+   ]
+  },
+  {
+   "topic": "Hall-Petch & grain size strengthening",
+   "question": "Hall-Petch is unusual among strengthening mechanisms — what trade-off does it largely avoid, and why?",
+   "correct": "It avoids the usual ductility penalty: boundaries impede dislocations but grains still deform compatibly, and toughness improves.",
+   "distractors": [
+    "It avoids the usual stiffness penalty: boundaries impede dislocations without loosening bonds, so the modulus is not reduced.",
+    "It avoids the usual creep penalty: boundaries impede dislocations at every temperature, so hot strength improves with fine grains.",
+    "It avoids the usual hardness penalty: boundaries impede dislocations in the bulk only, so the surface stays soft and machinable."
+   ]
+  },
+  {
+   "topic": "Hall-Petch & grain size strengthening",
+   "question": "Why is the heat-affected zone next to a weld often the weakest, least tough region even though its composition is unchanged?",
+   "correct": "Heat coarsens the grains, so yield falls by Hall-Petch and toughness drops; any cold-work strengthening also recrystallizes away.",
+   "distractors": [
+    "Heat refines the grains, so the extra boundaries act as crack paths and toughness drops; cold work there also adds residual stress.",
+    "Heat boils carbon out of the zone, so it becomes a soft ferrite band; the missing carbon also removes its hardenability.",
+    "Heat permanently lowers the elastic modulus, so strain concentrates in the zone; the softened lattice also cleaves more easily."
+   ]
+  },
+  {
+   "topic": "Hall-Petch & grain size strengthening",
+   "question": "Nanocrystalline metals were supposed to be ultra-strong — why does Hall-Petch stop working below ~20 nm grains?",
+   "correct": "Grains that small can't host dislocation pile-ups, so deformation switches to boundary sliding, which more boundary area eases.",
+   "distractors": [
+    "Grains that small hold too many dislocations, so they saturate and tangle, which makes the metal brittle instead of stronger.",
+    "Grains that small revert to an amorphous glass, so there are no boundaries left, which removes the obstacles to slip entirely.",
+    "Grains that small make boundaries transparent to dislocations, so slip passes straight through, which restores coarse-grain strength."
+   ]
+  },
+  {
+   "topic": "Yield point phenomena & Luder's bands",
+   "question": "Why does the yield point of low-carbon steel come back after the part sits for months (strain aging)?",
+   "correct": "Carbon and nitrogen atoms diffuse back to the dislocations and re-form Cottrell atmospheres, pinning them again.",
+   "distractors": [
+    "Carbon and nitrogen atoms diffuse out to the grain boundaries and form carbide films, blocking slip transfer again.",
+    "Dislocations slowly annihilate at room temperature and the lattice recovers, so fresh ones must be nucleated again.",
+    "Residual stresses from forming slowly relax at room temperature, so the full applied stress is needed to yield again."
+   ]
+  },
+  {
+   "topic": "Yield point phenomena & Luder's bands",
+   "question": "How does a ~1% temper-rolling skin pass eliminate stretcher strains — and why does the fix expire on the shelf?",
+   "correct": "It pre-strains the sheet past yield-point elongation so no Luder's bands form later; strain aging then re-pins dislocations.",
+   "distractors": [
+    "It work-hardens the skin above the core's yield so bands stay hidden inside; recovery then softens the skin again over time.",
+    "It refines the surface grains so bands become too fine to see; grain growth at room temperature then coarsens them again.",
+    "It puts the surface in compression so bands cannot reach it; stress relaxation then removes that compression in storage."
+   ]
+  },
+  {
+   "topic": "Phases of steel & TTT/CCT diagrams",
+   "question": "Why must you cool past the 'nose' of the TTT curve to form martensite, and what do alloying elements do to that requirement?",
+   "correct": "The nose is where diffusional transformation is fastest, so you must beat it; alloying slows diffusion and moves the nose right.",
+   "distractors": [
+    "The nose is where martensite starts to form, so you must reach it; alloying raises that temperature and eases the quench.",
+    "The nose is where austenite is most stable, so you must get past it; alloying lowers that stability and moves the nose down.",
+    "The nose is where diffusional transformation is fastest, so you must beat it; alloying speeds diffusion and moves the nose left."
+   ]
+  },
+  {
+   "topic": "Phases of steel & TTT/CCT diagrams",
+   "question": "Why is as-quenched martensite brittle, and what does tempering actually do?",
+   "correct": "Carbon trapped in the BCT lattice strains it and blocks slip; tempering precipitates fine carbides, relaxing that strain.",
+   "distractors": [
+    "Coarse grains from the quench give easy cleavage paths; tempering recrystallizes them into fine equiaxed ferrite grains.",
+    "Retained cementite plates act as internal cracks; tempering dissolves them back into the lattice as dissolved carbon.",
+    "Carbon trapped in the FCC lattice strains it and blocks slip; tempering converts the remaining austenite to pearlite."
+   ]
+  },
+  {
+   "topic": "Phases of steel & TTT/CCT diagrams",
+   "question": "TTT vs CCT — which matches a real quench, and in which direction does reading the wrong one bite?",
+   "correct": "CCT matches a real quench; reading TTT instead overestimates how easily pearlite forms, predicting soft where martensite appears.",
+   "distractors": [
+    "TTT matches a real quench; reading CCT instead overestimates how easily pearlite forms, predicting soft where martensite appears.",
+    "CCT matches a real quench; reading TTT instead underestimates how easily pearlite forms, predicting hard where the part stays soft.",
+    "TTT matches a real quench; reading CCT instead underestimates the martensite start temperature, predicting cracks that never occur."
+   ]
+  },
+  {
+   "topic": "Heat treatment of metals",
+   "question": "Why does over-aging soften an age-hardened aluminum alloy?",
+   "correct": "Precipitates coarsen into fewer, larger, less coherent particles that dislocations bypass by looping instead of cutting.",
+   "distractors": [
+    "Precipitates dissolve back into solid solution, leaving only solute atoms that dislocations drag along with little effort.",
+    "Precipitates split into more, finer, fully coherent particles that dislocations cut through instead of bowing around.",
+    "Grains coarsen around the stable precipitates, leaving fewer boundaries so that dislocation pile-ups grow much longer."
+   ]
+  },
+  {
+   "topic": "Heat treatment of metals",
+   "question": "For a gear that must survive both flank pitting and root bending fatigue, why does carburizing usually beat through-hardening?",
+   "correct": "It gives a hard case in residual compression where contact and cracks start, over a tough core that arrests cracks.",
+   "distractors": [
+    "It gives a tough case in residual tension where contact and cracks start, over a hard core that carries the bending and shock.",
+    "It gives the same high hardness right through the tooth at lower cost, so both the flank and the root reach full strength.",
+    "It gives a hard case that raises the tooth's bending stiffness, so the root deflects less and flank contact stress is reduced."
+   ]
+  },
+  {
+   "topic": "Heat treatment of metals",
+   "question": "Same steel, same austenitizing — one part furnace-cools, one air-cools. Which is stronger, and what lever did the cooling rate actually pull?",
+   "correct": "The air-cooled part: faster cooling makes pearlite form at lower temperature, with finer lamellae and grains that block slip.",
+   "distractors": [
+    "The air-cooled part: faster cooling locks in thermal residual stresses, which add to the yield strength in every direction.",
+    "The furnace-cooled part: slower cooling gives carbon time to form thicker cementite plates, which block slip more strongly.",
+    "The furnace-cooled part: slower cooling lets grains grow larger, leaving fewer weak boundaries for cracks and slip to follow."
+   ]
+  },
+  {
+   "topic": "Hardness testing & strength correlations",
+   "question": "Why does $S_{ut} \\approx 3.45\\,HB$ (MPa) work for steels — what is hardness physically measuring?",
+   "correct": "Elastic confinement makes indentation pressure about 3× the flow stress, and in steels that flow stress tracks $S_{ut}$.",
+   "distractors": [
+    "Indentation measures the elastic modulus of the surface layer, and in steels the modulus rises in proportion to $S_{ut}$.",
+    "Indentation pressure equals the fracture stress under the ball, and in steels that stress is a fixed multiple of $S_{ut}$.",
+    "Friction under the indenter makes its pressure about 3× the flow stress, and in steels that friction scales with $S_{ut}$."
+   ]
+  },
+  {
+   "topic": "Hardness testing & strength correlations",
+   "question": "Rockwell C on the shop floor, Vickers in the lab — why does each own its niche, and when does Rockwell flatly mislead?",
+   "correct": "Rockwell is fast depth-reading QC; Vickers gives one scale with tiny indents; Rockwell misleads on thin cases and thin stock.",
+   "distractors": [
+    "Rockwell is slow but load-independent; Vickers is fast depth-reading QC; Rockwell misleads on fully hardened tool steel.",
+    "Rockwell is fast optical QC; Vickers averages coarse structure with big indents; Rockwell misleads on thick hardened sections.",
+    "Rockwell is fast depth-reading QC; Vickers needs a separate scale per load; Rockwell misleads on finely polished surfaces."
+   ]
+  },
+  {
+   "topic": "Hardness testing & strength correlations",
+   "question": "Two parts both read 45 HRC — one quench-and-tempered alloy steel, one untempered martensite of a leaner steel. Hardness says they're equal. What does it miss?",
+   "correct": "Toughness: hardness measures resistance to plastic flow only, so it is blind to brittleness and residual stress.",
+   "distractors": [
+    "Stiffness: hardness measures resistance to plastic flow only, so it is blind to the lower modulus of untempered martensite.",
+    "Strength: hardness measures surface elasticity only, so it is blind to the much lower tensile strength of the leaner steel.",
+    "Wear rate: hardness measures bulk compression only, so it is blind to the softer skin that untempered martensite forms."
+   ]
+  },
+  {
+   "topic": "Polymers: amorphous vs semi-crystalline",
+   "question": "Why do semi-crystalline plastics shrink and warp more than amorphous ones in injection molding?",
+   "correct": "Crystallization densifies the material, and crystallinity varies with local cooling rate, so shrinkage is large and uneven.",
+   "distractors": [
+    "Crystallites freeze at a sharp temperature, and the latent heat released re-melts the skin, so the part distorts on ejection.",
+    "Their chains are shorter and relax faster, and the lower viscosity lets melt flow back out of the cavity, so parts shrink.",
+    "Crystallization stiffens the skin early, and the rigid skin then resists packing pressure, so the part pulls away unevenly."
+   ]
+  },
+  {
+   "topic": "Polymers: amorphous vs semi-crystalline",
+   "question": "Polypropylene's Tg is around 0 °C yet PP parts hold shape at 100 °C; polycarbonate's Tg is ~147 °C and it's structurally useless above it. Reconcile.",
+   "correct": "Tg softens only the amorphous fraction; PP's crystallites hold it solid up to Tm, while amorphous PC goes rubbery above Tg.",
+   "distractors": [
+    "Tg softens only the crystalline fraction; PP's amorphous phase holds it solid up to Tm, while fully crystalline PC melts at Tg.",
+    "PP is cross-linked and so cannot soften at its Tg at all, while PC is a linear thermoplastic that flows once it passes Tg.",
+    "PP's quoted Tg is measured at high strain rate and is really near 165 °C in service, while PC's is measured quasi-statically."
+   ]
+  },
+  {
+   "topic": "Polymers: amorphous vs semi-crystalline",
+   "question": "A plastic bracket is ductile in a slow pull test but shatters in a drop test at the same temperature. Why, and what's the design takeaway?",
+   "correct": "High strain rate acts like low temperature: chains can't relax, so it fails brittle; qualify at service rate and temperature.",
+   "distractors": [
+    "High strain rate acts like high temperature: chains slide too freely, so it fails by flow; qualify at the datasheet's static rate.",
+    "High strain rate heats the part adiabatically past Tg, so it tears apart while rubbery; qualify with a hot static test instead.",
+    "Impact adds inertia stress far above the static value, so any material would shatter; qualify by raising the static safety factor."
+   ]
+  },
+  {
+   "topic": "Elementary stress formulas (the big six)",
+   "question": "Why does $\\tau = Tr/J$ fail for non-circular shafts, and what happens physically?",
+   "correct": "Non-circular sections warp out of plane, so shear is no longer linear in $r$; the peak moves to the middle of the long side.",
+   "distractors": [
+    "Non-circular sections stay plane but lose symmetry, so shear stays linear in $r$; the peak moves out to the sharp corners.",
+    "Non-circular sections bend as they twist, so normal stress replaces shear; the peak moves to the fiber farthest from the axis.",
+    "Non-circular sections have a larger $J$ than assumed, so the formula overestimates stress; the peak stays at the largest radius."
+   ]
+  },
+  {
+   "topic": "Elementary stress formulas (the big six)",
+   "question": "A cylindrical pressure vessel fails — along which direction does the crack run, and why?",
+   "correct": "Longitudinally, because hoop stress $Pr/t$ is twice the axial stress $Pr/2t$ and hoop stress opens an axial crack.",
+   "distractors": [
+    "Circumferentially, because hoop stress $Pr/t$ is twice the axial stress $Pr/2t$ and hoop stress opens a girth crack.",
+    "Circumferentially, because axial stress $Pr/t$ is twice the hoop stress $Pr/2t$ and axial stress opens a girth crack.",
+    "At 45° to the axis, because hoop $Pr/t$ and axial $Pr/2t$ combine into a peak shear that drives a helical crack."
+   ]
+  },
+  {
+   "topic": "Elementary stress formulas (the big six)",
+   "question": "Two beams with equal cross-sectional area: solid square vs I-beam. Why does the I-beam carry several times the moment — and which loading makes it exactly the wrong choice?",
+   "correct": "Flanges put area far from the neutral axis, raising $I$; but in torsion the open thin-wall section is nearly worthless.",
+   "distractors": [
+    "Flanges put area far from the neutral axis, raising $I$; but in transverse shear the thin web carries almost nothing.",
+    "The web puts area right on the neutral axis, raising $Q$; but in axial tension the thin flanges peel away from the web.",
+    "Flanges shorten the distance $y$ in $My/I$, cutting stress; but in axial tension the section is weaker than a square."
+   ]
+  },
+  {
+   "topic": "Elementary stress formulas (the big six)",
+   "question": "Why does transverse shear govern short stubby beams, wood, and laminates — but almost never long steel beams?",
+   "correct": "Bending-to-shear stress ratio grows with $L/h$, so shear matters only for stubby beams or weak planes at the neutral axis.",
+   "distractors": [
+    "Bending-to-shear stress ratio falls with $L/h$, so shear matters only for long beams or weak planes at the outer fibers.",
+    "Shear stress peaks at the outer fibers where bending also peaks, so it matters only when the material is weak in tension.",
+    "Shear force grows with span while moment does not, so shear matters only for materials whose shear modulus is very low."
+   ]
+  },
+  {
+   "topic": "Mohr's circle & stress transformation",
+   "question": "When is the true maximum shear stress NOT the in-plane Mohr's circle radius, and what is it instead?",
+   "correct": "When $\\sigma_1$ and $\\sigma_2$ share a sign: then $\\tau_{max} = \\sigma_1/2$ out of plane, using $\\sigma_3 = 0$.",
+   "distractors": [
+    "When $\\sigma_1$ and $\\sigma_2$ have opposite signs: then $\\tau_{max} = \\sigma_1/2$ out of plane, using $\\sigma_3 = 0$.",
+    "When $\\sigma_1$ and $\\sigma_2$ share a sign: then $\\tau_{max} = (\\sigma_1 + \\sigma_2)/2$, the circle's center value.",
+    "When $\\tau_{xy}$ is zero on the element: then $\\tau_{max} = \\sigma_1 - \\sigma_2$ in plane, the circle's full diameter."
+   ]
+  },
+  {
+   "topic": "Mohr's circle & stress transformation",
+   "question": "Twist a piece of chalk until it breaks. Why does the fracture spiral at 45° — and what does the matching steel shaft failure look like?",
+   "correct": "Brittle chalk breaks on the 45° peak-tension plane; a ductile steel shaft shears off square on the max-shear plane.",
+   "distractors": [
+    "Brittle chalk breaks on the 45° max-shear plane of pure torsion; a ductile steel shaft necks down and fails as a cup-and-cone.",
+    "Brittle chalk breaks on the 45° peak-compression plane of pure shear; a ductile steel shaft splits lengthwise along its axis.",
+    "Brittle chalk breaks along a 45° grain left by extrusion; a ductile steel shaft has no such grain and so tears off at random."
+   ]
+  },
+  {
+   "topic": "Shear & moment diagrams, shear flow, shear center",
+   "question": "Why does a channel section twist when you load it through its centroid?",
+   "correct": "Flange shear flows form a couple, so the resultant acts at the shear center outside the web; a centroidal load is eccentric to it.",
+   "distractors": [
+    "The centroid lies in empty space, so the load cannot reach the web directly; it bends the flanges and they rotate the section.",
+    "The section has no axis of symmetry, so a centroidal load excites the product of inertia; biaxial bending then appears as twist.",
+    "Flange shear flows cancel each other, so the shear resultant acts along the web; a centroidal load then warps the flanges unevenly."
+   ]
+  },
+  {
+   "topic": "Shear & moment diagrams, shear flow, shear center",
+   "question": "A built-up wood beam is nailed together from planks. How does shear flow set the nail spacing, and where must the nails crowd?",
+   "correct": "Nails carry $q = VQ/I$, so spacing is $s = F/q$; they crowd where shear force is largest, at the supports.",
+   "distractors": [
+    "Nails carry $q = VQ/I$, so spacing is $s = F/q$; they crowd where bending moment is largest, at midspan.",
+    "Nails carry $\\sigma = My/I$, so spacing is $s = F/\\sigma$; they crowd where bending moment is largest, at midspan.",
+    "Nails carry $\\tau = V/A$, so spacing is $s = F/\\tau$; they are spaced evenly since shear is uniform along the span."
+   ]
+  },
+  {
+   "topic": "Column buckling",
+   "question": "Why doesn't making a column out of stronger steel raise its Euler buckling load?",
+   "correct": "Buckling is a stiffness instability: $P_{cr}$ contains $E$ and $I$, not $\\sigma_y$, and all steels share the same $E$.",
+   "distractors": [
+    "Buckling is a geometric instability: $P_{cr}$ contains only $I$ and $L$, with no material property entering at all.",
+    "Stronger steels are less ductile: $P_{cr}$ rises with $\\sigma_y$, but the brittle column snaps before reaching it.",
+    "Stronger steels have a lower $E$: $P_{cr}$ gains from $\\sigma_y$ but loses the same amount through reduced stiffness."
+   ]
+  },
+  {
+   "topic": "Column buckling",
+   "question": "Euler's formula dangerously overpredicts the strength of intermediate columns — why exactly, and what replaces it?",
+   "correct": "Euler assumes elastic buckling, but stockier columns pass the proportional limit first; the Johnson parabola replaces it.",
+   "distractors": [
+    "Euler assumes pinned ends, but stockier columns behave as fixed-ended; the effective-length factor $K = 0.5$ replaces it.",
+    "Euler ignores self-weight, but stockier columns are heavy enough to matter; the secant formula for eccentricity replaces it.",
+    "Euler assumes elastic buckling, but stockier columns fail in shear first; the Tresca maximum-shear criterion replaces it."
+   ]
+  },
+  {
+   "topic": "Column buckling",
+   "question": "You weld the base of a pinned-pinned column so it becomes fixed-pinned. How much buckling capacity did you buy — and why do codes not give you all of it?",
+   "correct": "About 2×, since $K$ drops from 1.0 to 0.7 and $P_{cr} \\propto 1/K^2$; codes degrade it because real fixed ends still rotate.",
+   "distractors": [
+    "About 4×, since $K$ drops from 1.0 to 0.5 and $P_{cr} \\propto 1/K^2$; codes degrade it because real fixed ends still rotate.",
+    "About 1.4×, since $K$ drops from 1.0 to 0.7 and $P_{cr} \\propto 1/K$; codes degrade it because welds lower the yield strength.",
+    "About 2×, since $K$ rises from 1.0 to 1.4 and $P_{cr} \\propto K^2$; codes degrade it because welds add residual stresses."
+   ]
+  },
+  {
+   "topic": "Ductile failure theories: Von Mises, Tresca, Coulomb-Mohr",
+   "question": "A shaft is in pure torsion. Which yields first by prediction — Von Mises or Tresca — and by how much do the predictions differ?",
+   "correct": "Tresca predicts yield first, at $\\tau_y = 0.5\\,\\sigma_y$ versus Von Mises at $0.577\\,\\sigma_y$, about 15% apart.",
+   "distractors": [
+    "Von Mises predicts yield first, at $\\tau_y = 0.5\\,\\sigma_y$ versus Tresca at $0.577\\,\\sigma_y$, about 15% apart.",
+    "Tresca predicts yield first, at $\\tau_y = 0.577\\,\\sigma_y$ versus Von Mises at $0.707\\,\\sigma_y$, about 22% apart.",
+    "Neither does: both predict yield at $\\tau_y = 0.5\\,\\sigma_y$ in pure torsion and differ only in biaxial tension."
+   ]
+  },
+  {
+   "topic": "Ductile failure theories: Von Mises, Tresca, Coulomb-Mohr",
+   "question": "Why is hydrostatic pressure invisible to both Von Mises and Tresca?",
+   "correct": "Both depend only on principal stress differences; hydrostatic stress changes volume, not shape, and yield is a shear process.",
+   "distractors": [
+    "Both depend only on the largest principal stress; hydrostatic stress is compressive, and ductile yield needs a tensile stress.",
+    "Both are calibrated in a uniaxial test; hydrostatic stress has no uniaxial component, and so it falls outside their range.",
+    "Both depend only on principal stress differences; hydrostatic stress changes shape, not volume, and yield is a dilatation process."
+   ]
+  },
+  {
+   "topic": "Ductile failure theories: Von Mises, Tresca, Coulomb-Mohr",
+   "question": "When must Coulomb-Mohr replace Von Mises/Tresca, and what extra material data does it need?",
+   "correct": "When tensile and compressive strengths differ, as in cast iron; it needs $S_{ut}$ and $S_{uc}$.",
+   "distractors": [
+    "When loading is cyclic rather than static, as in rotating shafts; it needs both $S_e$ and $S_{ut}$.",
+    "When stress is triaxial rather than plane, as in thick vessels; it needs both $S_y$ and $K_{IC}$.",
+    "When yield is rate-dependent, as in mild steel under impact; it needs static and dynamic $S_y$."
+   ]
+  },
+  {
+   "topic": "Fracture mechanics: Griffith & stress intensity",
+   "question": "Why does doubling the design stress quarter the allowable crack size?",
+   "correct": "Because $K_I = \\beta\\sigma\\sqrt{\\pi a}$ must stay below a fixed $K_{IC}$, which gives $a \\propto 1/\\sigma^2$.",
+   "distractors": [
+    "Because $K_I = \\beta\\sigma\\sqrt{\\pi a}$ must stay below the yield strength $\\sigma_y$, which gives $a \\propto 1/\\sigma^2$.",
+    "Because net-section stress $\\sigma/(1 - a/W)$ must stay below a fixed $S_{ut}$, which gives $a \\propto 1/\\sigma^2$.",
+    "Because Griffith's energy release $G \\propto \\sigma a^2$ must stay below a fixed $G_c$, which gives $a \\propto 1/\\sigma^2$."
+   ]
+  },
+  {
+   "topic": "Fracture mechanics: Griffith & stress intensity",
+   "question": "Why is fracture toughness lowest in thick sections?",
+   "correct": "Thickness enforces plane strain: triaxial tension at the tip shrinks the plastic zone, so less energy is dissipated.",
+   "distractors": [
+    "Thickness enforces plane stress: the tip is free to contract, which enlarges the plastic zone and lets the crack run faster.",
+    "Thickness lowers the applied $K_I$ needed: a longer crack front concentrates stress more, so the same flaw is more severe.",
+    "Thickness stores more elastic energy per unit of crack area: the surplus drives the crack before the tip has time to yield."
+   ]
+  },
+  {
+   "topic": "Fracture mechanics: Griffith & stress intensity",
+   "question": "$K_I$ and $K_{IC}$ share the same units (MPa·√m) — what's the actual distinction, and what's the static-design analogy?",
+   "correct": "$K_I$ is the applied driving force from load and crack size; $K_{IC}$ is material resistance, like stress versus $S_y$.",
+   "distractors": [
+    "$K_I$ is the material's toughness in mode I; $K_{IC}$ is the applied value at the critical load, like $S_y$ versus stress.",
+    "$K_I$ is the plane-stress toughness; $K_{IC}$ is the plane-strain toughness of the same material, like $S_{ut}$ versus $S_y$.",
+    "$K_I$ is the elastic stress concentration factor; $K_{IC}$ is its fatigue-corrected value, like $K_t$ versus $K_f$."
+   ]
+  },
+  {
+   "topic": "Fatigue: endurance limits & mean-stress theories",
+   "question": "Goodman vs Soderberg vs Gerber — same amplitude and mean stress: rank the safety factors they give, and say why.",
+   "correct": "Soderberg lowest, Goodman next, Gerber highest: Soderberg's line ends at $S_y$, Goodman's at $S_{ut}$, Gerber is a parabola.",
+   "distractors": [
+    "Gerber lowest, Goodman next, Soderberg highest: Gerber's parabola ends at $S_y$, the straight lines both end at $S_{ut}$.",
+    "Goodman lowest, Soderberg next, Gerber highest: Goodman's line ends at $S_e$, Soderberg's at $S_y$, Gerber is a parabola.",
+    "Soderberg lowest, Gerber next, Goodman highest: Soderberg's line ends at $S_y$, Gerber's parabola dips below Goodman's line."
+   ]
+  },
+  {
+   "topic": "Fatigue: endurance limits & mean-stress theories",
+   "question": "Why does shot peening extend fatigue life?",
+   "correct": "It leaves residual compressive stress at the surface where cracks start, lowering the local mean stress there.",
+   "distractors": [
+    "It leaves residual tensile stress at the surface where cracks start, pre-loading the skin so that service cycles add less.",
+    "It polishes the surface smooth where cracks start, removing the machining marks and so cutting the stress concentration.",
+    "It recrystallizes the surface grains where cracks start, raising the elastic modulus and so lowering strain per cycle."
+   ]
+  },
+  {
+   "topic": "Fatigue crack growth: Paris law & damage tolerance",
+   "question": "Why does most of a cracked part's remaining life elapse while the crack is still small — and what does that imply about inspection?",
+   "correct": "$\\Delta K$ rises with crack length so growth compounds; life is set by the smallest crack you can find, not the critical size.",
+   "distractors": [
+    "$\\Delta K$ falls with crack length so growth decelerates; life is set by the critical size, so inspect only near end of life.",
+    "Small cracks always sit below $\\Delta K_{th}$ and never grow; life is set by initiation alone, so inspection adds very little.",
+    "$\\Delta K$ rises with crack length so growth compounds; life is set by the critical size, so toughness beats better inspection."
+   ]
+  },
+  {
+   "topic": "Fatigue crack growth: Paris law & damage tolerance",
+   "question": "How does damage-tolerant design set the inspection interval for a wing skin?",
+   "correct": "Assume the largest flaw NDT can miss, integrate Paris growth to critical size, then divide that life by a factor, commonly 2.",
+   "distractors": [
+    "Assume a flaw-free part, test coupons to failure on the S-N curve, then divide that life by a scatter factor, commonly 4.",
+    "Assume the average flaw found in service, integrate Paris growth to critical size, then use that whole life as the interval.",
+    "Assume the critical flaw already exists, compute $K_{IC}$ from its size, then inspect whenever stress exceeds half of yield."
+   ]
+  },
+  {
+   "topic": "Fatigue crack growth: Paris law & damage tolerance",
+   "question": "Safe-life vs damage-tolerant design — what does each assume about flaws, and which do you pick for a helicopter rotor hub vs an airliner fuselage?",
+   "correct": "Safe-life assumes no flaws and retires on life, for the rotor hub; damage tolerance assumes flaws and inspects, for the fuselage.",
+   "distractors": [
+    "Safe-life assumes flaws and inspects, for the fuselage; damage tolerance assumes no flaws and retires on life, for the rotor hub.",
+    "Safe-life assumes no flaws and retires on life, for the fuselage; damage tolerance assumes flaws and inspects, for the rotor hub.",
+    "Safe-life assumes flaws stay below threshold and never retires, for the rotor hub; damage tolerance assumes none, for the fuselage."
+   ]
+  },
+  {
+   "topic": "Creep & stress relaxation",
+   "question": "Creep vs stress relaxation — same physics, different boundary condition. Which one loosens a hot bolted joint, and why does the distinction matter?",
+   "correct": "Stress relaxation: total strain is fixed, so elastic strain converts to creep strain and the bolt preload decays.",
+   "distractors": [
+    "Creep: bolt stress is fixed, so the bolt keeps lengthening under constant preload until the clamped parts visibly separate.",
+    "Stress relaxation: total stress is fixed, so thermal expansion of the bolt outruns the flange and preload drops on heating.",
+    "Creep: the nut slowly rotates back under constant load, so preload is lost by self-loosening and not by any material flow."
+   ]
+  },
+  {
+   "topic": "Creep & stress relaxation",
+   "question": "Fine grains strengthen metals at room temperature (Hall-Petch). Why are creep-limited turbine blades grown as single crystals?",
+   "correct": "Hot deformation runs through the boundaries (diffusional creep, sliding), so removing boundaries slows creep.",
+   "distractors": [
+    "Hot dislocations pile up at boundaries and crack them open, so removing boundaries raises the room-temperature yield.",
+    "Single crystals have a higher melting point than polycrystals, so the blade runs at a lower homologous temperature.",
+    "Single crystals have a higher elastic modulus in every direction, so the blade stretches less under centrifugal load."
+   ]
+  },
+  {
+   "topic": "Creep & stress relaxation",
+   "question": "You must qualify a part for 100,000 hours at 550 °C. How does Larson-Miller let you skip the 11-year test, and when does the shortcut lie?",
+   "correct": "Equal $LM = T(C + \\log t)$ means equal damage, so test hotter and shorter; it fails if the hotter test changes the mechanism.",
+   "distractors": [
+    "Equal $LM = T(C + \\log t)$ means equal damage, so test cooler at higher stress; it fails if the part is thicker than the coupon.",
+    "Equal $LM = t(C + \\log T)$ means equal strain, so test at double stress for half the time; it fails if the part yields.",
+    "Creep strain is linear in time, so test 1,000 hours and scale by 100; it fails if the stress exponent $n$ exceeds 1."
+   ]
+  },
+  {
+   "topic": "Stress concentrations & fits",
+   "question": "Why can you often ignore a stress concentration in a statically loaded ductile part but never in the same part under fatigue?",
+   "correct": "Static: the notch root yields locally and load redistributes; fatigue: the peak stress acts every cycle and starts a crack.",
+   "distractors": [
+    "Static: the notch root strain-hardens above the peak stress; fatigue: cycling softens it until the whole section yields.",
+    "Static: the load is applied too slowly to concentrate at a notch; fatigue: rapid cycling gives stress no time to spread out.",
+    "Static: the safety factor already covers $K_t$; fatigue: $S_e$ data come from notched bars, so $K_t$ would count twice."
+   ]
+  },
+  {
+   "topic": "Stress concentrations & fits",
+   "question": "A sharp shoulder has Kt = 3 but the measured fatigue knockdown is only ~2. Reconcile Kt vs Kf — and explain why upgrading to a stronger steel can make the notch WORSE.",
+   "correct": "$K_f = 1 + q(K_t - 1)$ with $q < 1$; stronger, finer steels have $q \\to 1$, so they feel nearly the full $K_t$.",
+   "distractors": [
+    "$K_f = 1 + q(K_t - 1)$ with $q < 1$; stronger, finer steels have $q \\to 0$, so surface finish governs instead.",
+    "$K_f = K_t/q$ with $q > 1$; stronger, harder steels have a larger $K_t$ for the same geometry, so the notch sharpens.",
+    "$K_f = 1 + q(K_t - 1)$ with $q < 1$; stronger steels are stiffer, so the elastic peak at the notch rises with $E$."
+   ]
+  },
+  {
+   "topic": "Stress concentrations & fits",
+   "question": "What stresses does an interference fit add before any service load is applied, and where do press-fitted assemblies then fail in service?",
+   "correct": "Hub hoop tension peaking at the bore and shaft compression; in service, fretting fatigue at the hub edges is the classic failure.",
+   "distractors": [
+    "Hub hoop compression peaking at the rim and shaft tension; in service, yielding at mid-length of the seat is the classic failure.",
+    "Hub radial tension peaking at the rim and shaft torsion; in service, torsional shear at the shaft center is the classic failure.",
+    "Hub hoop tension peaking at the outer rim and no shaft stress; in service, creep of the hub bore is the classic failure."
+   ]
+  },
+  {
+   "topic": "Bolted joints: preload, stiffness, failure",
+   "question": "Why does increasing preload usually IMPROVE bolt fatigue life, even though it raises mean stress?",
+   "correct": "The bolt sees only $C = k_b/(k_b+k_m)$ of the alternating load while clamped, and high preload prevents separation.",
+   "distractors": [
+    "The bolt sees only $C = k_m/(k_b+k_m)$ of the alternating load while clamped, and high preload stiffens the bolt.",
+    "The bolt yields slightly at high preload, and the strain hardening this produces raises its endurance limit.",
+    "The bolt's mean stress moves into compression at high preload, and compressive mean stress suppresses cracks."
+   ]
+  },
+  {
+   "topic": "Bolted joints: preload, stiffness, failure",
+   "question": "Why are long, thin bolts better than short, fat ones for fatigue-loaded joints?",
+   "correct": "They are springier ($k_b = EA/L$ drops), so $C$ shrinks and the bolt sees less of the alternating load.",
+   "distractors": [
+    "They are stiffer ($k_b = EA/L$ rises), so $C$ grows and the bolt carries more of the load, sparing the clamped members.",
+    "They have less thread area in contact, so friction scatter falls and the torque-to-preload relation becomes more accurate.",
+    "They have a lower stress at a given preload, so the mean stress drops and the Goodman line allows a larger amplitude."
+   ]
+  },
+  {
+   "topic": "Bolted joints: preload, stiffness, failure",
+   "question": "Two identical joints torqued to the same spec — one assembled dry, one with anti-seize. Which is in danger, and of what?",
+   "correct": "The lubricated one: a lower nut factor $K$ in $T = KdF_i$ gives far more preload at the same torque, risking bolt yield.",
+   "distractors": [
+    "The dry one: a higher nut factor $K$ in $T = KdF_i$ gives far more preload at the same torque, risking bolt yield.",
+    "The lubricated one: a lower nut factor $K$ in $T = KdF_i$ gives far less preload at the same torque, risking separation.",
+    "The dry one: higher friction heats the threads during tightening and tempers the bolt, risking a loss of strength."
+   ]
+  },
+  {
+   "topic": "Hertzian contact stress",
+   "question": "Why do gear pitting and bearing spalling initiate below the surface rather than at it?",
+   "correct": "In rolling contact the maximum shear lies below the surface, while the surface is in near-hydrostatic compression.",
+   "distractors": [
+    "In rolling contact the maximum tension lies below the surface, while the surface is shielded by the lubricant film.",
+    "In rolling contact the case-core boundary is always the weakest layer, while the hard surface is too strong to crack.",
+    "In rolling contact frictional heat builds up below the surface, while the surface is cooled by the flowing lubricant."
+   ]
+  },
+  {
+   "topic": "Hertzian contact stress",
+   "question": "A bearing raceway runs at 3 GPa contact pressure — several times the steel's yield strength. Why doesn't it simply squash?",
+   "correct": "The contact stress is near-hydrostatic, so principal-stress differences stay small until $p_{max} \\approx 1.6\\,\\sigma_y$.",
+   "distractors": [
+    "The contact lasts only microseconds per pass, so strain-rate hardening raises the effective yield strength to about $3\\,\\sigma_y$.",
+    "The quoted pressure is the peak of the distribution, so the mean pressure over the patch is still below the uniaxial $\\sigma_y$.",
+    "The compressive yield strength of steel is several times its tensile value, so the limit in contact is about $3\\,\\sigma_y$."
+   ]
+  },
+  {
+   "topic": "Hertzian contact stress",
+   "question": "Why is contact stiffness nonlinear — and which Hertz assumptions, when violated, invalidate the whole solution?",
+   "correct": "The patch grows with load, so $F \\propto \\delta^{3/2}$; Hertz needs elastic, frictionless, non-conforming contact.",
+   "distractors": [
+    "The patch shrinks with load, so $F \\propto \\delta^{2/3}$; Hertz needs elastic, frictionless, non-conforming contact.",
+    "The material yields under load, so $F \\propto \\delta^{1/2}$; Hertz needs plastic, lubricated, closely conforming contact.",
+    "The patch grows with load, so $F \\propto \\delta^{3}$; Hertz needs rigid bodies, high friction and equal radii."
+   ]
+  },
+  {
+   "topic": "Gears: AGMA bending & contact stress",
+   "question": "A gearbox must last 10^9 cycles. Which AGMA check almost certainly governs, and why?",
+   "correct": "Surface contact (pitting): contact strength keeps falling with cycles, while bending often has an endurance limit.",
+   "distractors": [
+    "Root bending (breakage): bending strength keeps falling with cycles, while contact stress has an endurance limit.",
+    "Surface contact (pitting): contact stress grows linearly with load, while bending stress grows only as its root.",
+    "Root bending (breakage): the fillet's stress concentration grows as it wears, while flanks polish and improve."
+   ]
+  },
+  {
+   "topic": "Gears: AGMA bending & contact stress",
+   "question": "Pitting and root bending are both fatigue — why do designers carry a bigger safety margin against the bending mode even when pitting governs the sizing?",
+   "correct": "A root crack snaps the tooth with little warning and cascading damage, while pitting is progressive and announces itself.",
+   "distractors": [
+    "A root crack grows slowly and is easy to see at inspection, while pitting is sudden and destroys the whole flank at once.",
+    "Bending stress rises with the square of the load, while contact stress is linear, so overloads hurt the root far more.",
+    "A root crack is driven by tension that lubricant cannot relieve, while pitting is fully prevented by a good oil film."
+   ]
+  },
+  {
+   "topic": "Gears: AGMA bending & contact stress",
+   "question": "Doubling face width F halves nominal tooth stress — why does AGMA's Km claw part of that back, and when does widening stop paying?",
+   "correct": "$K_m$ covers uneven load across the face from misalignment, which grows with $F$; very wide faces load only one end.",
+   "distractors": [
+    "$K_m$ covers the extra tooth mass of a wide face, which raises dynamic load; very wide faces resonate at mesh frequency.",
+    "$K_m$ covers the size effect on fatigue strength, which grows with $F$; very wide faces contain more critical flaws.",
+    "$K_m$ covers uneven load sharing between tooth pairs, which grows with $F$; very wide faces lower the contact ratio."
+   ]
+  },
+  {
+   "topic": "Rolling bearings: L10 life",
+   "question": "Marketing wants 99% bearing reliability instead of 90%. Roughly what happens to rated life and why?",
+   "correct": "Life drops to about a fifth ($a_1 \\approx 0.21$), because the Weibull failure distribution is broad.",
+   "distractors": [
+    "Life drops by about a tenth ($a_1 \\approx 0.9$), because the failure distribution is tightly clustered.",
+    "Life drops to about a tenth ($a_1 \\approx 0.1$), because life scales linearly with allowed failures.",
+    "Life drops to about a half ($a_1 \\approx 0.5$), because failures are normally distributed about the median."
+   ]
+  },
+  {
+   "topic": "Rolling bearings: L10 life",
+   "question": "A machine sits parked for months under vibrating load. Why is the L10 equation the wrong tool for its bearings, and what's the right check?",
+   "correct": "$L_{10}$ counts revolutions that spread stress around the race; parked, the balls dent fixed spots, so check the static rating C0.",
+   "distractors": [
+    "$L_{10}$ assumes a steady load; under vibration the load fluctuates, so put the peak load into $P$ and recompute the same life.",
+    "$L_{10}$ counts hours at rated speed; parked, the speed is zero and fatigue life is infinite, so check only the grease shelf life.",
+    "$L_{10}$ assumes ball bearings; under vibration the balls act like rollers, so switch the exponent from 3 to 10/3 and recheck."
+   ]
+  },
+  {
+   "topic": "Rolling bearings: L10 life",
+   "question": "Why do lubricant film and cleanliness swing bearing life so strongly that ISO gives them their own life factor?",
+   "correct": "A full film keeps failure subsurface and life long; a starved or dirty contact dents the race and starts surface fatigue early.",
+   "distractors": [
+    "A full film carries part of the load hydrostatically and halves $P$; a dirty contact merely raises friction torque and heat.",
+    "A full film adds viscous drag that shortens life; a slightly starved, clean contact runs cooler and outlasts the catalog rating.",
+    "A full film only prevents corrosion and leaves life unchanged; a dirty contact wears abrasively but its fatigue life is unaffected."
+   ]
+  },
+  {
+   "topic": "Shaft design under combined loading",
+   "question": "A shaft sees a constant-direction transverse load and a steady torque — nothing fluctuates. Why is sizing it still a fatigue problem?",
+   "correct": "Rotation carries each fiber through tension and compression every revolution: fully reversed bending, with torque as the mean.",
+   "distractors": [
+    "Rotation makes the steady torque reverse sign every revolution: fully reversed torsion, with the bending acting as the mean.",
+    "Rotation adds centrifugal stress that pulses with every revolution: a fluctuating hoop stress on top of the static bending.",
+    "Rotation excites the shaft at its critical speed in normal running: resonant whirling makes the otherwise steady loads cycle."
+   ]
+  },
+  {
+   "topic": "Shaft design under combined loading",
+   "question": "Why do keyseats and bearing shoulders, not the nominal diameter, decide where a shaft fails — and what are the cheap fixes?",
+   "correct": "Each feature carries $K_f$ up to about 2, so failure sits where $K_f M/d^3$ peaks; fix with larger fillets.",
+   "distractors": [
+    "Each feature removes area, so failure sits where net-section static stress peaks; fix with a higher-strength alloy steel.",
+    "Each feature carries $K_f$ up to about 2, so failure sits where $M$ alone peaks; fix with sharper shoulders and tighter fits.",
+    "Each feature traps residual tension from machining, so failure sits at the tool marks; fix with a stress-relief anneal."
+   ]
+  },
+  {
+   "topic": "Shaft design under combined loading",
+   "question": "A shaft passes DE-Goodman with n = 2. Name the checks that can still reject it — and why a stronger alloy fixes none of them.",
+   "correct": "Bearing slope, gear-mesh deflection and critical speed: all depend on $EI$ and span, and every steel has the same $E$.",
+   "distractors": [
+    "Keyseat shear, shoulder bearing stress and static yield: all depend on $S_y$, and alloying barely changes $S_y$ in steel.",
+    "Bearing slope, gear-mesh deflection and critical speed: all depend on density alone, and every steel has the same density.",
+    "Surface finish, corrosion pitting and fretting at fits: all depend on hardness, and alloy steels soften when machined."
+   ]
+  },
+  {
+   "topic": "Helical compression springs",
+   "question": "An axially loaded compression spring fails in shear, starting at the inside of the coil. Why there?",
+   "correct": "The wire is in torsion, and coil curvature plus direct shear both add on the inner side, as the Wahl factor captures.",
+   "distractors": [
+    "The wire is in bending, and the inner side of the coil is the extreme tension fiber, as the curved-beam factor captures.",
+    "The wire is in torsion, and the inner side has the larger moment arm about the coil axis, as the spring index captures.",
+    "The wire is in direct shear only, and the inner side carries coil-to-coil contact pressure, as the solid-height check captures."
+   ]
+  },
+  {
+   "topic": "Helical compression springs",
+   "question": "You need double the spring rate in the same envelope. Compare the three levers — wire diameter, coil diameter, active coils — and what each one costs.",
+   "correct": "$k \\propto d^4/(D^3 N_a)$: thicker wire is strongest but adds solid height; the other two levers raise stress or Wahl factor.",
+   "distractors": [
+    "$k \\propto d^3/(D^4 N_a)$: smaller coil diameter is strongest and free; thicker wire or fewer coils both lower the wire stress.",
+    "$k \\propto d^4 N_a/D^3$: more active coils is the easy lever but adds length; thicker wire or smaller $D$ just raise the stress.",
+    "$k \\propto d^2/(D N_a)$: all three levers are equally strong; thicker wire adds weight while the other two cost nothing."
+   ]
+  },
+  {
+   "topic": "Helical compression springs",
+   "question": "What is spring surge, and why can a valve spring that passes every static and fatigue check still fail at high engine speed?",
+   "correct": "Surge is the coil's own longitudinal resonance: cam harmonics excite compression waves that spike stress beyond static values.",
+   "distractors": [
+    "Surge is lateral buckling of a slender coil: high speed bows the spring sideways until it rubs and wears through its guide.",
+    "Surge is frictional heating of the coils: fast cycling warms the wire until it relaxes, loses preload and lets the valve float.",
+    "Surge is the valve train's torsional resonance: camshaft twist adds lift, bottoming the spring to solid height every cycle."
+   ]
+  },
+  {
+   "topic": "Thermal stress & strain",
+   "question": "Why does a rapid quench crack thick ceramic or glass parts but not thin ones?",
+   "correct": "The cooler surface contracts against the hot core and goes into tension; thick sections sustain a larger surface-to-core ΔT.",
+   "distractors": [
+    "The cooler surface contracts against the hot core and goes into compression; thick sections then crush the weaker interior.",
+    "Steam trapped in surface pores expands and spalls the skin; thick sections hold more absorbed water to feed that pressure.",
+    "The whole part cools uniformly but its supports resist the shrinkage; thick sections generate a larger restraint force."
+   ]
+  },
+  {
+   "topic": "Thermal stress & strain",
+   "question": "A steel bolt clamps an aluminum housing and the assembly heats uniformly by 80 °C — no gradients anywhere. Why does the joint get tighter, and what must you check?",
+   "correct": "Aluminum expands about twice as much as the steel bolt, stretching it further; check bolt yield hot and preload loss cold.",
+   "distractors": [
+    "Steel expands about twice as much as the aluminum housing, squeezing it harder; check housing crush hot and bolt yield cold.",
+    "Aluminum's modulus falls with temperature faster than steel's, raising preload; check thread stripping hot and galling cold.",
+    "Heating raises thread friction so the nut effectively winds itself tighter; check torque hot and anti-seize condition cold."
+   ]
+  },
+  {
+   "topic": "Thermal stress & strain",
+   "question": "Why doesn't a fully constrained bar's thermal stress depend on its length — and what DOES scale with length, biting pipelines and rails?",
+   "correct": "Stress $E\\alpha\\Delta T$ comes from strain, which is length-free; the free displacement $\\alpha\\Delta T\\,L$ grows with length.",
+   "distractors": [
+    "Stress $E\\alpha\\Delta T$ comes from force over area, which is length-free; the bar's axial stiffness $EA/L$ grows with length.",
+    "Stress $E\\alpha\\Delta T\\,L$ does grow with length in theory; in practice end slip cancels it, and only strain grows with length.",
+    "Stress $E\\alpha\\Delta T$ comes from strain, which is length-free; the anchor force $EA\\alpha\\Delta T$ grows with length."
+   ]
+  },
+  {
+   "topic": "FEA fundamentals: stiffness method",
+   "question": "Why does a displacement result converge with a coarse mesh while the stress at the same spot is still wrong?",
+   "correct": "Displacement is the solved field; stress comes from its derivative, losing accuracy and missing steep gradients.",
+   "distractors": [
+    "Stress is the solved field; displacement comes from its integral, which smooths the error and hides the unconverged mesh.",
+    "Displacement is fixed by the boundary conditions alone; stress depends on the material model, which coarse meshes distort.",
+    "Displacement is averaged at the nodes; stress is exact inside each element but is corrupted when the plot smooths it."
+   ]
+  },
+  {
+   "topic": "FEA fundamentals: stiffness method",
+   "question": "Your FEA solver reports a singular stiffness matrix. What are the usual suspects?",
+   "correct": "Unconstrained rigid-body modes, disconnected regions, or mechanisms: zero-energy modes that make $[K]$ singular.",
+   "distractors": [
+    "Too fine a mesh, mixed element orders, or large aspect ratios: round-off errors that make $[K]$ lose its symmetry.",
+    "Over-constrained supports, duplicated loads, or contact pairs: redundant equations that make $[K]$ over-determined.",
+    "Yielded elements, large rotations, or follower loads: nonlinear effects that make $[K]$ depend on the unknowns."
+   ]
+  },
+  {
+   "topic": "FEA fundamentals: stiffness method",
+   "question": "Plane stress vs plane strain — which 2D idealization for a thin bracket vs the mid-section of a long dam, and what goes wrong if you swap them?",
+   "correct": "Plane stress for the thin bracket, plane strain for the dam; swapping hides the triaxial constraint and shifts stiffness.",
+   "distractors": [
+    "Plane strain for the thin bracket, plane stress for the dam; swapping hides the free-surface contraction and shifts loads.",
+    "Plane stress for both, since each is loaded in its own plane; plane strain applies only to axisymmetric pressure vessels.",
+    "Plane stress for the thin bracket, plane strain for the dam; swapping changes nothing, since 2D results ignore $\\nu$."
+   ]
+  }
+ ]
+}

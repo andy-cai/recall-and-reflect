@@ -210,6 +210,22 @@ function buildDataCard() {
     } catch (e) { toast('Restore failed: ' + e.message); }
   });
 
+  // Written multiple-choice options for the Easy session (a file you made or were given).
+  const optPicker = el('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
+  optPicker.addEventListener('change', async () => {
+    const file = optPicker.files[0];
+    optPicker.value = '';
+    if (!file) return;
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch { toast('That file is not an answer-options file.'); return; }
+    try {
+      const res = await api.importChoices(doc);
+      const n = res.skipped.length;
+      toast(`Options added to ${res.applied} card${res.applied !== 1 ? 's' : ''}`
+        + (n ? `; ${n} skipped (${res.skipped[0].reason}${n > 1 ? ', …' : ''})` : ''));
+    } catch (e) { toast('Import failed: ' + e.message); }
+  });
+
   return el('div', { class: 'card row spread', style: { marginTop: '16px' } },
     el('div', {}, el('div', { style: { fontWeight: '560' } }, 'Your data'), note),
     el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
@@ -217,7 +233,9 @@ function buildDataCard() {
       el('a', { class: 'btn sm', href: EXPORT_CSV_URL, download: '' }, 'Export CSV'),
       backupBtn,
       el('button', { class: 'btn sm', onClick: () => picker.click() }, 'Restore…'),
-      picker));
+      el('button', { class: 'btn sm', title: 'Multiple-choice options for the Easy session, from a JSON file',
+        onClick: () => optPicker.click() }, 'Import answer options…'),
+      picker, optPicker));
 }
 
 // ---------- collapsible card ----------

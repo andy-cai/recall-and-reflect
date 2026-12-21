@@ -25,6 +25,7 @@ python tools/rr.py map apply map.txt --yes  # apply; add --delete if items were 
 python tools/rr.py map weak -n 20           # weakest items first, then per-area totals
 python tools/rr.py topics list [--unplaced] [--search WORDS]
 python tools/rr.py topics show ID           # content, key ideas, where it sits in the map
+python tools/rr.py cards export [-o FILE]   # read-only: question cards as JSON (id, topic, question, answer, has_choices)
 ```
 
 ### Map text format

@@ -171,6 +171,8 @@ export async function render() {
         el('span', { class: 'muted', style: { fontSize: '12.5px' } },
           t.due > risk.length ? `+${t.due - risk.length} more due today` : 'that’s everything due'),
         el('div', { class: 'row', style: { gap: '8px' } },
+          el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+            onClick: () => navigate('#/recall?easy=1') }, 'Easy session'),
           el('button', { class: 'btn', onClick: () => navigate('#/recall') }, `Review all ${t.due}`),
           el('button', { class: 'btn btn-primary', onClick: () => navigate(`#/recall?limit=${rescueN}`) },
             `Rescue these ${rescueN} first →`))));
@@ -183,7 +185,9 @@ export async function render() {
         el('p', { class: 'muted' }, 'A few minutes of effortful recall is the whole game.')),
       el('div', { class: 'stack', style: { gap: '8px' } },
         el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/recall') }, 'Start recall →'),
-        el('button', { class: 'btn', onClick: () => navigate('#/recall?limit=3') }, 'Just 3 · ~60s')));
+        el('button', { class: 'btn', onClick: () => navigate('#/recall?limit=3') }, 'Just 3 · ~60s'),
+        el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+          onClick: () => navigate('#/recall?easy=1') }, 'Easy session')));
   } else {
     hero = el('div', { class: 'hero' },
       el('div', { class: 'big', style: { color: 'var(--good)' } }, '✓'),
@@ -238,7 +242,7 @@ export async function render() {
       el('div', {},
         el('div', { style: { fontWeight: '580' } }, 'Wind-down'),
         el('div', { class: 'muted', style: { fontSize: '13.5px' } }, 'A few things worth sleeping on: today’s misses and new captures.')),
-      el('button', { class: 'btn', onClick: () => navigate('#/recall?mode=evening') }, 'Sleep on it →')));
+      el('button', { class: 'btn', onClick: () => navigate('#/recall?mode=evening&easy=1') }, 'Sleep on it →')));
   }
 
   // Tiles

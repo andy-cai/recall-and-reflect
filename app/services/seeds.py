@@ -68,6 +68,13 @@ def import_decks(repo: Repository, decks: list[dict], dry_run: bool = False,
         total_created += created
         total_skipped += skipped
         total_cards += cards
+    if not dry_run:
+        try:
+            # the multiple-choice options that ship with the decks (seeds/choices/)
+            from app.services.choices import apply_bundled_choices
+            apply_bundled_choices(repo)
+        except Exception:
+            pass   # options are a convenience; the import itself succeeded
     return total_created, total_cards, total_skipped
 
 

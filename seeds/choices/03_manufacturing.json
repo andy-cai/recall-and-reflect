@@ -1,0 +1,396 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Injection molding: flow path & defects",
+   "question": "Why is 'uniform wall thickness' the first commandment of injection-molded part design?",
+   "correct": "Thick regions cool and shrink later than thin ones, causing sinks, voids and warpage and lengthening the cycle.",
+   "distractors": [
+    "Thick regions cool and shrink sooner than thin ones, causing flash, short shots and weld lines and raising clamp force.",
+    "Varying walls change the melt's shear rate, causing weld lines and flash wherever the flow front speeds up or slows.",
+    "Uniform walls let one gate fill the cavity at low pressure, removing weld lines and the need for a pack/hold stage."
+   ]
+  },
+  {
+   "topic": "Injection molding: flow path & defects",
+   "question": "Where do weld lines form, why are they weak, and what are two ways to deal with them?",
+   "correct": "Where separated flow fronts rejoin; the cool fronts knit poorly, so move the gates or raise melt/mold temperature.",
+   "distractors": [
+    "Where the melt enters at the gate; high shear degrades the chains there, so enlarge the gate or cut injection speed.",
+    "Where thick sections freeze last; shrinkage pulls the skin inward, so core out the section or raise pack pressure.",
+    "Where the mold halves meet at the parting line; melt leaks into the gap, so raise clamp force or repair the tooling."
+   ]
+  },
+  {
+   "topic": "Injection molding: flow path & defects",
+   "question": "Injection molding a thermoset instead of a thermoplastic flips the process logic. What reverses, and what can you no longer do?",
+   "correct": "The mold is hot and the cycle is set by cure rather than cooling; you can no longer regrind sprues or scrap.",
+   "distractors": [
+    "The mold is cold and the cycle is set by cooling rather than cure; you can no longer add fillers or fibers.",
+    "The mold is hot and the cycle is set by cooling rather than cure; you can no longer eject parts while warm.",
+    "The barrel is hot and the mold cold as before, but pack pressure is dropped; you can no longer mold thin walls."
+   ]
+  },
+  {
+   "topic": "Thermoforming, blow molding & film extrusion",
+   "question": "Why is a PET soda bottle (stretch blow molded) both clear AND strong, while an extrusion blow-molded HDPE jug is neither?",
+   "correct": "Biaxial stretching just above $T_g$ gives strain-induced crystallites too small to scatter light; HDPE forms large spherulites.",
+   "distractors": [
+    "Biaxial stretching just above $T_g$ keeps PET fully amorphous and so clear; HDPE is weak only because its walls are thinner.",
+    "Rapid quenching from the melt keeps PET glassy and unoriented, which gives both; HDPE cools slowly into large spherulites.",
+    "Stretching well above $T_m$ aligns the PET chains without any crystallization; HDPE cannot be oriented at all by inflation."
+   ]
+  },
+  {
+   "topic": "Thermoforming, blow molding & film extrusion",
+   "question": "Where does a deep thermoformed cup come out dangerously thin, and what process tricks fight it?",
+   "correct": "At the bottom corners, which form last after sheet touching the tool has frozen; use plug assist or pre-stretching.",
+   "distractors": [
+    "At the rim, which is clamped and stretched first while the sheet is hottest; use a wider clamp frame or cooler sheet.",
+    "At mid-wall, where the sheet touches the tool first and keeps on drawing; use a colder tool or a faster vacuum.",
+    "At the centre of the base, which sags under gravity before forming; use a shorter heating time or a stiffer sheet."
+   ]
+  },
+  {
+   "topic": "Thermoforming, blow molding & film extrusion",
+   "question": "In blown film, what does the blow-up ratio actually control, and how does a badly chosen one show up in the product?",
+   "correct": "The transverse stretch, hence the MD/TD orientation balance; a poor ratio gives film that splits easily in one direction.",
+   "distractors": [
+    "The film thickness alone, through the bubble diameter; a poor ratio gives film that is hazy and blocks on the roll.",
+    "The cooling rate at the frost line, hence the crystallinity; a poor ratio gives film that is brittle in all directions.",
+    "The machine-direction draw, hence the output rate; a poor ratio gives film with gels and die lines along its length."
+   ]
+  },
+  {
+   "topic": "Machining mechanics: merchant circle & milling",
+   "question": "Why does climb milling give better tool life and finish, and when must you avoid it?",
+   "correct": "The tooth enters at full chip thickness and exits thin, so no rubbing; avoid it on machines with backlash or on hard scale.",
+   "distractors": [
+    "The tooth enters at zero chip thickness and exits thick, so no impact; avoid it on machines with backlash or on thin walls.",
+    "The tooth enters at full chip thickness and exits thin, so no rubbing; avoid it on rigid CNC machines or on soft alloys.",
+    "The cutter opposes the feed, taking up table slack and damping chatter; avoid it on hardened steel or on finish passes."
+   ]
+  },
+  {
+   "topic": "Machining mechanics: merchant circle & milling",
+   "question": "Why does built-up edge appear at low-to-moderate cutting speeds, vanish at high speed, and what does it do while it lives?",
+   "correct": "Work material pressure-welds to the rake face at moderate speed; higher speed softens the interface so it cannot anchor.",
+   "distractors": [
+    "Work material melts onto the rake face at moderate speed; higher speed sweeps the liquid away before it can resolidify.",
+    "Tool coating diffuses into the chip at moderate speed; higher speed shortens contact time so diffusion cannot proceed.",
+    "Chips re-cut and pack into the flutes at moderate speed; higher speed throws them clear so they cannot jam the edge."
+   ]
+  },
+  {
+   "topic": "Abrasive & gear-cutting processes",
+   "question": "Why does grinding, of all material-removal processes, so readily temper or even re-harden a hardened steel surface — and what are the telltales?",
+   "correct": "Negative-rake grits mostly plow and rub, so nearly all energy becomes surface heat; look for discoloration and cracks.",
+   "distractors": [
+    "Wheel speeds are so high that strain-rate hardening dominates, so the surface work-hardens; look for glazing and chatter.",
+    "Coolant quenches the surface on every pass, so thermal shock re-hardens it; look for spalling and a matte grey finish.",
+    "Positive-rake grits cut chips too thin to carry heat away, so the wheel overheats; look for loading and wheel wear."
+   ]
+  },
+  {
+   "topic": "Abrasive & gear-cutting processes",
+   "question": "One gear sits 2 mm from a shoulder; another is an internal ring gear. Hobbing or shaping for each — and what physically forces the choice?",
+   "correct": "Shape both: a hob needs axial over-run room and cannot reach inside a ring, while a pinion cutter can do either.",
+   "distractors": [
+    "Hob both: a hob generates continuously and can plunge radially, while a pinion cutter cannot hold the involute.",
+    "Hob the shoulder gear and shape the ring gear: a hob stops cleanly at a shoulder but cannot reach inside a ring.",
+    "Shape the shoulder gear and hob the ring gear: a hob needs over-run room but a small one fits inside a ring."
+   ]
+  },
+  {
+   "topic": "Abrasive & gear-cutting processes",
+   "question": "Why is broaching unbeatable for a production keyway, but a non-starter for a blind hole or a one-off part?",
+   "correct": "One stroke roughs through finishes, but the costly part-specific tool needs volume and must pass through the feature.",
+   "distractors": [
+    "One stroke roughs through finishes, but the tool wears out within a few parts and cannot hold size in a blind hole.",
+    "Its rotary cutter generates the form quickly, but setup takes hours and the arbor must pass through the feature.",
+    "It needs no dedicated tooling, but the long stroke needs a large press and coolant cannot reach into a blind hole."
+   ]
+  },
+  {
+   "topic": "Casting processes & solidification defects",
+   "question": "Use Chvorinov's rule to explain why a riser works and how you'd shape it.",
+   "correct": "Freezing time scales with $(V/A)^n$, so give the riser a larger V/A than the casting with a compact shape so it freezes last.",
+   "distractors": [
+    "Freezing time scales with $(A/V)^n$, so give the riser a larger A/V than the casting with a thin shape so it freezes last.",
+    "Freezing time scales with $(V/A)^n$, so give the riser a smaller V/A than the casting with a thin shape so it freezes first.",
+    "Freezing time scales with $V^n$ alone, so give the riser a larger volume than the casting in any shape so it freezes last."
+   ]
+  },
+  {
+   "topic": "Casting processes & solidification defects",
+   "question": "Hot tears vs shrinkage cavities — both come from solidification shrinkage. What distinguishes them?",
+   "correct": "Hot tears crack where contraction is constrained while mushy; shrinkage cavities form where liquid feed runs out.",
+   "distractors": [
+    "Hot tears crack where liquid feed runs out while mushy; shrinkage cavities form where contraction is constrained.",
+    "Hot tears crack where trapped gas expands while mushy; shrinkage cavities form where two cold fronts fail to fuse.",
+    "Hot tears crack on quenching after solidification ends; shrinkage cavities form where the mold wall moves outward."
+   ]
+  },
+  {
+   "topic": "Bulk forming: rolling, forging, extrusion, drawing",
+   "question": "Why does a forged connecting rod outlast an identical machined-from-billet one in fatigue?",
+   "correct": "Forging makes grain flow and inclusions follow the contour, parallel to the load path instead of ending at the surface.",
+   "distractors": [
+    "Forging refines the grains to an equiaxed shape, removing all directionality so that no plane is weaker than another.",
+    "Forging leaves a decarburized skin that is softer and tougher, blunting cracks before they can grow from the surface.",
+    "Forging closes every inclusion and pore completely, leaving defect-free metal with no sites where cracks can start."
+   ]
+  },
+  {
+   "topic": "Bulk forming: rolling, forging, extrusion, drawing",
+   "question": "Same alloy, same final shape: when do you work it hot and when cold — and what does each choice cost you?",
+   "correct": "Hot: low flow stress and huge ductility but scale and loose tolerance; cold: strength and precision but high forces.",
+   "distractors": [
+    "Hot: strain-hardened strength and good finish but high forces; cold: low flow stress but scale and loose tolerance.",
+    "Hot: low flow stress and tight tolerance but limited ductility; cold: big strains and no hardening but poor finish.",
+    "Hot: strength and huge ductility but high forces and tool wear; cold: low forces and precision but oxide scale."
+   ]
+  },
+  {
+   "topic": "Bulk forming: rolling, forging, extrusion, drawing",
+   "question": "What causes chevron (centerburst) cracking inside a drawn bar that looks perfect on the surface, and which two process knobs remove it?",
+   "correct": "Low reduction and a steep die angle leave the core undeformed and in tension; raise reduction or lower die angle.",
+   "distractors": [
+    "High reduction and a shallow die angle overstrain the core in compression; lower reduction or raise die angle.",
+    "Poor lubrication and high draw speed overheat the core until it melts locally; add lubricant or lower draw speed.",
+    "Low reduction and a steep die angle leave the surface undeformed and in tension; anneal the bar or polish the die."
+   ]
+  },
+  {
+   "topic": "Sheet metal: cutting, bending, drawing",
+   "question": "Why does a high-strength steel bracket spring back more than the mild-steel version bent on the same tooling?",
+   "correct": "Recovered elastic strain is about $\\sigma_y/E$, so higher yield at the same modulus stores more strain and loses more angle.",
+   "distractors": [
+    "Recovered elastic strain is about $E/\\sigma_y$, so a higher modulus at the same yield stores more strain and loses more angle.",
+    "Recovered plastic strain scales with the hardening exponent $n$, so a higher-$n$ steel stores more strain and loses more angle.",
+    "Springback comes from the neutral axis shifting inward by a k-factor set by $\\sigma_y$, so stronger steel loses more angle."
+   ]
+  },
+  {
+   "topic": "Sheet metal: cutting, bending, drawing",
+   "question": "In deep drawing, wrinkling and tearing are the two walls of the process window. What causes each, and which single setting trades one against the other?",
+   "correct": "Wrinkling is flange buckling under compressive hoop stress, tearing is wall tension overload; blank-holder force trades them.",
+   "distractors": [
+    "Wrinkling is wall buckling under compressive axial stress, tearing is flange tension overload; punch speed trades them.",
+    "Wrinkling is flange buckling under compressive hoop stress, tearing is wall tension overload; die clearance trades them.",
+    "Wrinkling is flange thickening under radial tension, tearing is base shear at the die radius; blank-holder force trades them."
+   ]
+  },
+  {
+   "topic": "Composites manufacturing",
+   "question": "Voids that barely dent a laminate's tensile strength can devastate its compression and interlaminar shear performance. Why the asymmetry?",
+   "correct": "Fibers carry tension past voids, but compression and interlaminar shear rely on the matrix, which voids weaken.",
+   "distractors": [
+    "Fibers carry compression past voids, but tension and in-plane shear rely on the matrix, which the voids weaken.",
+    "Voids close up under tension but open under compression, so they act as cracks only when the laminate is squeezed.",
+    "Voids lower the fiber volume fraction, which sets compressive strength, while tensile strength depends on the resin."
+   ]
+  },
+  {
+   "topic": "Composites manufacturing",
+   "question": "Infusion or prepreg for a structural composite shell — what actually drives the decision?",
+   "correct": "Prepreg gives ~60% Vf and tough resin but needs freezer and oven; infusion is cheaper at ~50% Vf with flow risks.",
+   "distractors": [
+    "Infusion gives ~60% Vf and tough resin but needs freezer and autoclave; prepreg is cheaper at ~50% Vf with voids.",
+    "Prepreg gives ~40% Vf and brittle resin but cures at room temperature; infusion reaches ~60% Vf in an autoclave.",
+    "Prepreg and infusion give the same Vf and toughness; only the two-sided tooling that infusion needs separates them."
+   ]
+  },
+  {
+   "topic": "Composites manufacturing",
+   "question": "What is the intermediate dwell in a two-step prepreg cure cycle for — and what goes wrong if you ramp straight to cure temperature?",
+   "correct": "Resin sits at minimum viscosity before gel so plies consolidate and volatiles escape; skipping it locks in voids.",
+   "distractors": [
+    "Resin gels at low temperature before pressure is applied so fibers cannot shift; skipping it causes fiber wash.",
+    "Resin viscosity is raised to its maximum so none bleeds out of the plies; skipping it leaves a resin-starved part.",
+    "B-staged resin is returned to A-stage so it can re-impregnate the fibers; skipping it leaves dry spots in the plies."
+   ]
+  },
+  {
+   "topic": "Additive manufacturing: the seven families",
+   "question": "Why does an FDM part fail at maybe 30-50% of its tensile strength when loaded across layers (Z), and what do you do about it?",
+   "correct": "Layers bond by diffusion onto already-cooled roads, leaving weak entanglement and voids; orient the load in-plane.",
+   "distractors": [
+    "Layers shrink as they cool, leaving residual compression across each interface; orient the load along the build axis.",
+    "Chains align along Z during extrusion, leaving the in-plane directions strong but Z brittle; print with thicker layers.",
+    "Nozzle shear degrades the polymer in every road, leaving lower molecular weight throughout; print at a lower speed."
+   ]
+  },
+  {
+   "topic": "Additive manufacturing: the seven families",
+   "question": "Polymer SLS prints overhangs with no supports, yet metal powder-bed fusion demands forests of them. What two jobs are metal supports actually doing?",
+   "correct": "They anchor the part against residual-stress curling and conduct melt heat away from overhangs into the plate.",
+   "distractors": [
+    "They hold the part up against gravity in loose powder and give the recoater a level surface to spread across.",
+    "They vent shielding gas from beneath overhangs and provide a path for unfused powder to drain after the build.",
+    "They insulate overhangs to keep the melt pool hot and act as sacrificial material absorbing excess laser power."
+   ]
+  },
+  {
+   "topic": "Semiconductor & ceramic processing",
+   "question": "Why does doubling a chip's die area more than double the cost of a WORKING die?",
+   "correct": "Yield falls roughly as $e^{-DA}$ while fewer dies fit per wafer, so cost per good die compounds both penalties.",
+   "distractors": [
+    "Yield falls linearly as $1 - DA$ while die count per wafer is unchanged, so cost per good die only tracks the yield.",
+    "Yield stays fixed by defect density while lithography cost rises as $A^2$, so cost per good die grows quadratically.",
+    "Yield rises with area as $1 - e^{-DA}$ while fewer dies fit per wafer, so cost per good die is set by edge losses."
+   ]
+  },
+  {
+   "topic": "Semiconductor & ceramic processing",
+   "question": "A sintered ceramic part must hit a ±0.1% dimension. Why is that hard, and how do engineers actually achieve it?",
+   "correct": "It shrinks ~15–20% linearly, tracking local green density; oversize, compact uniformly, then grind critical faces.",
+   "distractors": [
+    "It expands ~15–20% linearly as the binder burns out; undersize the green part, fire slowly, then grind critical faces.",
+    "It shrinks ~1–2% linearly, but by an unpredictable amount; fire it inside a precision mold, then lap every surface.",
+    "It shrinks ~15–20% by volume, uniformly in all regions; scale the die by that factor, with no finishing required."
+   ]
+  },
+  {
+   "topic": "Semiconductor & ceramic processing",
+   "question": "When in the ceramic process route do you machine features, and why does waiting until after firing cost an order of magnitude more?",
+   "correct": "Machine green or bisque, when it cuts like chalk; after firing only slow diamond grinding works and it adds flaws.",
+   "distractors": [
+    "Machine after firing, when it is dimensionally stable; green parts crumble under any tool and cannot be fixtured.",
+    "Machine green or bisque, when it cuts like chalk; after firing carbide tooling still works but the cycle is longer.",
+    "Machine after firing, when the shrinkage is over; only then can ordinary carbide tooling hold a meaningful tolerance."
+   ]
+  },
+  {
+   "topic": "Micro & macro economics for engineers",
+   "question": "Why are cartels (like OPEC) chronically unstable without enforcement?",
+   "correct": "Each member profits by secretly overproducing while price is above marginal cost, so collective defection collapses the price.",
+   "distractors": [
+    "Each member profits by secretly underproducing while price is below marginal cost, so collective hoarding inflates the price.",
+    "Consumer demand grows steadily more inelastic at the high cartel price, so revenue falls until the members abandon the deal.",
+    "New entrants cannot join while price is above marginal cost, so the members' shrinking reserves eventually dissolve the group."
+   ]
+  },
+  {
+   "topic": "Micro & macro economics for engineers",
+   "question": "A toll authority raises prices 20% and total revenue FALLS. What does that reveal about demand — and under what conditions would the same hike have raised revenue?",
+   "correct": "Demand was elastic, with quantity falling by more than price rose; the hike raises revenue only if demand is inelastic.",
+   "distractors": [
+    "Demand was inelastic, with quantity falling by less than price rose; the hike raises revenue only if demand is elastic.",
+    "Demand was elastic, with quantity falling by less than price rose; the hike raises revenue only if costs also rise.",
+    "Demand was unit elastic, with quantity falling exactly as price rose; the hike raises revenue only if supply is elastic."
+   ]
+  },
+  {
+   "topic": "Welding & joining processes",
+   "question": "Production steel frames get MIG; thin-wall titanium aerospace parts get TIG. What about each process forces the split?",
+   "correct": "MIG's continuous wire is electrode and filler at once, so fast; TIG decouples heat from filler under inert gas, so precise.",
+   "distractors": [
+    "TIG's continuous wire is electrode and filler at once, so fast; MIG decouples heat from filler under inert gas, so precise.",
+    "MIG's flux-coated rod needs no shielding gas, so it is cheap; TIG melts a tungsten filler wire into the pool, so it is strong.",
+    "MIG's arc runs hotter and penetrates thick steel, so it is strong; TIG uses resistance heating with no arc, so no spatter."
+   ]
+  },
+  {
+   "topic": "Welding & joining processes",
+   "question": "When does brazing beat welding even though the brazed joint is 'weaker'?",
+   "correct": "When base metal must not melt: no HAZ, little distortion, dissimilar pairs, with strength from a large shear lap area.",
+   "distractors": [
+    "When service temperature is high: the filler alloy resists creep better than weld metal, with strength from butt joints.",
+    "When base metal must fuse only slightly: a shallow HAZ, dissimilar pairs, with strength from a thick fillet of filler.",
+    "When gaps are wide and fit-up is poor: the filler bridges large clearances, with strength from the filler's own bulk."
+   ]
+  },
+  {
+   "topic": "Welding & joining processes",
+   "question": "A welded 4140 bracket cracks BESIDE the weld bead, hours after welding finished. Walk the mechanism and the prevention.",
+   "correct": "The HAZ quenches to untempered martensite, then hydrogen plus residual tension crack it; preheat and use low-hydrogen rods.",
+   "distractors": [
+    "The fusion zone tears while semi-solid as sulfide films wet the grain boundaries; lower restraint and use high-Mn filler.",
+    "The HAZ overages and softens below base strength, then creep under residual tension cracks it; weld faster and quench after.",
+    "The HAZ grains coarsen into soft ferrite, then oxygen plus residual compression crack it; skip preheat and use cellulosic rods."
+   ]
+  },
+  {
+   "topic": "SPC & process capability",
+   "question": "A supplier reports Cp = 2.0 but Cpk = 0.7 on your critical bore. What exactly is wrong, roughly how bad is the fallout, and why is this the GOOD kind of bad news?",
+   "correct": "Spread is fine but the mean is off-center, about 2.1σ from one limit (~2% out); re-aiming a process is cheap and fast.",
+   "distractors": [
+    "Spread is fine but the mean is off-center, about 0.7σ from one limit (~24% out); re-aiming a process is cheap and fast.",
+    "Spread is too wide but the mean is centered, about 0.7σ from each limit (~48% out); only tighter specs will fix it.",
+    "Spread is fine but the process is unstable, about 2.0σ from control limits (~5% out); a new control chart will fix it."
+   ]
+  },
+  {
+   "topic": "SPC & process capability",
+   "question": "Why does 'nudge the machine after every part that measures off nominal' make a stable process produce WORSE parts?",
+   "correct": "Each deviation is common-cause noise with no information about the next part, so compensating adds variance.",
+   "distractors": [
+    "Each deviation is a special-cause signal that needs a larger correction, so small nudges always lag the shift.",
+    "Each adjustment wears the slides and leadscrews a little more, so backlash builds up and adds a steady drift.",
+    "Each adjustment recenters the mean but resets the control limits, so the chart can no longer flag real changes."
+   ]
+  },
+  {
+   "topic": "Surface engineering & coatings",
+   "question": "A scratched zinc coating keeps protecting steel, but a scratched nickel coating makes rusting WORSE than bare steel. Why?",
+   "correct": "Zinc is anodic to iron and corrodes in its place; nickel is noble, so the small exposed steel anode pits fast.",
+   "distractors": [
+    "Zinc is noble to iron and stays intact as a barrier; nickel is anodic, so it dissolves and undercuts the steel.",
+    "Zinc oxide reseals any scratch within hours; nickel is porous, so moisture wicks under it and lifts the plating.",
+    "Zinc is anodic to iron and corrodes in its place; nickel is too, but its hard oxide flakes and abrades the steel."
+   ]
+  },
+  {
+   "topic": "Surface engineering & coatings",
+   "question": "Why must a zinc- or cadmium-plated high-strength bolt be baked within hours of plating, and what failure does skipping the bake produce?",
+   "correct": "Plating charges the steel with atomic hydrogen, which causes delayed brittle fracture under static load unless baked out.",
+   "distractors": [
+    "Plating charges the steel with atomic hydrogen, which causes immediate ductile overload on first torque unless baked out.",
+    "Plating leaves the coating in residual tension, which causes it to flake and expose bare steel under load unless baked.",
+    "Plating leaves the coating soft and porous, which causes rapid galvanic pitting of the thread roots unless baked hard."
+   ]
+  },
+  {
+   "topic": "Surface engineering & coatings",
+   "question": "Carbide inserts happily take CVD coatings, but HSS end mills must get PVD. What constraint forces that — and what does PVD throw in for free?",
+   "correct": "CVD's ~900–1000 °C would temper HSS soft, while PVD at ~200–500 °C does not; PVD films also carry compressive stress.",
+   "distractors": [
+    "PVD's ~900–1000 °C would crack carbide, while CVD at ~200–500 °C does not; PVD films also carry compressive stress.",
+    "CVD's reactive gases would corrode HSS, while PVD in vacuum does not; PVD films also come out thicker and conformal.",
+    "CVD's ~900–1000 °C would temper HSS soft, while PVD at ~200–500 °C does not; PVD films also coat hidden recesses evenly."
+   ]
+  },
+  {
+   "topic": "Jigs, fixtures & workholding",
+   "question": "Why does a precision fixture support a rough casting on exactly three points under its big face — never four — and what do you add when the part flexes under cutting load?",
+   "correct": "A fourth coplanar point is redundant, so the part rocks or is clamped into distortion; add adjustable supports after locating.",
+   "distractors": [
+    "A fourth coplanar point is needed only for stiffness, so three save cost; add extra clamps over the unsupported corners.",
+    "Three points share the clamp load equally, so contact stress is lowest; add a fourth fixed locator under the cut zone.",
+    "Three points remove all six degrees of freedom, so no other locators are needed; add vacuum hold-down beneath the part."
+   ]
+  },
+  {
+   "topic": "Jigs, fixtures & workholding",
+   "question": "Two tight pins in two reamed holes will jam — or rattle. How does the round-plus-diamond pin scheme fix this, and what does each pin control?",
+   "correct": "The round pin fixes X and Y; the diamond pin controls only rotation, floating along the line of centers.",
+   "distractors": [
+    "The round pin fixes X only; the diamond pin fixes Y and rotation, bearing along the line of centers.",
+    "The round pin fixes rotation; the diamond pin fixes X and Y, floating across the line of centers.",
+    "The round pin fixes X and Y; the diamond pin is spring-loaded and tapered, taking up clearance in both holes."
+   ]
+  },
+  {
+   "topic": "Jigs, fixtures & workholding",
+   "question": "A part lifts and chatters during a heavy slot cut even though the clamps were torqued 'plenty tight'. Which fixture-design rule was broken?",
+   "correct": "Cutting forces must drive the part into solid locators, not be resisted by clamp friction alone.",
+   "distractors": [
+    "Clamps must sit directly over the cut zone, not opposite the locators where they add no stiffness.",
+    "Fixture datums must match the design GD&T datums, not be switched between successive setups.",
+    "Locators must be doubled up on every face for stiffness, not limited to the kinematic six points."
+   ]
+  }
+ ]
+}

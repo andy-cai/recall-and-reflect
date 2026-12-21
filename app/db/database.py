@@ -64,6 +64,17 @@ CREATE TABLE IF NOT EXISTS reviews (
     elapsed_ms INTEGER
 );
 
+-- Pre-written multiple-choice options for a card (Easy session). `distractors`
+-- is a JSON array of wrong answers; `correct` an optional short form of the
+-- right one, shown as its option. source: 'import' | 'bundled' | 'local'.
+CREATE TABLE IF NOT EXISTS question_choices (
+    question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+    distractors TEXT NOT NULL,
+    correct TEXT,
+    source TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS key_ideas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     learning_id INTEGER NOT NULL REFERENCES learnings(id) ON DELETE CASCADE,
@@ -194,6 +205,10 @@ class Database:
         if "step_before" not in rcols:
             conn.execute("ALTER TABLE reviews ADD COLUMN step_before INTEGER")
             conn.execute("ALTER TABLE reviews ADD COLUMN step_after INTEGER")
+        # How the card was answered: NULL = typed / self-graded, 'choice' = picked
+        # from options in an Easy session (rating capped at Good).
+        if "mode" not in rcols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN mode TEXT")
         qcols = {r["name"] for r in conn.execute("PRAGMA table_info(questions)")}
         if "step" not in qcols:
             conn.execute("ALTER TABLE questions ADD COLUMN step INTEGER")

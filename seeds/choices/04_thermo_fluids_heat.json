@@ -1,0 +1,436 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "The four laws of thermodynamics",
+   "question": "The 1st law permits a ship engine that extracts heat from the ocean and propels the ship. What exactly does the 2nd law say is wrong with it?",
+   "correct": "Turning heat from a single reservoir entirely into work lowers total entropy, since no cold sink receives $Q/T_c$.",
+   "distractors": [
+    "Extracting heat from the ocean yields more energy as work than was removed, so the overall energy balance fails.",
+    "Heat can never be converted into work by a cycle at all, even partially, however many reservoirs are available.",
+    "Cooling the ocean by extracting heat would eventually drive it to absolute zero, which the 3rd law forbids."
+   ]
+  },
+  {
+   "topic": "The four laws of thermodynamics",
+   "question": "Why can no detail of an engine — working fluid, mechanism, cleverness — beat the Carnot limit, which depends only on the two reservoir temperatures?",
+   "correct": "A better reversible engine could drive a worse one backward, moving heat cold→hot with zero net work, violating Clausius.",
+   "distractors": [
+    "Friction and heat leaks are unavoidable in any real mechanism, and Carnot's formula is the efficiency left after them.",
+    "Every working fluid behaves as an ideal gas when hot enough, so all engines reduce to one ideal-gas cycle efficiency.",
+    "Energy conservation alone fixes the ratio of rejected to absorbed heat at the reservoir temperature ratio for any cycle."
+   ]
+  },
+  {
+   "topic": "The four laws of thermodynamics",
+   "question": "A closed system's entropy decreases during a process. When is that legal, and what bookkeeping makes it so?",
+   "correct": "Whenever it rejects heat: entropy leaving with the heat, $\\int \\delta Q/T$, can exceed the $S_{gen} \\ge 0$ created inside.",
+   "distractors": [
+    "Whenever work is done on it: compression work carries entropy out, offsetting the $S_{gen} \\ge 0$ created inside.",
+    "Only when the process is reversible: then $S_{gen}$ can go negative and cancel the entropy arriving with the heat.",
+    "Never: the 2nd law requires $\\Delta S \\ge 0$ for every closed system, so an apparent decrease is a measurement error."
+   ]
+  },
+  {
+   "topic": "Real gases & property relations",
+   "question": "Why does throttling cool nitrogen at room temperature but heat helium?",
+   "correct": "Room temperature is below nitrogen's Joule-Thomson inversion temperature but above helium's, so $\\mu_{JT}$ flips sign.",
+   "distractors": [
+    "Room temperature is above nitrogen's critical temperature but below helium's, so only helium is liquid-like at the valve.",
+    "Nitrogen is diatomic with $\\gamma = 7/5$ and helium monatomic with $\\gamma = 5/3$, so their isentropic drops differ in sign.",
+    "Nitrogen is nearly an ideal gas, which always cools when throttled, while helium's quantum effects make it heat instead."
+   ]
+  },
+  {
+   "topic": "Real gases & property relations",
+   "question": "Air at ambient conditions gets the ideal-gas law; steam in a 40°C condenser gets steam tables. What's the actual criterion separating them?",
+   "correct": "Distance from saturation and the critical point: high $T_R$ and low $P_R$ give Z ≈ 1, while near the dome needs tables.",
+   "distractors": [
+    "Molecular type: simple diatomic gases such as air obey $Pv = RT$, while polar molecules such as water never do at any state.",
+    "Absolute pressure alone: any substance below about one atmosphere has Z ≈ 1, while above it tables are always needed.",
+    "Absolute temperature alone: any gas above about 300 K is hot enough for Z ≈ 1, while colder fluids always need tables."
+   ]
+  },
+  {
+   "topic": "Real gases & property relations",
+   "question": "Throttling through a valve is modeled as constant enthalpy. What buys that idealization, and what does the valve still irreversibly destroy?",
+   "correct": "Steady flow with no shaft work, heat loss or KE change gives $h_2 = h_1$; pressure is lost for good as entropy is generated.",
+   "distractors": [
+    "Steady flow with no friction, heat loss or KE change gives $h_2 = h_1$; temperature is lost for good while entropy stays constant.",
+    "Reversible flow with no shaft work or heat loss gives $h_2 = h_1$; energy is destroyed in the valve as the pressure falls.",
+    "Steady flow with equal inlet and outlet areas gives $h_2 = h_1$; internal energy is lost for good as the temperature falls."
+   ]
+  },
+  {
+   "topic": "Gas power cycles: Carnot, Otto, Diesel, Brayton & friends",
+   "question": "Diesel cycles have lower ideal efficiency than Otto at the same compression ratio — so why are real diesels more efficient than real gasoline engines?",
+   "correct": "Knock caps the Otto compression ratio, while diesels compress only air and run far higher ratios, outweighing the penalty.",
+   "distractors": [
+    "Diesel fuel holds far more energy per kilogram than gasoline, so each cycle releases more heat at the same compression ratio.",
+    "Constant-pressure heat addition is closer to Carnot than constant-volume, so the ideal ranking reverses once friction is included.",
+    "Diesels throttle their intake air more heavily at part load, which cuts pumping work and raises the heat-addition temperature."
+   ]
+  },
+  {
+   "topic": "Gas power cycles: Carnot, Otto, Diesel, Brayton & friends",
+   "question": "A 2-point drop in compressor efficiency wounds a gas turbine far more than a 2-point pump-efficiency drop wounds a steam plant. Why?",
+   "correct": "The compressor takes about half the turbine output, so net work is a small difference of large numbers that amplifies losses.",
+   "distractors": [
+    "The feed pump takes about half the steam turbine output, so the Rankine cycle has spare margin that a gas turbine lacks.",
+    "The compressor runs far hotter than a pump, so its losses leave as high-temperature heat the turbine can never use.",
+    "The compressor spins far faster than a feed pump, so the same efficiency drop costs more as friction grows with speed cubed."
+   ]
+  },
+  {
+   "topic": "Rankine cycle, phase change & refrigeration",
+   "question": "Why does a heat pump with COP 4 not violate energy conservation delivering 4 kW of heat per 1 kW of electricity?",
+   "correct": "It moves heat rather than making it: 3 kW is pumped from outdoors and 1 kW of work is added, so 4 kW arrives indoors.",
+   "distractors": [
+    "It makes the extra 3 kW from the refrigerant's phase change, which releases latent heat on top of the 1 kW of work.",
+    "It delivers 1 kW as heat indoors, and the COP of 4 also counts the 3 kW rejected outdoors as part of the output.",
+    "It is exempt, since energy conservation governs engines only and reversed cycles obey just the 2nd-law COP cap."
+   ]
+  },
+  {
+   "topic": "Rankine cycle, phase change & refrigeration",
+   "question": "Why is low steam quality at the turbine exit a problem, and which two cycle modifications fix it?",
+   "correct": "Liquid droplets erode the last-stage blades and hurt stage efficiency; superheating and reheat both raise exit quality.",
+   "distractors": [
+    "Liquid droplets erode the last-stage blades and hurt stage efficiency; regeneration and lower condenser pressure both raise exit quality.",
+    "Wet steam cavitates in the condenser and starves the feed pump; superheating and feedwater heating both raise exit quality.",
+    "Wet steam carries less enthalpy and chokes the last stage; higher boiler pressure and reheat both raise exit quality."
+   ]
+  },
+  {
+   "topic": "Bernoulli & control-volume analysis",
+   "question": "A Pitot-static probe uses Bernoulli to give airspeed. Why does the same equation fail completely if applied from the freestream into the wake behind a wing?",
+   "correct": "Wake fluid passed through the boundary layer, where viscosity destroyed mechanical energy, so its stagnation pressure is lower.",
+   "distractors": [
+    "Wake fluid is at lower static pressure than the freestream, and Bernoulli only links points that share one static pressure.",
+    "Wake fluid moves slower than the freestream, and Bernoulli only links two points that share the same local flow speed.",
+    "Wake fluid is turbulent and rotational, so its pressure is undefined and no pressure-speed relation can be written at all."
+   ]
+  },
+  {
+   "topic": "Bernoulli & control-volume analysis",
+   "question": "Why does a U-bend in a water main need thrust blocks even when inlet and outlet pressures, areas, and speeds are all identical?",
+   "correct": "Momentum is a vector: reversing direction changes momentum flux by $2\\dot{m}V$, and pressure pushes the same way on both faces.",
+   "distractors": [
+    "Momentum is unchanged because $\\dot{m}V$ is equal in and out, so the blocks only carry the weight of the water in the bend.",
+    "Friction is the cause: wall shear around the bend drags the pipe downstream with a force near $2\\dot{m}V$ at any pressure.",
+    "Bernoulli is the cause: a net $\\frac{1}{2}\\rho V^2 A$ acts outward on the bend, while the pressure forces on the two faces cancel."
+   ]
+  },
+  {
+   "topic": "Bernoulli & control-volume analysis",
+   "question": "An ideal Pelton wheel (jet driving a series of buckets) extracts maximum power at bucket speed U = V_jet/2. Why there, and what happens at the two extremes?",
+   "correct": "Power is force × U with force ∝ $(V_j - U)$: zero at U = 0 and U = $V_j$, and at $V_j/2$ the jet leaves with almost no speed.",
+   "distractors": [
+    "Power is force × U with force ∝ $(V_j - U)^2$: zero at U = 0 and U = $V_j$, and at $V_j/2$ the jet leaves at half its speed.",
+    "Force itself peaks at U = $V_j/2$: it is zero at U = 0 and U = $V_j$, since a stalled bucket only splashes the jet sideways.",
+    "Power is torque × speed with constant torque: it climbs with U up to $V_j/2$, beyond which the jet cannot catch the buckets."
+   ]
+  },
+  {
+   "topic": "Pipe flow & the Moody chart",
+   "question": "Why does wall roughness control the friction factor in fast turbulent flow yet do nothing at all in laminar flow?",
+   "correct": "Roughness that pokes through the thin viscous sublayer sheds eddies and adds form drag; a laminar profile just drapes over bumps.",
+   "distractors": [
+    "Roughness enlarges the wetted wall area, which matters only once turbulent mixing carries fast fluid right up to the wall.",
+    "Roughness narrows the effective bore, which matters only in turbulent flow because head loss then varies as $1/D^5$.",
+    "Roughness thickens the viscous sublayer until it fills the pipe in turbulent flow; laminar flow has no sublayer to thicken."
+   ]
+  },
+  {
+   "topic": "Pipe flow & the Moody chart",
+   "question": "A chiller loop needs 50% more flow through the same piping. Why does pump power roughly triple, and what's the only geometry change that really fixes it?",
+   "correct": "Head loss ∝ $Q^2$ so power ∝ $Q^3$, about 3.4×; the fix is a larger diameter, since $h_L \\propto 1/D^5$ at fixed Q.",
+   "distractors": [
+    "Head loss ∝ $Q^2$ so power ∝ $Q^3$, about 3.4×; the fix is a larger diameter, since $h_L \\propto 1/D^2$ at fixed Q.",
+    "Head loss ∝ $Q^2$ so power ∝ $Q^3$, about 3.4×; the fix is a shorter run, since $h_L \\propto L^5$ at fixed Q.",
+    "Head loss ∝ $Q^2$ so power ∝ $Q^3$, about 3.4×; the fix is a smoother pipe, since $h_L \\propto \\varepsilon^2$ at fixed Q."
+   ]
+  },
+  {
+   "topic": "Boundary layers, separation & drag",
+   "question": "Dimples add roughness and extra friction to a golf ball — so why do they cut its total drag roughly in half, and why would the same trick ruin a sailplane wing?",
+   "correct": "Dimples trip the layer turbulent, delaying separation and shrinking the wake; a streamlined wing has only friction to gain.",
+   "distractors": [
+    "Dimples keep the layer laminar, delaying separation and shrinking the wake; a streamlined wing is already fully turbulent.",
+    "Dimples trip the layer turbulent, lowering the wall friction on the ball; a streamlined wing is too thin to carry dimples.",
+    "Dimples trap air that spins the ball for extra lift, cutting induced drag; a sailplane wing makes its lift without any spin."
+   ]
+  },
+  {
+   "topic": "Boundary layers, separation & drag",
+   "question": "Why can a nozzle turn and accelerate flow through aggressive area changes, while a diffuser must expand at only a few degrees or it stalls?",
+   "correct": "A nozzle's falling pressure pushes near-wall fluid along; a diffuser's rising pressure stalls and reverses that slow fluid.",
+   "distractors": [
+    "A nozzle's rising pressure pins near-wall fluid to the wall; a diffuser's falling pressure sucks that slow fluid off it.",
+    "A nozzle's high speed keeps the layer laminar and attached; a diffuser's low speed lets it turn turbulent and so separate.",
+    "A nozzle's converging walls squeeze the flow against them; a diffuser's walls retreat faster than fluid inertia can follow."
+   ]
+  },
+  {
+   "topic": "Dimensional analysis & similitude",
+   "question": "A 1:25 ship model is towed at one-fifth of full-scale speed — not 25× slower or at equal speed. Why exactly one-fifth, and which part of the measured drag still can't be trusted?",
+   "correct": "Matching $Fr = V/\\sqrt{gL}$ gives $V_m = V_p/\\sqrt{25}$; Re is then far too low, so skin friction is out of similarity.",
+   "distractors": [
+    "Matching $Re = \\rho VL/\\mu$ gives $V_m = V_p/\\sqrt{25}$; Fr is then far too low, so wave drag is out of similarity.",
+    "Matching $Fr = V/\\sqrt{gL}$ gives $V_m = V_p/\\sqrt{25}$; Re is then far too high, so wave drag is out of similarity.",
+    "Matching $We = \\rho V^2 L/\\sigma$ gives $V_m = V_p/\\sqrt{25}$; Fr is then far too high, so wave drag is out of similarity."
+   ]
+  },
+  {
+   "topic": "Dimensional analysis & similitude",
+   "question": "Why do high-Reynolds-number wind tunnels run pressurized or cryogenic instead of simply blowing faster?",
+   "correct": "Blowing faster raises Mach number and corrupts the data; raising ρ or lowering μ multiplies Re at fixed Ma.",
+   "distractors": [
+    "Blowing faster raises Froude number and corrupts the data; raising ρ or lowering g multiplies Re at fixed Fr.",
+    "Blowing faster lowers Re through frictional heating; chilling the gas raises μ, which multiplies Re at fixed Ma.",
+    "Blowing faster costs fan power as speed squared; raising ρ or lowering μ multiplies Ma at a fixed, cheaper Re."
+   ]
+  },
+  {
+   "topic": "Dimensional analysis & similitude",
+   "question": "Sphere drag depends on F, V, D, ρ, μ — five variables. What does dimensional analysis shrink that to, and what's the experimental payoff?",
+   "correct": "Five variables minus three dimensions leaves two π groups, so all data collapse onto one $C_D(Re)$ curve.",
+   "distractors": [
+    "Five variables minus two dimensions leaves three π groups, so the data collapse onto a $C_D(Re, Ma)$ surface.",
+    "Five variables minus three dimensions leaves two π groups, so $C_D$ is one universal constant for all spheres.",
+    "Five variables minus four dimensions leaves one π group, so $C_D \\cdot Re$ is a single constant for every flow."
+   ]
+  },
+  {
+   "topic": "Compressible flow: Mach relations & choking",
+   "question": "Why does flow accelerate in a DIVERGING duct when supersonic — the opposite of a garden hose?",
+   "correct": "Supersonic, density falls faster than velocity rises ($d\\rho/\\rho = -M^2 dV/V$), so more area is needed to pass the mass flow.",
+   "distractors": [
+    "Supersonic, density rises faster than velocity falls ($d\\rho/\\rho = +M^2 dV/V$), so more area is needed to hold the pressure.",
+    "Supersonic, density cannot respond to upstream signals ($d\\rho/\\rho = 0$), so more area lets the pressure waves push it along.",
+    "Supersonic, friction dominates the momentum balance ($dP/P = -M^2 dV/V$), so more area is needed to cut the wall shear."
+   ]
+  },
+  {
+   "topic": "Compressible flow: Mach relations & choking",
+   "question": "A rocket's chamber pressure doubles. What happens to mass flow through the (choked) throat, and why doesn't the ambient pressure matter?",
+   "correct": "Mass flow doubles ($\\dot{m} \\propto P_0 A^*/\\sqrt{T_0}$); pressure signals cannot travel upstream through the sonic throat.",
+   "distractors": [
+    "Mass flow rises by $\\sqrt{2}$ ($\\dot{m} \\propto \\sqrt{P_0}\\,A^*$); pressure signals cannot travel upstream through the sonic throat.",
+    "Mass flow stays fixed ($\\dot{m} \\propto A^*$ once choked); the throat velocity is pinned at sonic whatever the pressures are.",
+    "Mass flow more than doubles ($\\dot{m} \\propto P_0 - P_a$); ambient pressure matters less as chamber pressure climbs above it."
+   ]
+  },
+  {
+   "topic": "Compressible flow: Mach relations & choking",
+   "question": "Static vs stagnation temperature: which does a probe in a Mach 2 stream actually read, and below what Mach number does the distinction stop mattering?",
+   "correct": "Nearly stagnation, $T_0 = T(1 + \\frac{\\gamma-1}{2}M^2) = 1.8\\,T$ at M = 2; below M ≈ 0.3 the gap is only about 2%.",
+   "distractors": [
+    "Nearly stagnation, $T_0 = T(1 + \\frac{\\gamma-1}{2}M) = 1.4\\,T$ at M = 2; below M ≈ 0.8 the gap is only about 2%.",
+    "Nearly stagnation, $T_0 = T(1 + \\gamma M^2) = 6.6\\,T$ at M = 2; below M ≈ 0.05 the gap is only about 2%.",
+    "Static, as the probe adds no energy; $T_0 = 1.8\\,T$ at M = 2 is only a computed value; below M ≈ 1 the gap is zero."
+   ]
+  },
+  {
+   "topic": "Shocks & expansion fans",
+   "question": "Compression through a shock is 'free' — no nozzle needed. What's the catch, and why do supersonic inlets use several weak oblique shocks instead of one normal shock?",
+   "correct": "Shocks destroy stagnation pressure, steeply with strength; several weak oblique shocks compress with far less entropy rise.",
+   "distractors": [
+    "Shocks raise stagnation temperature, steeply with strength; several weak oblique shocks compress with far less heating.",
+    "Shocks cut the captured mass flow, steeply with strength; several weak oblique shocks keep the inlet throat from choking.",
+    "Shocks leave the flow supersonic, whatever their strength; several weak oblique shocks are needed to reach subsonic speed."
+   ]
+  },
+  {
+   "topic": "Shocks & expansion fans",
+   "question": "You keep steepening a supersonic wedge. What happens at the maximum turning angle, and why do blunt reentry capsules exploit exactly that failure?",
+   "correct": "Past $\\theta_{max}$ the shock detaches into a bow shock; its standoff keeps the hottest gas off the skin and heats the air instead.",
+   "distractors": [
+    "Past $\\theta_{max}$ the shock becomes an expansion fan; its cooling keeps the hottest gas off the skin and lowers the drag as well.",
+    "Past $\\theta_{max}$ the shock clings more tightly to the nose; its thinness cuts the drag so less kinetic energy becomes heat.",
+    "Past $\\theta_{max}$ the shock vanishes and the flow goes subsonic everywhere; with no shock, no gas near the skin is heated."
+   ]
+  },
+  {
+   "topic": "Shocks & expansion fans",
+   "question": "Compression turns collapse into a discontinuous shock, yet expansion turns spread into a smooth isentropic fan. What's the physical asymmetry?",
+   "correct": "Compression wavelets heat the gas so followers catch up and coalesce; expansion wavelets cool it so followers fall behind.",
+   "distractors": [
+    "Compression wavelets cool the gas so followers catch up and coalesce; expansion wavelets heat it so followers fall behind.",
+    "Compression wavelets travel upstream and pile up against the wall; expansion wavelets travel downstream and so spread out.",
+    "Compression wavelets generate entropy that thickens them into a front; expansion wavelets destroy entropy and so thin out."
+   ]
+  },
+  {
+   "topic": "Conduction",
+   "question": "Adding insulation to a thin wire can INCREASE its heat loss. Explain.",
+   "correct": "It adds outer surface area, cutting $1/hA$; below $r_c = k/h$ that outweighs the added conduction resistance.",
+   "distractors": [
+    "It adds outer surface area, cutting $1/hA$; above $r_c = k/h$ that outweighs the added conduction resistance.",
+    "It raises the wire's temperature, lifting ΔT; below $r_c = h/k$ that outweighs the added conduction resistance.",
+    "It traps a still film of air, raising h; below $r_c = 2k/h$ that outweighs the added conduction resistance."
+   ]
+  },
+  {
+   "topic": "Conduction",
+   "question": "Steady conduction, no generation: why is the temperature profile a straight line through a wall but logarithmic through a pipe wall?",
+   "correct": "The same q crosses every layer: constant wall area gives a constant gradient, while cylinder area ∝ r makes the gradient ∝ 1/r.",
+   "distractors": [
+    "The same q crosses every layer: constant wall area gives a constant gradient, while cylinder area ∝ $r^2$ makes the gradient ∝ $1/r^2$.",
+    "The flux q decays through every layer: a wall sheds it evenly, giving a line, while a cylinder sheds it in proportion to ln r.",
+    "The conductivity differs: k is uniform across a flat wall, while curvature makes the effective k of a cylinder vary as 1/r."
+   ]
+  },
+  {
+   "topic": "Conduction",
+   "question": "Two flat machined blocks are bolted together, yet the joint conducts far worse than solid metal. Where does the extra resistance live, and what are the practical fixes?",
+   "correct": "Surfaces touch only at asperity tips, leaving gas gaps; clamp harder, smooth the surfaces, or fill the gaps with grease.",
+   "distractors": [
+    "Surfaces carry oxide films that block electrons; polish them off, loosen the bolts, or leave a thin air gap to convect.",
+    "Surfaces touch fully, but the bolts divert the heat path; use fewer bolts, rougher faces, or a thicker gasket between.",
+    "Surfaces touch fully, but phonons reflect at any interface; nothing helps short of welding the blocks into one piece."
+   ]
+  },
+  {
+   "topic": "Convection & the dimensionless groups",
+   "question": "Liquid metals have Pr ≪ 1 and oils Pr ≫ 1. What does that say about their thermal vs velocity boundary layers, and why does it matter?",
+   "correct": "Liquid metals: thermal layer far thicker than the velocity layer; oils: thin thermal layer inside a thick velocity layer.",
+   "distractors": [
+    "Liquid metals: thermal layer far thinner than the velocity layer; oils: thick thermal layer around a thin velocity layer.",
+    "Liquid metals: both layers very thin because viscosity is low; oils: both layers very thick because viscosity is high.",
+    "Liquid metals: no velocity layer forms at all because Pr ≪ 1; oils: no thermal layer forms at all because Pr ≫ 1."
+   ]
+  },
+  {
+   "topic": "Convection & the dimensionless groups",
+   "question": "Natural vs forced convection: what supplies the velocity in each, which dimensionless group replaces Re, and how do you tell when BOTH matter?",
+   "correct": "Forced: an external mover sets V; natural: buoyancy drives the flow, so Ra replaces Re; mixed when $Gr/Re^2$ ≈ 1.",
+   "distractors": [
+    "Forced: an external mover sets V; natural: buoyancy drives the flow, so Pr replaces Re; mixed when $Nu/Re$ ≈ 1.",
+    "Forced: an external mover sets V; natural: diffusion drives the flow, so Fo replaces Re; mixed when $Bi$ ≈ 0.1.",
+    "Forced: buoyancy sets V; natural: no fluid motion occurs at all, so Nu replaces Re; mixed when $Ra/Pr$ ≈ 1."
+   ]
+  },
+  {
+   "topic": "Convection & the dimensionless groups",
+   "question": "A hot plate facing up cools several times faster by natural convection than the same plate facing down. Why?",
+   "correct": "Facing up, hot fluid under cold is unstable and rises as plumes; facing down, the buoyant layer is trapped against the plate.",
+   "distractors": [
+    "Facing up, hot fluid over cold is stable and so conducts well; facing down, the buoyant layer falls away from the plate.",
+    "Facing up, gravity presses cold fluid onto the plate for better contact; facing down, gravity pulls the fluid off the plate.",
+    "Facing up, radiation escapes unobstructed to the sky above; facing down, the plate re-absorbs its radiation from the floor."
+   ]
+  },
+  {
+   "topic": "Radiation",
+   "question": "Why does a polished aluminum heatsink perform noticeably worse than the same heatsink anodized black — and roughly how much of a passive heatsink's dissipation is radiation?",
+   "correct": "Anodizing raises ε from ~0.05 to ~0.85, and radiation carries roughly a third to half of a passive heatsink's heat.",
+   "distractors": [
+    "Anodizing raises ε from ~0.05 to ~0.85, though radiation carries only about one percent of a passive heatsink's heat.",
+    "Anodizing raises surface k several-fold, and conduction carries roughly a third to half of a passive heatsink's heat.",
+    "Black dye raises ε only in visible light, where radiation carries nearly all of a passive heatsink's heat."
+   ]
+  },
+  {
+   "topic": "Radiation",
+   "question": "How does sliding one thin foil between two parallel hot and cold plates cut their radiative exchange — and by how much if all emissivities are equal?",
+   "correct": "The foil floats at an intermediate temperature and adds two surface resistances; with equal ε it halves the net flux.",
+   "distractors": [
+    "The foil floats at an intermediate temperature and adds two surface resistances; with equal ε it quarters the net flux.",
+    "The foil reflects all radiation back to the hot plate and absorbs none; with equal ε it cuts the net flux by a factor ε.",
+    "The foil blocks the view between the plates and conducts the heat instead; with equal ε it leaves the net flux unchanged."
+   ]
+  },
+  {
+   "topic": "Radiation",
+   "question": "A solar-thermal absorber should soak up sunlight but not radiate it back. Doesn't Kirchhoff's law (α = ε) make that impossible?",
+   "correct": "Kirchhoff holds wavelength by wavelength: high α in the solar band and low ε near 10 μm are different wavelengths.",
+   "distractors": [
+    "Kirchhoff holds only for true black bodies: real surfaces may take any α and ε, so a coated absorber is simply exempt.",
+    "Kirchhoff applies to visible light only: in the infrared ε is fixed by temperature alone, so any dark surface works.",
+    "Kirchhoff does forbid it: absorbers re-radiate all they gain, and only a glass cover that blocks convection helps."
+   ]
+  },
+  {
+   "topic": "Transient conduction & the Biot number",
+   "question": "Quenching a small steel ball in oil vs water: which assumptions change, and how does Bi tell you?",
+   "correct": "Water's h is ~10× oil's, raising Bi tenfold: the ball may be lumped (Bi < 0.1) in oil but have internal gradients in water.",
+   "distractors": [
+    "Water's h is ~10× oil's, cutting Bi tenfold: the ball may have internal gradients in oil but be lumped (Bi < 0.1) in water.",
+    "Water's k is ~10× oil's, cutting Bi tenfold: the ball may have internal gradients in oil but be lumped (Bi < 0.1) in water.",
+    "Water's h is ~10× oil's, but Bi depends only on the ball's size and k: the lumped model (Bi < 0.1) holds equally in both."
+   ]
+  },
+  {
+   "topic": "Transient conduction & the Biot number",
+   "question": "Biot and Nusselt are both written hL/k — yet one decides whether a quench has internal gradients and the other reports convection strength. What's the actual difference, and how does mixing them up bite?",
+   "correct": "Bi uses the solid's k and decides lumping; Nu uses the fluid's k and delivers h; swapping k skews Bi ~100× for steel in water.",
+   "distractors": [
+    "Bi uses the fluid's k and decides lumping; Nu uses the solid's k and delivers h; swapping k skews Nu ~100× for steel in water.",
+    "Bi uses the solid's length and Nu the fluid layer's thickness, with one shared k; swapping L skews Bi ~100× for steel in water.",
+    "Bi uses the conduction h and Nu the convection h, with one shared k and L; swapping h skews Bi ~100× for steel in water."
+   ]
+  },
+  {
+   "topic": "Fins & extended surfaces",
+   "question": "When does adding fins REDUCE heat transfer, and what quick test predicts it?",
+   "correct": "When h is so high the fin's conduction resistance exceeds the convection it removes; test: fin only if $kP/(hA_c) \\gg 1$.",
+   "distractors": [
+    "When h is so low the fin's added area cannot shed the heat conducted into it; test: fin only if $hA_c/(kP) \\gg 1$.",
+    "When k is so high the fin runs isothermal and its efficiency passes unity; test: fin only if $\\sqrt{hP/kA_c}\\,L \\gg 1$.",
+    "When the fin is so long its cold tip takes heat back from the fluid; test: fin only if $\\tanh(mL) \\ll 1$."
+   ]
+  },
+  {
+   "topic": "Fins & extended surfaces",
+   "question": "Why do heatsink designers stop lengthening fins past a point, and what sets where that point is?",
+   "correct": "Heat flow goes as $\\tanh(mL)$, which saturates near mL ≈ 2.5; $m = \\sqrt{hP/kA_c}$ sets the useful length.",
+   "distractors": [
+    "Heat flow goes as $\\tanh(mL)$, which peaks near mL ≈ 1 and then falls; $m = hP/kA_c$ sets the useful length.",
+    "Heat flow goes as $1/(mL)$, which falls off once mL > 1; $m = \\sqrt{kA_c/hP}$ sets the useful length.",
+    "Heat flow goes as $e^{mL}$, which only fin weight can cap; the Biot number $hL/k$ sets the useful length."
+   ]
+  },
+  {
+   "topic": "Fins & extended surfaces",
+   "question": "Fin efficiency η_f vs fin effectiveness ε_f: which one tells you whether to add the fin at all, and how can a fin score η_f ≈ 1 yet be useless?",
+   "correct": "ε_f decides, comparing the fin with the bare base; a short stubby fin is near-isothermal (η_f ≈ 1) yet adds almost no area.",
+   "distractors": [
+    "η_f decides, comparing the fin with an ideal one; a very long thin fin is near-isothermal (η_f ≈ 1) yet adds almost no area.",
+    "ε_f decides, comparing the fin with an ideal one; a very long fin has a cold tip (η_f ≈ 1) yet removes almost no heat.",
+    "η_f decides, comparing the fin with the bare base; a short stubby fin has η_f ≈ 1 only when ε_f is also at its maximum."
+   ]
+  },
+  {
+   "topic": "Heat exchangers: LMTD vs ε-NTU",
+   "question": "You know both inlet temperatures and the exchanger's UA, and want the outlet temperatures. LMTD or ε-NTU — and why does the other method fight you?",
+   "correct": "ε-NTU: NTU and $C_r$ give ε and then q directly; LMTD needs the unknown outlets to form $\\Delta T_{lm}$, forcing iteration.",
+   "distractors": [
+    "LMTD: both inlets give $\\Delta T_{lm}$ and then q directly; ε-NTU needs the unknown outlets to form $C_{min}$, forcing iteration.",
+    "ε-NTU: NTU alone gives the outlets with no energy balance; LMTD is invalid whenever the two capacity rates are unequal.",
+    "LMTD: the correction factor F supplies the missing outlets directly; ε-NTU applies only when one stream changes phase."
+   ]
+  },
+  {
+   "topic": "Heat exchangers: LMTD vs ε-NTU",
+   "question": "How can the cold stream leave a counterflow exchanger HOTTER than the hot stream leaves — doesn't that violate the second law?",
+   "correct": "No: the cold outlet sits at the hot inlet end, so local ΔT stays positive everywhere and heat always flows hot→cold.",
+   "distractors": [
+    "No: the second law limits only the mean ΔT, so heat may flow cold→hot locally while the log-mean ΔT stays positive.",
+    "No: the cold stream has the larger capacity rate, so it stores more energy and ends above the hot inlet temperature.",
+    "Yes, locally: ΔT turns negative near the cold outlet, but pumping work supplies the entropy that pays for the reversal."
+   ]
+  },
+  {
+   "topic": "Heat exchangers: LMTD vs ε-NTU",
+   "question": "A plant heat exchanger met spec on day one but underperforms a year later with both flow rates unchanged. What happened, and how do designers anticipate it?",
+   "correct": "Fouling adds series resistances so U falls; designers budget fouling factors into U, buying extra area up front.",
+   "distractors": [
+    "Fouling narrows the passages so both flows fall; designers budget extra pump head, buying spare flow up front.",
+    "Corrosion thins the tube walls so U rises; designers budget thicker walls, accepting a lower duty when clean.",
+    "Fluid properties drift with age so $C_{min}$ falls; designers budget a higher NTU, buying extra margin up front."
+   ]
+  }
+ ]
+}

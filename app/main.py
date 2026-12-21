@@ -29,10 +29,21 @@ def _daily_backup(db) -> None:
         pass   # a failed backup must not stop the app; Settings shows the last good one
 
 
+def _bundled_choices(db) -> None:
+    """Give starter-curriculum cards their shipped multiple-choice options if
+    they have none yet (seeds/choices/); never blocks or stops startup."""
+    try:
+        from app.services.choices import apply_bundled_choices
+        apply_bundled_choices(Repository(db))
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = get_database()  # create schema if needed
     threading.Thread(target=_daily_backup, args=(db,), daemon=True).start()
+    threading.Thread(target=_bundled_choices, args=(db,), daemon=True).start()
     repo = Repository()
     saved_model = repo.get_setting("model")
     if saved_model:

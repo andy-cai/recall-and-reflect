@@ -293,6 +293,22 @@ textarea.input { min-height: 92px; line-height: 1.5; }
 .rate-btn .name.again { color: var(--again); } .rate-btn .name.hard { color: var(--hard); }
 .rate-btn .name.good { color: var(--good); } .rate-btn .name.easy { color: var(--easy); }
 
+/* Easy session: four options to pick from (answers can run to several sentences) */
+.choice-list { display: grid; gap: 10px; margin-top: 18px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 14px 16px; border-radius: 13px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit;
+  font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+.choice:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }
+.choice .key { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 620; }
+.choice .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.choice:disabled { cursor: default; }
+.choice.out { opacity: .4; }
+.choice.right { border-color: var(--good); background: var(--good-weak); }
+.choice.right .key { background: var(--good); color: #10210d; }
+.choice.wrong { border-color: var(--again); background: var(--again-weak); }
+.choice.wrong .key { background: var(--again); color: #2b0f06; }
+
 /* AI-suggested rating (Enter takes it; 1–4 always work) */
 .rate-btn { position: relative; }
 .rate-btn.suggested.again { border-color: var(--again); box-shadow: 0 0 0 3px color-mix(in srgb, var(--again) 24%, transparent); }
