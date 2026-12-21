@@ -20,3 +20,8 @@ if not exist "venv\Scripts\python.exe" (
 )
 
 python run.py
+if errorlevel 1 (
+    echo.
+    echo Recall ^& Reflect stopped with an error. The message is above.
+    pause
+)

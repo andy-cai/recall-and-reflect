@@ -12,6 +12,8 @@ from typing import Iterator, Optional
 import httpx
 from pydantic import BaseModel, Field
 
+from app.core.cloze import find_markers, validate_cloze
+
 from app.config import (
     CLOUD_MODEL_MARKERS, DEFAULT_GEN_STYLE, DEFAULT_MODEL, OLLAMA_BASE_URL,
     OLLAMA_CONNECT_TIMEOUT, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, OLLAMA_TIMEOUT,
@@ -215,17 +217,23 @@ show, one per line, each checkable at a glance: the axes and scales, the overall
 the landmarks (knees, peaks, intercepts, asymptotes), and where the picture stops being
 valid. The learner draws on nearby paper, then checks feature by feature."""
 
-_CARDS_SYSTEM = """You turn a short study conversation into spaced-repetition cards that test ACTIVE RECALL.
+_CARDS_SYSTEM = """You turn a study topic into spaced-repetition cards that test ACTIVE RECALL.
 
-Produce a focused set (aim for the number requested) mixing two types:
-- "basic": a {question, answer} testing one core idea, distinction, or application.
-- "cloze": a {source} that is ONE standalone sentence with {{c1::term}} markers
-  (1-2 markers, substantive terms only).
+Produce a focused set (aim for the number requested). Pick the type that fits each fact:
+- "basic": a {question, answer} for a mechanism, a condition, a distinction or an
+  application (why / how / when does it break). This is the default.
+- "cloze": a {source} for material best recalled word-for-word in context: a definition,
+  a formula, a named value, the members of a short list. The source is ONE standalone
+  sentence with the recalled part wrapped as {{c1::term}}. Use {{c1::…}} for the first
+  deletion and {{c2::…}} for a second, independent one (each number becomes its own
+  card); at most 3 deletions, substantive terms only, never articles or filler.
+  Example: "Hall-Petch: $\\sigma_y = \\sigma_0 + {{c1::k/\\sqrt{d}}}$, where $d$ is the {{c2::grain diameter}}."
 
 Rules: test the most important ideas, not trivia. Prefer the learner's own words and
-examples. Answers concise and unambiguous. Vary the cognitive angle (recall,
-application, contrast). NEVER copy the conversation, speaker labels, or multiple lines
-into a cloze source — it must be a single clean sentence. Output only the structured object.
+examples. Answers concise and unambiguous. Write math in $...$ TeX. The sentence around
+a deletion must not give the answer away. NEVER copy the notes wholesale, speaker
+labels, or multiple lines into a cloze source: it must be a single clean sentence.
+If nothing suits a cloze, write only basic cards. Output only the structured object.
 
 """ + _SKETCH_CLAUSE
 
@@ -595,7 +603,7 @@ class LLMService:
     # ---------- high-level features ----------
 
     def capture_followup_stream(self, history: list[dict]) -> Iterator[str]:
-        messages = [{"role": "system", "content": _CAPTURE_SYSTEM},
+        messages = [{"role": "system", "content": self._styled(_CAPTURE_SYSTEM)},
                     *fit_history(history, _INPUT_BUDGET)]
         yield from self._chat_stream(messages, temperature=0.6, num_predict=160, think=False)
 
@@ -609,11 +617,16 @@ class LLMService:
         out: list[dict] = []
         for c in result.cards:
             ctype = (c.type or "basic").strip().lower()
-            if ctype == "cloze" and not basic_only and c.source.strip():
+            if not basic_only and (ctype == "cloze" or (c.source.strip() and not c.question.strip())):
                 # a cloze is one sentence — drop any leaked transcript / extra lines
-                src = c.source.strip().split("\n")[0].strip()
-                if "{{c" in src:
+                src = normalize_cloze(c.source.strip().split("\n")[0])
+                if src:
                     out.append({"type": "cloze", "source": src})
+                    continue
+                # the model's cloze syntax was unusable: keep the fact as a basic card
+                fallback = cloze_to_basic(c.source, c.question, c.answer)
+                if fallback:
+                    out.append(fallback)
             elif c.question.strip() and c.answer.strip():
                 out.append({"type": "basic", "question": c.question.strip(), "answer": c.answer.strip()})
         if not out:
@@ -774,6 +787,37 @@ class LLMService:
         return out
 
 
+def normalize_cloze(source: str) -> Optional[str]:
+    """A model-written cloze source, made safe to store — or None if unusable.
+    Repairs the two slips small models make ({{c1:term}} with one colon, and
+    numbering that skips), then requires the app's own validation to pass and
+    some sentence to remain around the deletions."""
+    src = re.sub(r"\{\{\s*[cC](\d+)\s*:{1,2}\s*", r"{{c\1::", (source or "").strip())
+    if validate_cloze(src) is not None:
+        return None
+    markers = find_markers(src)
+    if len({m.index for m in markers}) > 3:
+        return None
+    outside = src
+    for m in reversed(markers):
+        outside = outside[:m.start] + outside[m.end:]
+    if len(re.sub(r"[\W_]+", "", outside)) < 8:      # the whole sentence was blanked
+        return None
+    renumber = {old: new for new, old in enumerate(sorted({m.index for m in markers}), 1)}
+    for m in reversed(markers):
+        body = src[m.start:m.end].split("::", 1)[1]
+        src = src[:m.start] + f"{{{{c{renumber[m.index]}::" + body + src[m.end:]
+    return src
+
+
+def cloze_to_basic(source: str, question: str = "", answer: str = "") -> Optional[dict]:
+    """Fallback for a cloze the model got wrong: use its question/answer if it
+    wrote them; otherwise there is nothing trustworthy to keep."""
+    if (question or "").strip() and (answer or "").strip():
+        return {"type": "basic", "question": question.strip(), "answer": answer.strip()}
+    return None
+
+
 def prompt_catalog() -> list[dict]:
     """Every system prompt the app uses, verbatim, with where it runs — the
     source for the Settings transparency panel. One source of truth: the
@@ -796,6 +840,12 @@ def prompt_catalog() -> list[dict]:
          "styled": True, "reasoning": "default",
          "what": "Turns the conversation into a few open recall questions.",
          "system": _CARDS_BASIC_SYSTEM},
+        {"id": "cards_more", "name": "Generate more (questions + cloze)", "runs": "main",
+         "cloud": False, "styled": True, "reasoning": "default",
+         "what": "Library › Generate more: open questions, plus fill-in-the-blank cards "
+                 "for definitions, formulas and lists. Cloze syntax is checked; a "
+                 "malformed one is kept as a plain question instead.",
+         "system": _CARDS_SYSTEM},
         {"id": "rubric_grade", "name": "Recall grading (rubric)", "runs": "fast", "cloud": False,
          "styled": False, "reasoning": "off",
          "what": "Checks your free recall against the topic's key ideas, one by one.",

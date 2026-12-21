@@ -8,7 +8,10 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from app.api import assistant, capture, knowledge_map, learnings, review, settings as settings_api, stats, teach
+from app.api import data as data_api
+from app.api import scheduler as scheduler_api
 from app.config import APP_NAME, APP_VERSION, WEB_DIR
+from app.db.backup import backup_if_due
 from app.db.database import get_database
 from app.db.repository import Repository
 from app.services.cloud import get_cloud
@@ -18,9 +21,18 @@ from app.services.notify import ReminderService
 _reminder: Optional[ReminderService] = None
 
 
+def _daily_backup(db) -> None:
+    """At most one automatic copy of the database per day; never blocks startup."""
+    try:
+        backup_if_due(db)
+    except Exception:
+        pass   # a failed backup must not stop the app; Settings shows the last good one
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_database()  # create schema if needed
+    db = get_database()  # create schema if needed
+    threading.Thread(target=_daily_backup, args=(db,), daemon=True).start()
     repo = Repository()
     saved_model = repo.get_setting("model")
     if saved_model:
@@ -69,6 +81,8 @@ app.include_router(settings_api.router)
 app.include_router(teach.router)
 app.include_router(assistant.router)
 app.include_router(knowledge_map.router)
+app.include_router(data_api.router)
+app.include_router(scheduler_api.router)
 
 # The SPA. Mounted last so /api/* routes take precedence.
 app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")

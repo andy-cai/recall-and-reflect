@@ -45,7 +45,7 @@ DB_PATH = Path(os.environ["RR_DB_PATH"]) if os.environ.get("RR_DB_PATH") else DA
 
 # --- Server ---
 HOST = "127.0.0.1"   # loopback only — not reachable from the network
-PORT = 8765
+PORT = int(os.environ.get("RR_PORT", "8765") or 8765)   # run.py moves to the next free port if Windows has this one reserved
 
 # --- Ollama (local only) ---
 OLLAMA_BASE_URL = "http://localhost:11434"
@@ -58,10 +58,11 @@ DEFAULT_MODEL = "qwen3.5:9b"
 EMBED_MODEL = "nomic-embed-text"
 
 # --- Cloud assist (strictly opt-in) ---
-# Used ONLY for per-click actions you explicitly invoke (e.g. "Improve with
-# Gemini" on a card). Off by default; requires GEMINI_API_KEY (free tier at
-# https://aistudio.google.com) AND the Settings toggle. Reviews, capture chat,
-# and grading never touch the cloud.
+# Used ONLY where you explicitly choose it: "Improve with Gemini" on a card
+# (per click) and Reflect's Private/Gemini switch (per session). Off by
+# default; requires GEMINI_API_KEY (free tier at https://aistudio.google.com)
+# AND the Settings toggle. Reviews, grading and embeddings never touch the
+# cloud; People and private topics are refused server-side.
 # Google retires Gemini models roughly yearly (gemini-2.5-flash: shutdown
 # 2026-10-16), so the live list comes from the API's models endpoint
 # (cloud.available_models); these are only the preference order and the
@@ -103,6 +104,20 @@ OLLAMA_NUM_CTX = max(2048, int(os.environ.get("RR_NUM_CTX", "8192") or 8192))
 DEFAULT_DAILY_TARGET = 20
 DEFAULT_DESIRED_RETENTION = 0.90   # FSRS target recall probability
 DEFAULT_NEW_PER_DAY = 10           # max brand-new cards introduced per day
+
+# A leech: a card that has lapsed (rated Again from the review state) this
+# many times. It is flagged for a rewrite, never auto-suspended; rewriting its
+# text resets the count.
+LEECH_LAPSES = 4
+
+# --- Exam-date mode (per subject; rules in app/core/exam.py) ---
+EXAM_RAMP_DAYS = 21           # retention ramps up linearly over the last N days
+EXAM_RETENTION_BOOST = 0.07   # ... from the target to target + boost
+EXAM_RETENTION_CAP = 0.95     # ... but never above this
+EXAM_CAP_LEAD_DAYS = 1        # no interval runs past this many days before the exam
+EXAM_PRIORITY_DAYS = 7        # final stretch: the subject's weak due cards go first
+EXAM_PRIORITY_RECALL = 0.85   # "weak" = recall chance below this
+EXAM_SHOW_DAYS = 30           # Today shows "Exam in N days" inside this window
 
 # --- Reminders ---
 NOTIFY_CHECK_INTERVAL_MIN = 30

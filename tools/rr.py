@@ -78,6 +78,7 @@ def _hidden_ids(repo: Repository) -> set[int]:
 def _recall(repo: Repository) -> dict[int, tuple[int, float | None]]:
     """learning_id -> (card count, mean recall chance of reviewed cards)."""
     now = datetime.now()
+    weights = repo.get_fsrs_weights()
     acc: dict[int, list] = {}
     for r in repo.db.fetch_all(
             "SELECT learning_id, state, stability, last_reviewed_at FROM questions WHERE suspended = 0"):
@@ -85,7 +86,7 @@ def _recall(repo: Repository) -> dict[int, tuple[int, float | None]]:
         a[0] += 1
         last = from_iso(r["last_reviewed_at"])
         if r["state"] >= 1 and r["stability"] > 0 and last:
-            a[1].append(retrievability(r["stability"], max(0.0, (now - last).total_seconds() / 86400)))
+            a[1].append(retrievability(r["stability"], max(0.0, (now - last).total_seconds() / 86400), weights))
     return {k: (v[0], sum(v[1]) / len(v[1]) if v[1] else None) for k, v in acc.items()}
 
 

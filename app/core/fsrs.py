@@ -9,13 +9,17 @@ rest of the code never touches py-fsrs types.
 App-specific choices, all deliberate:
 - One 10-minute learning step and one 10-minute relearning step, close to the
   app's original feel (Again -> back in 10 min, Hard -> 15 min, Good graduates).
-- No interval fuzzing, so the interval previewed on a rating button is the one
-  you get.
+- Interval fuzz is opt-in per call (`fuzz=True`). Real reviews use it
+  (Repository.apply_review) so cards added together drift apart instead of
+  coming due as a clump forever; the rating-button previews don't, so they
+  stay stable and show the centre of the range you'll get (py-fsrs fuzz only
+  touches review intervals of 3+ days, by about +/-1 day plus 5-15%).
 - `weights=None` uses py-fsrs's published defaults; pass fitted parameters
-  (from the FSRS optimizer) to personalize.
+  (app/services/optimizer.py, stored via app/db/fsrs_params.py) to personalize.
 Behavior is pinned by tests/test_fsrs.py.
 """
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from enum import IntEnum
@@ -87,14 +91,14 @@ def _to_local_naive(dt: datetime) -> datetime:
 
 
 @lru_cache(maxsize=32)
-def _scheduler(retention: float, weights: tuple) -> "_fsrs.Scheduler":
+def _scheduler(retention: float, weights: tuple, fuzz: bool = False) -> "_fsrs.Scheduler":
     return _fsrs.Scheduler(
         parameters=weights,
         desired_retention=retention,
         learning_steps=LEARNING_STEPS,
         relearning_steps=RELEARNING_STEPS,
         maximum_interval=MAX_INTERVAL_DAYS,
-        enable_fuzzing=False,
+        enable_fuzzing=fuzz,
     )
 
 
@@ -113,12 +117,31 @@ def _to_fsrs_card(card: CardState, now: datetime) -> "_fsrs.Card":
 
 # ---------- public API ----------
 
-def retrievability(stability: float, elapsed_days: float) -> float:
+def valid_weights(weights) -> Optional[tuple]:
+    """`weights` as a tuple if py-fsrs accepts them as FSRS-6 parameters
+    (21 finite numbers inside its bounds), else None."""
+    try:
+        w = tuple(float(x) for x in weights)
+        if len(w) != len(DEFAULT_WEIGHTS) or not all(math.isfinite(x) for x in w):
+            return None
+        _fsrs.Scheduler(parameters=w)
+        return w
+    except (TypeError, ValueError):
+        return None
+
+
+def retrievability(stability: float, elapsed_days: float,
+                   weights: Optional[Sequence[float]] = None) -> float:
     """Current recall probability of a card (used for at-risk ranking).
-    Continuous in elapsed time, unlike py-fsrs's whole-day version."""
+    Continuous in elapsed time, unlike py-fsrs's whole-day version.
+    Fitted `weights` carry their own curve decay (w[20])."""
     if stability <= 0:
         return 1.0
-    return (1 + FACTOR * max(0.0, elapsed_days) / stability) ** DECAY
+    decay, factor = DECAY, FACTOR
+    if weights:
+        decay = -float(weights[20])
+        factor = 0.9 ** (1 / decay) - 1
+    return (1 + factor * max(0.0, elapsed_days) / stability) ** decay
 
 
 def schedule(
@@ -127,10 +150,15 @@ def schedule(
     now: Optional[datetime] = None,
     retention: float = DEFAULT_RETENTION,
     weights: Optional[Sequence[float]] = None,
+    fuzz: bool = False,
 ) -> ScheduleResult:
-    """Compute the next schedule for a card given a rating."""
+    """Compute the next schedule for a card given a rating.
+
+    `fuzz=True` randomizes review intervals of 3+ days slightly (memory state
+    is unaffected); leave it off for previews."""
     now = now or datetime.now()
-    sched = _scheduler(float(retention), tuple(weights) if weights else DEFAULT_WEIGHTS)
+    sched = _scheduler(float(retention), tuple(weights) if weights else DEFAULT_WEIGHTS,
+                       bool(fuzz))
     was_review = card.state == State.REVIEW and card.stability > 0
     new, _log = sched.review_card(_to_fsrs_card(card, now), _fsrs.Rating(int(rating)),
                                   review_datetime=_to_utc(now))
@@ -160,7 +188,8 @@ def preview_intervals(
     card: CardState, now: Optional[datetime] = None, retention: float = DEFAULT_RETENTION,
     weights: Optional[Sequence[float]] = None,
 ) -> dict:
-    """Return the scheduled result for each rating without persisting."""
+    """Return the scheduled result for each rating without persisting.
+    Never fuzzed: the same card always previews the same intervals."""
     now = now or datetime.now()
     return {r: schedule(card, r, now, retention, weights) for r in Rating}
 

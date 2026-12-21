@@ -1,5 +1,5 @@
 import { el, clear, toast, applyTheme, state, infoTip } from '../store.js';
-import { api } from '../api.js';
+import { api, EXPORT_JSON_URL, EXPORT_CSV_URL } from '../api.js';
 import { refreshBadge } from '../app.js';
 import { ambientEnabled, setAmbientEnabled } from '../ambient.js';
 import { BENCH_COLS, BENCH_NOTE, MODEL_GUIDE } from '../models-info.js';
@@ -83,6 +83,7 @@ export async function render() {
     el('div', { style: { padding: '14px 0', borderBottom: '1px solid var(--border)' } },
       el('div', { class: 'row spread' }, el('div', { style: { fontWeight: '560' } }, 'Target retention', infoTip('The chance you want of recalling a topic when it comes due. Higher = more frequent reviews. FSRS uses this to time each one; 90% is the sweet spot.')), retLabel),
       el('div', { style: { margin: '8px 0' } }, retSlider), retNote),
+    schedulerFitRow(),
     field('AI model (local)', el('div', { class: 'row', style: { gap: '10px' } }, llmStatus, modelSel), 'Runs entirely on your machine via Ollama. Cloud models are blocked.'),
     field('Fast model (grading)', fastSel, 'Optional: a small model (qwen3.5:0.8b or qwen3.5:2b) grades recall and matches focus requests, with reasoning off. Only helps if it fits in VRAM next to the main model; on an 8 GB GPU leave it empty so nothing reloads between calls.'),
     el('div', { style: { padding: '14px 0', borderBottom: '1px solid var(--border)' } },
@@ -95,13 +96,17 @@ export async function render() {
         el('div', {},
           el('div', { style: { fontWeight: '560' } }, 'Cloud assist (Gemini)'),
           el('div', { class: 'muted', style: { fontSize: '12.5px', maxWidth: '420px' } },
-            'Off by default. When on, an “Improve with Gemini” button appears on cards; only that card’s text is sent, only when you click. Free API key at aistudio.google.com (on the free tier, Google may use what you send to improve its products, and people may review it). Reviews, capture and grading always stay local.')),
+            'Off by default. When on, cards get an “Improve with Gemini” button (that card’s text, per click) and Reflect gets a Private/Gemini switch (that session’s text). People and private topics are refused. Free API key at aistudio.google.com (on the free tier, Google may use what you send to improve its products, and people may review it). Reviews and grading always stay local.')),
         cloudSw),
       el('div', { class: 'row', style: { gap: '10px', marginTop: '10px' } }, cloudStatus, cloudModelSel)),
     field('Theme', themeSel),
     field('Living backgrounds', ambSw, 'Slow ambient scenes behind each view (halo + fireflies while reflecting). Off = flat. Also respects your OS reduced-motion setting.'),
-    field('Due reminders', sw, 'A gentle Windows notification when reviews pile up.'),
+    s.notifications_supported === false
+      ? field('Due reminders', null, 'Windows only. Not available on this system.')
+      : field('Due reminders', sw, 'A gentle Windows notification when reviews pile up.'),
     el('div', { class: 'row', style: { justifyContent: 'flex-end', paddingTop: '16px' } }, saveBtn)));
+
+  view.append(buildDataCard());
 
   // ---------- starter curriculum: import / remove without the CLI ----------
   if (seedInfo && seedInfo.available) {
@@ -159,6 +164,60 @@ export async function render() {
   }
 
   return view;
+}
+
+// ---------- your data: export, back up, restore (all local) ----------
+function buildDataCard() {
+  const note = el('div', { class: 'muted', style: { fontSize: '12.5px', maxWidth: '420px' } }, 'Checking backups…');
+  function showStatus(st) {
+    const when = st && st.last_at
+      ? new Date(st.last_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : null;
+    note.textContent = !st ? 'Backup status unavailable.'
+      : (when ? `Last backup ${when}. ` : 'No backup yet. ')
+        + `Copied daily on start; the newest ${st.keep} are kept in ${st.folder}.`;
+  }
+  api.dataStatus().then(showStatus).catch(() => showStatus(null));
+
+  const backupBtn = el('button', { class: 'btn sm', onClick: async () => {
+    backupBtn.disabled = true;
+    try { showStatus(await api.backupNow()); toast('Backed up'); }
+    catch (e) { toast(e.message); }
+    backupBtn.disabled = false;
+  } }, 'Back up now');
+
+  const picker = el('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch { toast('That file is not a Recall & Reflect export.'); return; }
+    try {
+      let res;
+      try { res = await api.restoreData(doc); }
+      catch (e) {
+        if (e.status !== 409) throw e;
+        if (!confirm('Your library is not empty. Replace everything with this export? '
+          + 'The current database is backed up first.')) return;
+        res = await api.restoreData(doc, true);
+      }
+      toast(`Restored ${res.topics} topic${res.topics !== 1 ? 's' : ''}, ${res.cards} card${res.cards !== 1 ? 's' : ''}`);
+      state.settings = await api.getSettings();
+      state.llm = state.settings.llm;
+      refreshBadge();
+      api.dataStatus().then(showStatus).catch(() => {});
+    } catch (e) { toast('Restore failed: ' + e.message); }
+  });
+
+  return el('div', { class: 'card row spread', style: { marginTop: '16px' } },
+    el('div', {}, el('div', { style: { fontWeight: '560' } }, 'Your data'), note),
+    el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
+      el('a', { class: 'btn sm', href: EXPORT_JSON_URL, download: '' }, 'Export JSON'),
+      el('a', { class: 'btn sm', href: EXPORT_CSV_URL, download: '' }, 'Export CSV'),
+      backupBtn,
+      el('button', { class: 'btn sm', onClick: () => picker.click() }, 'Restore…'),
+      picker));
 }
 
 // ---------- collapsible card ----------
@@ -331,4 +390,55 @@ function buildCloudLog(entries) {
   }
   renderEntries(entries);
   return wrap;
+}
+
+// ---------- scheduler fit: FSRS parameters trained on your own reviews ----------
+function schedulerFitRow() {
+  const note = el('span', {}, '…');
+  const fitBtn = el('button', { class: 'btn sm', disabled: '', onClick: run }, 'Fit to my reviews');
+  const resetBtn = el('button', { class: 'btn btn-ghost sm', style: { display: 'none' }, onClick: reset }, 'Reset to defaults');
+  const row = el('div', { class: 'row spread', style: { padding: '14px 0', borderBottom: '1px solid var(--border)' } },
+    el('div', {},
+      el('div', { style: { fontWeight: '560' } }, 'Scheduler fit', infoTip('Trains the scheduler’s memory model on your own review history. The result is kept only if it predicts your most recent reviews better than the standard parameters. Due dates you already have don’t move; it applies from each card’s next review.')),
+      el('div', { class: 'muted', style: { fontSize: '12.5px', maxWidth: '420px' } }, note)),
+    el('div', { class: 'row', style: { gap: '8px' } }, resetBtn, fitBtn));
+
+  const day = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+  const vs = (o) => (o && o.logloss_fitted != null && o.logloss_default != null)
+    ? ` (log loss ${o.logloss_fitted.toFixed(3)} vs ${o.logloss_default.toFixed(3)})` : '';
+
+  function show(st) {
+    if (!st) { note.textContent = 'Status unavailable.'; return; }
+    const last = st.last_attempt;
+    let text;
+    if (st.running) text = 'Fitting… this can take a few minutes.';
+    else if (st.error && st.error !== 'not_installed') text = 'Fit failed: ' + st.error;
+    else if (st.source === 'fitted') text = `Fitted to ${st.fit.reviews} reviews on ${day(st.fit.fitted_at)}; predicts your recall better than the defaults${vs(st.fit)}.`;
+    else if (!st.available) text = `Using defaults. Optimiser not installed: ${st.install_hint}, then restart.`;
+    else if (!st.enough) text = `Using defaults. Needs ${st.min_reviews} repeat reviews (${st.reviews} so far).`;
+    else if (last && last.outcome === 'not_better') text = `Using defaults: the fit on ${day(last.at)} did not predict your reviews better${vs(last)}.`;
+    else text = `Using defaults. ${st.reviews} reviews ready to fit.`;
+    if (st.source === 'fitted' && !st.running && last && last.outcome === 'not_better' && last.at > st.fit.fitted_at) {
+      text += ` A newer fit on ${day(last.at)} was not better, so this one stays.`;
+    }
+    note.textContent = text;
+    fitBtn.disabled = st.running || !st.available || !st.enough;
+    resetBtn.style.display = st.source === 'fitted' && !st.running ? '' : 'none';
+    if (st.running) setTimeout(poll, 2000);
+  }
+  async function poll() {
+    if (!row.isConnected) return;
+    show(await api.schedulerFit().catch(() => null));
+  }
+  async function run() {
+    fitBtn.disabled = true;
+    try { show(await api.runSchedulerFit()); }
+    catch (e) { toast((e.data && e.data.message) || 'Could not start: ' + e.message); poll(); }
+  }
+  async function reset() {
+    try { show(await api.resetSchedulerFit()); toast('Back to default parameters'); }
+    catch (e) { toast((e.data && e.data.message) || 'Reset failed: ' + e.message); }
+  }
+  api.schedulerFit().then(show).catch(() => show(null));
+  return row;
 }

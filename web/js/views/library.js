@@ -3,6 +3,7 @@ import { el, clear, toast, agoDate, relDate, state } from '../store.js';
 import { api } from '../api.js';
 import { navigate, refreshBadge } from '../app.js';
 import { mapView } from './map.js';
+import { growArea, clozeField, clozeNumbers } from '../editing.js';
 
 function parseConversation(raw) {
   if (!raw) return [];
@@ -99,8 +100,28 @@ async function list(params = {}) {
         toast(next ? `Focusing all of ${summary.name}` : `Unfocused ${summary.name}`);
         refreshBadge(); renderExplore();
       } }, allFocused ? '★ Focused' : '☆ Focus area');
+    // Exam date: holds this subject's cards to a higher bar as the day nears
+    const days = summary.exam_days;
+    const examSlot = el('div', {});
+    const examBtn = isUncat ? null : el('button', { class: 'btn', style: { padding: '6px 12px' },
+      title: 'Raises the recall target over the last 3 weeks; nothing is scheduled past the exam',
+      onClick: (e) => {
+        e.stopPropagation();
+        if (examSlot.firstChild) { clear(examSlot); return; }
+        const input = el('input', { class: 'input', type: 'date', value: summary.exam_date || '', style: { maxWidth: '170px' } });
+        const save = async (date) => {
+          try { await api.setSubjectExam(summary.name, date); } catch (err) { toast(err.message); return; }
+          toast(date ? 'Exam date set' : 'Exam date cleared');
+          renderExplore();
+        };
+        examSlot.append(el('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end', margin: '0 2px 10px' } },
+          input,
+          el('button', { class: 'btn btn-primary', style: { padding: '6px 12px' }, onClick: () => { if (input.value) save(input.value); } }, 'Save'),
+          summary.exam_date ? el('button', { class: 'btn btn-ghost', style: { padding: '6px 12px' }, onClick: () => save(null) }, 'Clear') : null));
+        input.focus();
+      } }, 'Exam date');
     const actions = el('div', { class: 'row', style: { gap: '8px' } },
-      focusAreaBtn,
+      focusAreaBtn, examBtn,
       (isUncat && llmOk && items.length) ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: (e) => { e.stopPropagation(); suggest(e.currentTarget); } }, 'Suggest subjects') : null,
       summary.due > 0 ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: (e) => { e.stopPropagation(); navigate('#/recall?subject=' + encodeURIComponent(summary.name)); } }, 'Review area →') : null,
       el('button', { class: 'btn btn-danger', style: { padding: '6px 12px' }, title: 'Delete every topic in this area',
@@ -117,11 +138,13 @@ async function list(params = {}) {
         el('h3', { style: { fontSize: '16px' } }, isUncat ? 'Uncategorized' : summary.name),
         el('span', { class: 'muted', style: { fontSize: '12.5px' } },
           `${summary.learnings} concept${summary.learnings !== 1 ? 's' : ''} · ${summary.cards} card${summary.cards !== 1 ? 's' : ''}`),
-        summary.due > 0 ? el('span', { class: 'pill-due' }, `${summary.due} due`) : null),
+        summary.due > 0 ? el('span', { class: 'pill-due' }, `${summary.due} due`) : null,
+        days == null ? null : el('span', { class: 'pill-ok' },
+          days < 0 ? 'Exam passed' : days === 0 ? 'Exam today' : `Exam in ${days} day${days !== 1 ? 's' : ''}`)),
       actions);
     const rows = el('div', { class: 'stack', style: { gap: '8px', display: open ? '' : 'none' } });
     for (const l of items) rows.append(conceptRow(l));
-    return el('div', { style: { marginBottom: '18px' } }, head, rows);
+    return el('div', { style: { marginBottom: '18px' } }, head, examSlot, rows);
   }
 
   async function deleteArea(summary, isUncat) {
@@ -207,6 +230,9 @@ async function list(params = {}) {
     const chipRow = el('div', { class: 'row wrap', style: { gap: '7px', marginBottom: '14px' } });
     chipRow.append(el('button', { class: 'chip' + (activeTag ? '' : ' on'), onClick: () => { activeTag = null; renderList(); } }, 'All'));
     for (const t of data.tags) chipRow.append(el('button', { class: 'chip' + (activeTag === t.name ? ' on' : ''), onClick: () => { activeTag = t.name; renderList(); } }, `${t.name} · ${t.count}`));
+    if (activeTag && data.learnings.some(l => l.due_count > 0)) {
+      chipRow.append(el('button', { class: 'chip link', onClick: () => navigate('#/recall?tag=' + encodeURIComponent(activeTag)) }, 'Review this tag →'));
+    }
     content.append(chipRow);
     if (!data.learnings.length) { content.append(emptyState()); return; }
     const rows = el('div', { class: 'stack' });
@@ -287,10 +313,51 @@ async function detail(id) {
   const subjectList = el('datalist', { id: 'subj-list-d' }, ...subjectNames.map(n => el('option', { value: n })));
   const subjectInput = el('input', { class: 'input', value: L.subject || '', placeholder: 'e.g. Machine Learning', list: 'subj-list-d' });
 
+  // Key ideas: the rubric this topic's free recall is graded against. Rows keep
+  // their id, so rewording or reordering an idea keeps its hit/miss tally.
+  const ideaRows = [];
+  const ideaList = el('div', { class: 'stack', style: { gap: '7px' } });
+  function ideaRow(idea = {}) {
+    const input = growArea(idea.idea || '', { placeholder: 'One key idea, one line',
+      style: { fontSize: '13.5px', padding: '8px 11px' } });
+    const row = { id: idea.id ?? null, input, node: null };
+    const seen = (idea.hits || 0) + (idea.misses || 0);
+    const move = (d) => {
+      const i = ideaRows.indexOf(row), j = i + d;
+      if (j < 0 || j >= ideaRows.length) return;
+      ideaRows.splice(i, 1); ideaRows.splice(j, 0, row);
+      ideaList.insertBefore(row.node, ideaList.children[j + (d > 0 ? 1 : 0)] || null);
+    };
+    const mini = { padding: '2px 7px', fontSize: '12px', flex: 'none' };
+    row.node = el('div', { class: 'row', style: { gap: '4px', alignItems: 'flex-start' } },
+      input,
+      seen ? el('span', { class: 'muted', title: `Recalled ${idea.hits || 0}, missed ${idea.misses || 0}`,
+        style: { fontSize: '12px', flex: 'none', padding: '9px 4px', whiteSpace: 'nowrap' } },
+        `${idea.hits || 0}/${seen}`) : null,
+      el('button', { class: 'btn-ghost', style: mini, 'aria-label': 'Move up', onClick: () => move(-1) }, '↑'),
+      el('button', { class: 'btn-ghost', style: mini, 'aria-label': 'Move down', onClick: () => move(1) }, '↓'),
+      el('button', { class: 'btn-ghost', style: mini, 'aria-label': 'Remove idea',
+        onClick: () => { row.node.remove(); ideaRows.splice(ideaRows.indexOf(row), 1); } }, '✕'));
+    ideaRows.push(row);
+    return row;
+  }
+  function drawIdeas(ideas) {
+    clear(ideaList); ideaRows.length = 0;
+    for (const i of ideas) ideaList.append(ideaRow(i).node);
+  }
+  drawIdeas(data.key_ideas || []);
+  const ideasField = el('div', { class: 'field' },
+    el('div', { class: 'row spread' },
+      el('label', { class: 'lbl' }, 'Key ideas'),
+      el('button', { class: 'btn-ghost', style: { padding: '2px 8px', fontSize: '12px' },
+        onClick: () => { const r = ideaRow(); ideaList.append(r.node); r.input.focus(); } }, '+ add')),
+    ideaList);
+
   view.append(el('div', { class: 'card stack' },
     el('div', { class: 'field' }, el('label', { class: 'lbl' }, 'Title'), titleInput),
     el('div', { class: 'field' }, el('label', { class: 'lbl' }, 'Subject / area'), subjectInput, subjectList),
     el('div', { class: 'field' }, el('label', { class: 'lbl' }, 'What you learned'), contentArea),
+    ideasField,
     el('div', { class: 'field' }, el('label', { class: 'lbl' }, 'My notes'), notesArea),
     el('div', { class: 'field' }, el('label', { class: 'lbl' }, 'Tags'), tagsInput),
     el('div', { class: 'row', style: { justifyContent: 'flex-end' } },
@@ -378,42 +445,105 @@ async function detail(id) {
   }).catch(() => {});
 
   // cards
+  const cardCount = el('div', { class: 'eyebrow' });
   view.append(el('div', { class: 'row spread', style: { margin: '24px 0 12px' } },
-    el('div', { class: 'eyebrow' }, `${data.cards.length} prompt${data.cards.length !== 1 ? 's' : ''}`),
+    cardCount,
     el('div', { class: 'row', style: { gap: '8px' } },
       llmOk ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: genMore }, 'Generate more') : null,
       el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: addCard }, '+ Add'))));
 
+  const draftSlot = el('div', {});
   const cardList = el('div', { class: 'stack' });
-  view.append(cardList);
-  for (const c of data.cards) cardList.append(cardEditor(c));
+  view.append(draftSlot, cardList);
+  paintCards(data.cards);
+
+  function dueLabel(c) {
+    return `due ${c.suspended ? 'suspended' : (c.next_review_at ? relDate(c.next_review_at) : 'new')} · S=${c.stability}`;
+  }
+
+  // A cloze note is one source text with one card per cN; its cards share an editor.
+  function paintCards(cards) {
+    cardCount.textContent = `${cards.length} prompt${cards.length !== 1 ? 's' : ''}`;
+    clear(cardList);
+    const isNote = (c) => c.card_type === 'cloze' && c.cloze_source;
+    const notes = new Map();
+    for (const c of cards.filter(isNote)) {
+      if (!notes.has(c.cloze_source)) notes.set(c.cloze_source, []);
+      notes.get(c.cloze_source).push(c);
+    }
+    for (const c of cards) {
+      if (!isNote(c)) { cardList.append(cardEditor(c)); continue; }
+      const group = notes.get(c.cloze_source);
+      if (group[0] === c) cardList.append(clozeEditor(group));
+    }
+  }
+
+  function clozeEditor(group) {
+    const node = el('div', { class: 'card' });
+    const field = clozeField(group[0].cloze_source);
+    const states = el('span', { class: 'muted', style: { fontSize: '12px', textAlign: 'right' } },
+      group.map(c => `c${c.cloze_index} ${dueLabel(c)}`).join('  ·  '));
+    const suspendBtn = el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, onClick: async () => {
+      const next = !group.every(c => c.suspended);
+      for (const c of group) await api.suspendCard(c.id, next);
+      toast(next ? 'Suspended' : 'Unsuspended'); refreshBadge(); reloadCards();
+    } }, group.every(c => c.suspended) ? 'Unsuspend' : 'Suspend');
+    async function save() {
+      const src = field.read();
+      const now = clozeNumbers(src);
+      const lost = group.filter(c => !now.includes(c.cloze_index));
+      if (lost.length && now.length && !confirm(
+        `${lost.map(c => 'c' + c.cloze_index).join(', ')} ${lost.length > 1 ? 'are' : 'is'} no longer in the text. Delete ${lost.length > 1 ? 'those cards' : 'that card'} and ${lost.length > 1 ? 'their' : 'its'} review history?`)) return;
+      try {
+        const r = await api.updateCard(group[0].id, { source: src });
+        toast(r.added || r.removed
+          ? `Saved · ${[r.added ? `${r.added} card${r.added !== 1 ? 's' : ''} added` : '', r.removed ? `${r.removed} removed` : ''].filter(Boolean).join(', ')}`
+          : 'Saved');
+        refreshBadge(); reloadCards();
+      } catch (e) { toast(e.message); }
+    }
+    node.append(
+      el('div', { class: 'row spread', style: { marginBottom: '8px', gap: '12px', alignItems: 'flex-start' } },
+        el('span', { class: 'tag', style: { flex: 'none' } }, 'cloze'), states),
+      el('div', { style: { marginBottom: '10px' } }, field.node),
+      el('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end' } },
+        suspendBtn,
+        el('button', { class: 'btn-danger', style: { fontSize: '13px' }, onClick: async () => {
+          if (group.length > 1 && !confirm(`Delete all ${group.length} cards made from this text?`)) return;
+          for (const c of group) await api.deleteCard(c.id);
+          refreshBadge(); toast(group.length > 1 ? 'Cards deleted' : 'Card deleted'); reloadCards();
+        } }, 'Delete'),
+        el('button', { class: 'btn', style: { fontSize: '13px', padding: '6px 12px' }, onClick: save }, 'Save')));
+    return node;
+  }
 
   function cardEditor(c) {
     const node = el('div', { class: 'card' });
-    const q = el('input', { class: 'input', value: c.question });
-    const a = el('input', { class: 'input', value: c.answer });
-    const stateLabel = c.suspended ? 'suspended' : (c.next_review_at ? relDate(c.next_review_at) : 'new');
+    const q = growArea(c.question);
+    const a = growArea(c.answer);
     node.append(
       el('div', { class: 'row spread', style: { marginBottom: '8px' } },
         el('span', { class: 'tag' }, c.card_type === 'cloze' ? 'cloze' : (c.card_type === 'recall' ? 'free recall' : 'question')),
-        el('span', { class: 'muted', style: { fontSize: '12px' } }, `due ${stateLabel} · S=${c.stability}`)),
+        el('span', { class: 'muted', style: { fontSize: '12px' } }, dueLabel(c))),
       el('div', { class: 'field', style: { marginBottom: '8px' } }, el('label', { class: 'lbl' }, 'Question'), q),
       el('div', { class: 'field', style: { marginBottom: '10px' } }, el('label', { class: 'lbl' }, 'Answer'), a),
       el('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end' } },
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, onClick: async () => { await api.suspendCard(c.id, !c.suspended); toast(c.suspended ? 'Unsuspended' : 'Suspended'); refreshBadge(); reloadCards(); } }, c.suspended ? 'Unsuspend' : 'Suspend'),
-        el('button', { class: 'btn-danger', style: { fontSize: '13px' }, onClick: async () => { await api.deleteCard(c.id); node.remove(); refreshBadge(); toast('Card deleted'); } }, 'Delete'),
-        el('button', { class: 'btn', style: { fontSize: '13px', padding: '6px 12px' }, onClick: async () => { await api.updateCard(c.id, { question: q.value, answer: a.value }); toast('Saved'); } }, 'Save')));
+        el('button', { class: 'btn-danger', style: { fontSize: '13px' }, onClick: async () => { await api.deleteCard(c.id); refreshBadge(); toast('Card deleted'); reloadCards(); } }, 'Delete'),
+        el('button', { class: 'btn', style: { fontSize: '13px', padding: '6px 12px' }, onClick: async () => { try { await api.updateCard(c.id, { question: q.value, answer: a.value }); toast('Saved'); } catch (e) { toast(e.message); } } }, 'Save')));
     return node;
   }
 
   async function saveMeta() {
-    await api.updateLearning(id, {
+    const res = await api.updateLearning(id, {
       title: titleInput.value.trim(), content: contentArea.value.trim(),
       reflection: L.reflection || null,
       subject: subjectInput.value.trim() || null,
       notes: notesArea.value.trim() || null,
       tags: tagsInput.value.split(',').map(t => t.trim()).filter(Boolean),
+      key_ideas: ideaRows.map(r => ({ id: r.id, idea: r.input.value.replace(/\s*\n\s*/g, ' ').trim() })).filter(k => k.idea),
     });
+    if (res && res.key_ideas) drawIdeas(res.key_ideas);   // new ideas now have ids
     toast('Saved');
   }
   async function genMore(e) {
@@ -421,19 +551,54 @@ async function detail(id) {
     btn.disabled = true; btn.textContent = 'Thinking…';
     try {
       const r = await api.generateMore(id);
-      toast(r.added ? `Added ${r.added} question${r.added !== 1 ? 's' : ''}` : 'No new questions');
+      toast(r.added ? `Added ${r.added} card${r.added !== 1 ? 's' : ''}` : 'No new cards');
       refreshBadge(); await reloadCards();
     } catch (err) { toast(err.status === 503 ? 'Start Ollama to generate' : 'Generation failed'); }
     btn.disabled = false; btn.textContent = orig;
   }
-  async function addCard() {
-    const res = await api.addCard(id, { type: 'basic', question: 'New question', answer: 'Answer' });
-    if (res.added) { toast('Card added'); refreshBadge(); reloadCards(); }
+  // New card: written first, saved once it has content. Question, or cloze
+  // (one text, {{c1::…}} deletions, one card per number).
+  function addCard() {
+    if (draftSlot.firstChild) { clear(draftSlot); return; }
+    let type = 'basic';
+    const q = growArea('', { placeholder: 'Question' });
+    const a = growArea('', { placeholder: 'Answer' });
+    const cloze = clozeField('');
+    const basicBody = el('div', { class: 'stack', style: { gap: '8px' } }, q, a);
+    const body = el('div', { style: { margin: '10px 0' } }, basicBody);
+    const chips = {
+      basic: el('button', { class: 'chip on', onClick: () => setType('basic') }, 'Question'),
+      cloze: el('button', { class: 'chip', onClick: () => setType('cloze') }, 'Cloze'),
+    };
+    function setType(t) {
+      type = t;
+      chips.basic.classList.toggle('on', t === 'basic');
+      chips.cloze.classList.toggle('on', t === 'cloze');
+      clear(body);
+      body.append(t === 'cloze' ? cloze.node : basicBody);
+      (t === 'cloze' ? cloze.area : q).focus();
+    }
+    async function save() {
+      const payload = type === 'cloze'
+        ? { type: 'cloze', source: cloze.read() }
+        : { type: 'basic', question: q.value.trim(), answer: a.value.trim() };
+      try {
+        const res = await api.addCard(id, payload);
+        toast(res.added > 1 ? `${res.added} cards added` : 'Card added');
+        clear(draftSlot); refreshBadge(); reloadCards();
+      } catch (e) { toast(e.message); }
+    }
+    draftSlot.append(el('div', { class: 'card', style: { marginBottom: '14px', borderColor: 'var(--accent)' } },
+      el('div', { class: 'row', style: { gap: '7px' } }, chips.basic, chips.cloze),
+      body,
+      el('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end' } },
+        el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, onClick: () => clear(draftSlot) }, 'Cancel'),
+        el('button', { class: 'btn btn-primary', style: { fontSize: '13px', padding: '6px 12px' }, onClick: save }, 'Add'))));
+    q.focus();
   }
   async function reloadCards() {
     const fresh = await api.getLearning(id);
-    clear(cardList);
-    for (const c of fresh.cards) cardList.append(cardEditor(c));
+    paintCards(fresh.cards);
   }
   async function del() {
     if (!confirm('Delete this learning and all its cards?')) return;

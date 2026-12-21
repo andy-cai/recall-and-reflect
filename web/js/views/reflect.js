@@ -25,7 +25,7 @@ export async function render({ params } = {}) {
   const editors = [];               // detail-question editors
   let addMsg = () => ({ node: null, setText() {}, typing() {} });
   let addStatus = (t) => addMsg('ai', t);   // quiet status line (not a margin note)
-  let cloudForSetup = () => false;          // set by the manuscript's privacy switch
+  let cloudIntent = () => ({ use_cloud: false });   // set by the manuscript's privacy switch
   let contentArea = null;
   let makeBtnRef = null;
 
@@ -211,7 +211,10 @@ export async function render({ params } = {}) {
     if (dump && !titleInput.value) titleInput.value = deriveTitle(dump.content);
     const transcript = convo.map(m => (m.role === 'user' ? 'Learner' : 'Partner') + ': ' + m.content).join('\n\n');
     api.captureSubject(transcript).then(r => {
-      if (r && r.subject && !subjectInput.value.trim()) subjectInput.value = r.subject;
+      if (r && r.subject && !subjectInput.value.trim()) {
+        subjectInput.value = r.subject;
+        subjectInput.dispatchEvent(new Event('input'));   // refresh the privacy note + draft
+      }
     }).catch(() => {});
     toggleDetails(true);
     clear(detailList); editors.length = 0;
@@ -219,11 +222,11 @@ export async function render({ params } = {}) {
     detailList.append(loading);
     clear(ideaList); ideaEditors.length = 0;
     ideaList.append(el('div', { class: 'row' }, el('span', { class: 'spin' }), el('span', { class: 'muted', style: { fontSize: '12.5px' } }, ' distilling key ideas…')));
-    const ideasJob = api.captureIdeas(transcript, cloudForSetup())
+    const ideasJob = api.captureIdeas(transcript, cloudIntent())
       .then(r => renderIdeas(r.ideas || []))
       .catch(() => { clear(ideaList); ideaEditors.length = 0; });
     try {
-      const res = await api.captureCards(transcript, 4, cloudForSetup());
+      const res = await api.captureCards(transcript, 4, cloudIntent());
       renderDetails(res.cards);
       await ideasJob;
       saveDraft();
@@ -251,17 +254,24 @@ export async function render({ params } = {}) {
     // questions; personal material should stay on Private.
     const cloudReady = !!(state.settings && state.settings.cloud && state.settings.cloud.ready);
     let provider = cloudReady && localStorage.getItem('rr-reflect-provider') === 'cloud' ? 'cloud' : 'local';
-    const useCloud = () => provider === 'cloud';
+    // People never go to the cloud: with that subject the switch is overridden
+    // here, and the server refuses the request (403) if anything still asks.
+    const isPeople = () => subjectInput.value.trim().toLowerCase() === 'people';
+    const useCloud = () => provider === 'cloud' && !isPeople();
     const provNote = el('span', { class: 'muted', style: { fontSize: '11.5px' } });
+    function noteProvider() {
+      provNote.textContent = provider !== 'cloud' ? 'everything stays on this machine'
+        : isPeople() ? 'People stay on this machine, whatever the switch says'
+        : 'this session is sent to Gemini for sharper questions';
+    }
     function setProvider(p) {
       provider = p;
       localStorage.setItem('rr-reflect-provider', p);
       provLocalBtn.classList.toggle('on', p === 'local');
       provCloudBtn.classList.toggle('on', p === 'cloud');
-      provNote.textContent = p === 'cloud'
-        ? 'this session is sent to Gemini for sharper questions'
-        : 'everything stays on this machine';
+      noteProvider();
     }
+    subjectInput.addEventListener('input', noteProvider);
     const provLocalBtn = el('button', { class: 'chip', onClick: () => setProvider('local') }, 'Private');
     const provCloudBtn = el('button', { class: 'chip', onClick: () => setProvider('cloud') }, 'Gemini');
     const provRow = cloudReady
@@ -281,7 +291,7 @@ export async function render({ params } = {}) {
       doc.insertBefore(el('div', { class: 'ms-cue', style: { marginTop: '4px' } }, t), writeRow);
       scrollDown();
     };
-    cloudForSetup = useCloud;
+    cloudIntent = () => ({ use_cloud: useCloud(), subject: subjectInput.value.trim() || null });
 
     const scrollDown = () => requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
 
@@ -326,7 +336,7 @@ export async function render({ params } = {}) {
       const m = addMsg('ai'); m.typing(true);
       let text = '';
       try {
-        for await (const chunk of api.followupStream(convo, useCloud())) { m.typing(false); text += chunk; m.setText(text); }
+        for await (const chunk of api.followupStream(convo, cloudIntent())) { m.typing(false); text += chunk; m.setText(text); }
       } catch { m.typing(false); m.setText('Let’s set this topic up.'); sendBtn.disabled = false; setupTopic(); return; }
       m.typing(false); text = text.trim(); sendBtn.disabled = false;
       renderMathIn(m.node);

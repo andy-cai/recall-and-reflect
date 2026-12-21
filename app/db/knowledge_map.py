@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import Optional
 
 from app.core.fsrs import retrievability
+from app.db import fsrs_params
 from app.db.database import Database, from_iso, get_database, to_iso
 
 SOLID_R = 0.85
@@ -211,6 +212,7 @@ class MapStore:
                                          for lid in linked}
         titles: dict[int, str] = {}
         shaky_ideas: set[int] = set()
+        weights = fsrs_params.load_weights(self.db)   # your fitted FSRS curve, if any
         if linked:
             marks = ",".join("?" * len(linked))
             ids = tuple(linked)
@@ -228,7 +230,7 @@ class MapStore:
                 last = from_iso(r["last_reviewed_at"])
                 if r["state"] >= 1 and r["stability"] > 0 and last is not None:
                     elapsed = max(0.0, (now - last).total_seconds() / 86400)
-                    agg["rs"].append(retrievability(r["stability"], elapsed))
+                    agg["rs"].append(retrievability(r["stability"], elapsed, weights))
                     if agg["last"] is None or last > agg["last"]:
                         agg["last"] = last
             for r in self.db.fetch_all(

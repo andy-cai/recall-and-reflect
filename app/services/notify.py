@@ -15,6 +15,9 @@ from app.config import (
 from app.db.repository import Repository
 
 
+SUPPORTED = sys.platform == "win32"   # toasts go through winotify; Settings hides the toggle elsewhere
+
+
 class ReminderService:
     def __init__(self, repo: Optional[Repository] = None):
         self.repo = repo or Repository()
@@ -22,7 +25,7 @@ class ReminderService:
         self._last_notified: Optional[datetime] = None
 
     def start(self) -> None:
-        if sys.platform != "win32":
+        if not SUPPORTED:
             return
         self._scheduler = BackgroundScheduler(daemon=True)
         self._scheduler.add_job(

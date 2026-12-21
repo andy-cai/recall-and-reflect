@@ -40,8 +40,18 @@ pip install -r requirements.txt
 python run.py
 ```
 
-The app opens at <http://127.0.0.1:8765>. Without Ollama running it still works — you
+The app opens at <http://127.0.0.1:8765>. If Windows has that port reserved (Hyper-V, WSL and Docker
+reserve shifting ranges), the launcher moves to the next free one and says so; set
+`RR_PORT` to pin a port. Without Ollama running it still works — you
 just write cards manually and self-grade reviews.
+
+**Optional: scheduler fit.** Fitting the scheduler to your own reviews uses py-fsrs's
+optimiser, which needs PyTorch. It is not installed by default (it is large, and the app
+runs fully without it). To enable Settings › *Scheduler fit*:
+
+```bash
+pip install -r requirements-optimizer.txt   # then restart the app
+```
 
 ## What it feels like
 
@@ -81,12 +91,33 @@ touch the cloud regardless.
 
 Four guarantees around that exception:
 
-- **People topics are refused** by every cloud path (server-side 403, no button).
+- **People topics are refused** by both cloud paths, on the server. The card rewrite
+  answers 403 for a People topic (and shows no button). Reflect has no saved topic yet,
+  so its requests carry the subject you've typed: with subject People the server answers
+  403 and the Gemini switch is overridden. With cloud assist off, Reflect is answered by
+  the local model whatever the page asks for.
 - **Any topic can be marked Private** in the Library — same hard gate as People.
 - **Saved People names are redacted** (`[name]`) from every outbound payload —
-  best-effort, word-boundary; the hard gate above is the real wall.
+  best-effort: word-boundary and case-sensitive, full names in any case. Nicknames and
+  typos slip through; the hard gate above is the real wall.
 - **Settings → "Sent to cloud"** lists every request that ever left the machine:
   when, what, which model, how many characters, how many names were redacted.
+
+## Your data
+
+Settings → **Your data** has four buttons, all local:
+
+- **Export JSON** — everything in one versioned file: topics, key ideas, tags, cards
+  with their scheduling state, reviews, the map and settings. People and Private topics
+  are included; it is a download to your own browser.
+- **Export CSV** — one row per card, for a spreadsheet.
+- **Back up now** — a consistent copy of the SQLite file in `data/backups/`. The app
+  also makes one on the first start of each day and keeps the newest 14.
+- **Restore…** — loads an Export JSON file into an empty library. If yours isn't empty
+  it asks before replacing it, and backs up the current database first. A restore never
+  switches cloud assist on.
+
+To go back to a file backup, stop the app and copy it over `data/recall.db`.
 
 ## Local models
 
@@ -123,6 +154,7 @@ benchmark scores, and "What the AI is asked" shows every system prompt verbatim.
 | **People** | Photo-free person cards, two directions: the story cues the name ("battery bay, tin-whisker short. Who?") and the name cues where you left off — the before-the-meeting rehearsal. The reveal is the vivid association *you* invented. **No AI ever grades a person**: you judge whether the name came back. Reviews double as keeping up — add a dated "what's new" line, or rework the association after a miss. Never sent to any cloud. Capture takes ~20 seconds (Reflect → Person). |
 | **Calibrate** | Stats shows whether your *Certain* actually means certain (confidence × AI-verdict accuracy), and names the subject where you're most overconfident. |
 | **Schedule** | FSRS-6 sets each card's next review to hit your target retention (default 90%). The queue is shaped: most-at-risk first, one card per topic per session (remaining siblings are buried to tomorrow), new cards throttled by a per-day cap. |
+| **Fit** | Review intervals of three days or more get a little random spread (about ±1 day plus 5–15%), so cards added together drift apart instead of coming due in a clump; the intervals shown on the rating buttons are the centre of that range. With 200+ repeat reviews, Settings › **Scheduler fit** trains the FSRS parameters on your own history (optional install, below). The fit sees only your older reviews and is kept only if it then predicts your newest fifth better than the standard parameters; otherwise nothing changes. Existing due dates never move: new parameters apply from each card's next review. |
 
 ## Starter curriculum
 

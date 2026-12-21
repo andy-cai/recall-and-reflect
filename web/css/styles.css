@@ -256,10 +256,10 @@ textarea.input { min-height: 92px; line-height: 1.5; }
 .q-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
   box-shadow: var(--shadow); padding: 40px 36px; text-align: center; }
 .q-card .src { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
-.q-card .q { font-size: 23px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+.q-card .q { font-size: 23px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; white-space: pre-wrap; }
 .a-reveal { margin-top: 16px; padding: 22px; border-radius: var(--radius); background: var(--good-weak);
   border: 1px solid color-mix(in srgb, var(--good) 22%, transparent); text-align: center; }
-.a-reveal .a { font-size: 19px; font-weight: 560; }
+.a-reveal .a { font-size: 19px; font-weight: 560; white-space: pre-wrap; }
 .a-reveal .lbl { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--good); text-transform: uppercase; margin-bottom: 6px; }
 
 .confidence { display: flex; gap: 8px; justify-content: center; margin: 18px 0 6px; }
