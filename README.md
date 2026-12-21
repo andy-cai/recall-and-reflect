@@ -194,15 +194,18 @@ bullets are optional, a line starting or ending with `!` is flagged, and a line
 ## Working with Claude Code
 
 Use Claude Code for occasional curation: restructuring the map, placing topics,
+checking cards for mistakes,
 comparing a branch against a syllabus, or a weekly look at what's slipping.
 Grading, follow-ups and People stay on the local model. Claude Code goes through
 `tools/rr.py` (see `CLAUDE.md`), never the database. The tool:
 
 - refuses People and Private topics, replaces People names with `[name]`, and
   logs every output under Settings › Sent to cloud as "rr CLI";
-- can change only the map; topics and cards are read-only;
-- previews map edits as a diff, and needs `--yes` to apply (and `--delete` to
-  remove items).
+- can change the map, topic text, key ideas and card text, and add cards; it
+  can't delete topics, cards or key ideas, reschedule cards, or change a topic's
+  subject or privacy;
+- previews map, topic and card changes, and needs `--yes` to apply (and
+  `--delete` to remove map items).
 
 `.claude/settings.json` pre-approves the read commands and blocks direct reads
 of `data/` and `sqlite3`. That's a guardrail, not a wall: Claude Code can still

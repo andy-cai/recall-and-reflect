@@ -549,6 +549,53 @@ class Repository:
             "WHERE q.suspended = 0 AND l.is_active = 1 AND q.lapses >= ?", (LEECH_LAPSES,))
         return row["n"] if row else 0
 
+    def apply_topic_changes(self, edits: list[dict]) -> None:
+        """Update topic text and key ideas in one transaction.
+
+        Each edit: {id, title, content, ideas: {idea_id: text}, new_ideas: [text]}.
+        Ideas are updated in place, so they keep their id and hit/miss tallies.
+        Subject, privacy, notes and cards aren't touched. Embeddings notice the
+        changed text themselves and refresh on the next backfill.
+        """
+        now = to_iso(datetime.now())
+        with self.db.get_connection() as conn:
+            for e in edits:
+                conn.execute("UPDATE learnings SET title = ?, content = ? WHERE id = ?",
+                             (e["title"], e["content"], e["id"]))
+                for idea_id, text in e["ideas"].items():
+                    conn.execute("UPDATE key_ideas SET idea = ? WHERE id = ? AND learning_id = ?",
+                                 (text, idea_id, e["id"]))
+                if e["new_ideas"]:
+                    row = conn.execute("SELECT COALESCE(MAX(position), -1) AS p FROM key_ideas "
+                                       "WHERE learning_id = ?", (e["id"],)).fetchone()
+                    for offset, text in enumerate(e["new_ideas"], start=1):
+                        conn.execute("INSERT INTO key_ideas (learning_id, idea, position, created_at) "
+                                     "VALUES (?, ?, ?, ?)", (e["id"], text, row["p"] + offset, now))
+            conn.commit()
+
+    def apply_card_changes(self, edits: list[dict], adds: list[dict]) -> None:
+        """Update card text and add basic cards in one transaction.
+
+        Only question/answer text changes on an edit, so a card keeps its
+        schedule and review history. New cards start unscheduled, like any
+        card created in the app.
+        """
+        now = to_iso(datetime.now())
+        with self.db.get_connection() as conn:
+            for e in edits:
+                # written answer options describe the old answer: drop them if it changes
+                conn.execute("DELETE FROM question_choices WHERE question_id = ? AND "
+                             "(SELECT answer FROM questions WHERE id = ?) IS NOT ?",
+                             (e["id"], e["id"], e["answer"]))
+                conn.execute("UPDATE questions SET question = ?, answer = ? WHERE id = ?",
+                             (e["question"], e["answer"], e["id"]))
+            for a in adds:
+                conn.execute(
+                    "INSERT INTO questions (learning_id, question, answer, card_type, created_at) "
+                    "VALUES (?, ?, ?, 'basic', ?)",
+                    (a["topic"], a["question"], a["answer"], now))
+            conn.commit()
+
     def delete_question(self, question_id: int) -> None:
         self.db.execute("DELETE FROM questions WHERE id = ?", (question_id,))
 
