@@ -1,0 +1,656 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Probability axioms, counting & at-least-one",
+   "question": "An assembly has 20 solder joints, each with a 1% chance of being defective, independently. What is the chance the assembly has at least one bad joint, and why isn't it 20%?",
+   "correct": "About 18%: summing 1% twenty times counts assemblies with several bad joints more than once.",
+   "distractors": [
+    "About 22%: compounding 1% twenty times makes the risk grow faster than a straight sum.",
+    "About 17%: only assemblies with exactly one bad joint count towards the total.",
+    "About 1%: the joints are independent, so the assembly is only as bad as a single joint."
+   ]
+  },
+  {
+   "topic": "Probability axioms, counting & at-least-one",
+   "question": "Of returned units, 8% show corrosion, 5% show cracking and 2% show both. What fraction show at least one, and what fraction show cracking only?",
+   "correct": "11% show at least one; 3% show cracking only.",
+   "distractors": [
+    "13% show at least one; 5% show cracking only.",
+    "15% show at least one; 7% show cracking only.",
+    "9% show at least one; 3% show cracking only."
+   ]
+  },
+  {
+   "topic": "Probability axioms, counting & at-least-one",
+   "question": "A lot of 50 parts contains 5 cracked ones. You inspect 5 at random without replacement. What is the chance you see no cracks?",
+   "correct": "About 0.58: count the clean samples of 5 over all samples of 5.",
+   "distractors": [
+    "About 0.42: count the samples of 5 that include a cracked part.",
+    "About 0.90: nine parts in ten are good, whatever the sample size.",
+    "About 0.33: each of the 5 draws has to miss all 5 cracked parts."
+   ]
+  },
+  {
+   "topic": "Probability axioms, counting & at-least-one",
+   "question": "You don't know whether 6 failure modes are independent. Each has probability at most 0.1%. What can you still guarantee about the chance that any of them occurs?",
+   "correct": "It is at most 0.6%: the individual bounds can be added whatever the dependence.",
+   "distractors": [
+    "It is at most 0.1%: the likeliest mode sets the bound whatever the dependence.",
+    "Nothing: without independence, no bound on the combined chance can be given.",
+    "It is at least 0.6%: dependence can only add to the sum of the individual bounds."
+   ]
+  },
+  {
+   "topic": "Conditional probability & Bayes in failure diagnosis",
+   "question": "1% of blades are cracked. An inspection flags 95% of cracked blades and 5% of sound ones. A blade is flagged. How likely is it to be cracked?",
+   "correct": "About 16%: the many sound blades produce most of the flags.",
+   "distractors": [
+    "About 95%: that is the rate at which the test catches cracks.",
+    "About 50%: a hit and a false alarm are equally likely causes.",
+    "About 84%: the few false alarms take a little off the 95%."
+   ]
+  },
+  {
+   "topic": "Conditional probability & Bayes in failure diagnosis",
+   "question": "In that blade inspection (1% cracked, 95% detection, 5% false alarms) a flagged blade is flagged again by a second inspection. What is the chance it's cracked now, and what assumption could wreck the answer?",
+   "correct": "About 78%, if the two results are independent given the blade's true state.",
+   "distractors": [
+    "About 32%, if the two results are independent given the blade's true state.",
+    "About 99.8%, if both inspections share the same detection rate for cracks.",
+    "About 16% still, because repeating the same test can never add information."
+   ]
+  },
+  {
+   "topic": "Conditional probability & Bayes in failure diagnosis",
+   "question": "Supplier A provides 70% of your seals with a 1% defect rate; supplier B provides 30% with a 4% defect rate. A seal fails for a defect. Which supplier is the better bet, and how sure are you?",
+   "correct": "B, at about 63%: its higher defect rate outweighs its smaller share.",
+   "distractors": [
+    "A, at about 70%: it supplies most of the seals, so most of the defects.",
+    "B, at about 80%: its defect rate is four times that of A.",
+    "A, at about 63%: its larger share outweighs its lower defect rate."
+   ]
+  },
+  {
+   "topic": "Conditional probability & Bayes in failure diagnosis",
+   "question": "A report argues: '90% of overload fractures show this feature, the part shows it, so there's a 90% chance it was overload.' What's wrong?",
+   "correct": "It reverses the conditional: you also need overload's base rate and how often other causes show the feature.",
+   "distractors": [
+    "It ignores sampling error: 90% needs a confidence interval before it can be applied to a single part.",
+    "It assumes independence: the feature and the overload must be independent for the 90% to carry over.",
+    "It rounds too far: the chance is slightly under 90%, because a few overload parts lack the feature."
+   ]
+  },
+  {
+   "topic": "Independence, conditional independence & common cause",
+   "question": "Two redundant pumps each fail on demand with probability 0.01. The safety case claims a joint failure of 1 in 10,000. If 10% of failures come from a cause that hits both, what is the real figure?",
+   "correct": "About 1 in 900: the shared failures dominate the total.",
+   "distractors": [
+    "About 1 in 9,000: the shared failures add a tenth to the total.",
+    "About 1 in 100: any shared cause cancels the redundancy completely.",
+    "About 1 in 12,000: shared failures remove some of the independent ones."
+   ]
+  },
+  {
+   "topic": "Independence, conditional independence & common cause",
+   "question": "Two failure modes can never happen on the same part. Does that make them independent?",
+   "correct": "No: if one occurs, the other's chance falls to zero, so they are strongly dependent.",
+   "distractors": [
+    "Yes: neither one can influence the other, because they never occur together.",
+    "Yes, provided that both probabilities are small enough for their product to be negligible.",
+    "No: they are only conditionally independent, given which part is being examined."
+   ]
+  },
+  {
+   "topic": "Independence, conditional independence & common cause",
+   "question": "Weld batches are good (90% of batches, 1% of welds fail) or bad (10% of batches, 30% fail). Welds in a batch fail independently once you know the batch type. One weld fails. What is the chance the next weld from that batch fails, and what does that show?",
+   "correct": "About 23%: the failure is evidence that the shared batch is bad.",
+   "distractors": [
+    "About 3.9%: welds fail independently, so one failure tells you nothing.",
+    "About 30%: a failure proves that the batch is a bad one.",
+    "About 0.15%: two failures in a row need 3.9% to be squared."
+   ]
+  },
+  {
+   "topic": "Independence, conditional independence & common cause",
+   "question": "How would you check from field data whether two failure modes are independent, and what does a positive result NOT tell you?",
+   "correct": "Compare the joint rate with the product of the individual rates; an excess doesn't show what causes it.",
+   "distractors": [
+    "Compare the two individual rates with each other; a match doesn't show which mode came first.",
+    "Compare the joint rate with the sum of the individual rates; an excess doesn't show how large it is.",
+    "Compare the joint rate with the product of the individual rates; an excess shows one mode causes the other."
+   ]
+  },
+  {
+   "topic": "Random variables: PDF, CDF, survival & expectation",
+   "question": "A part's wear-out life has density $f(t)=ct$ for $0\\le t\\le1000$ h, and zero elsewhere ($t$ = hours, $c$ = a constant). Find $c$, the chance of failing before 200 h, and the mean life.",
+   "correct": "c = 2×10⁻⁶ per h²; 4% fail before 200 h; mean life 667 h.",
+   "distractors": [
+    "c = 2×10⁻⁶ per h²; 20% fail before 200 h; mean life 500 h.",
+    "c = 1×10⁻³ per h²; 20% fail before 200 h; mean life 667 h.",
+    "c = 1×10⁻⁶ per h²; 2% fail before 200 h; mean life 333 h."
+   ]
+  },
+  {
+   "topic": "Random variables: PDF, CDF, survival & expectation",
+   "question": "A datasheet says the mean time to failure is 100,000 h. A manager reads it as 'most units last 100,000 h'. When is that false?",
+   "correct": "With a constant failure rate, for one: only about 37% of units last to the mean.",
+   "distractors": [
+    "With a constant failure rate, for one: exactly 50% of units last to the mean.",
+    "Only when the failure rate rises with age: otherwise most units outlast the mean.",
+    "Only when the test sample was small: otherwise the mean is what most units reach."
+   ]
+  },
+  {
+   "topic": "Random variables: PDF, CDF, survival & expectation",
+   "question": "Half of a part's load cycles are at 50 MPa and half at 150 MPa. Fatigue damage per cycle grows as stress cubed. How wrong is it to use the average stress?",
+   "correct": "True damage is 1.75 times higher: average the cubed stress, not the stress.",
+   "distractors": [
+    "True damage is 1.25 times higher: average the squared stress, not the stress.",
+    "True damage is the same: the high and low cycles cancel about the average.",
+    "True damage is 3.4 times higher: only the 150 MPa cycles do any damage."
+   ]
+  },
+  {
+   "topic": "Random variables: PDF, CDF, survival & expectation",
+   "question": "Five spacers are stacked. When is the mean height the sum of the means, and when is the variance the sum of the variances?",
+   "correct": "Means always add; variances add only if the covariances are zero.",
+   "distractors": [
+    "Means add only if the heights are independent; variances always add.",
+    "Means and variances both add only if the heights are normally distributed.",
+    "Means always add; variances add only if all the heights have equal spread."
+   ]
+  },
+  {
+   "topic": "Random variables: PDF, CDF, survival & expectation",
+   "question": "Someone rejects a fitted PDF because it reaches 3.2 at one point and 'a probability can't exceed 1'. Are they right?",
+   "correct": "No: its height is probability per unit of x; only the area is limited to 1.",
+   "distractors": [
+    "Yes: no point can be more likely than certain, so the fit has not been normalised.",
+    "No: it can exceed 1 as long as the average height over the range is below 1.",
+    "Yes, unless the variable is discrete, where the heights are allowed to add past 1."
+   ]
+  },
+  {
+   "topic": "Bernoulli-trial counts: binomial, geometric, negative binomial, hypergeometric",
+   "question": "You pull 10 parts from a long run that is 2% defective and accept if at most one is bad. How often does this accept?",
+   "correct": "About 98.4%: add the chances of zero and of one bad part.",
+   "distractors": [
+    "About 81.7%: the chance of finding no bad part at all.",
+    "About 80%: ten parts at 2% each leave a 20% chance of rejection.",
+    "About 16.7%: the chance of finding exactly one bad part."
+   ]
+  },
+  {
+   "topic": "Bernoulli-trial counts: binomial, geometric, negative binomial, hypergeometric",
+   "question": "A relay has a 1-in-500 chance of failing on each actuation, regardless of age. What is the mean number of actuations to failure, and what is the chance it gets past that number?",
+   "correct": "500 on average, and about 37% get past that number.",
+   "distractors": [
+    "500 on average, and about 50% get past that number.",
+    "250 on average, and about 61% get past that number.",
+    "500 on average, and almost none get past that number."
+   ]
+  },
+  {
+   "topic": "Bernoulli-trial counts: binomial, geometric, negative binomial, hypergeometric",
+   "question": "Each coupon test gives a valid result with probability 0.8. You need 3 valid results. How many tests should you expect, and what is the chance you need exactly 5?",
+   "correct": "Expect 3.75 tests; about a 12% chance of needing exactly 5.",
+   "distractors": [
+    "Expect 3.75 tests; about a 20% chance of needing exactly 5.",
+    "Expect 3.6 tests; about a 12% chance of needing exactly 5.",
+    "Expect 5 tests; about a 41% chance of needing exactly 5."
+   ]
+  },
+  {
+   "topic": "Bernoulli-trial counts: binomial, geometric, negative binomial, hypergeometric",
+   "question": "You sample 5 parts from a lot of 50. When does treating the draws as independent matter, and which way does it err?",
+   "correct": "When the sample is over ~10% of the lot; assuming independence overstates the spread.",
+   "distractors": [
+    "When the sample is over ~10% of the lot; assuming independence understates the spread.",
+    "When the sample is under ~10% of the lot; assuming independence overstates the mean.",
+    "Only when the sample is over half the lot; assuming independence shifts the mean."
+   ]
+  },
+  {
+   "topic": "Poisson counts & the Poisson process",
+   "question": "A coating averages 0.5 pinholes per m². Your panel is 3 m². What are the chances of a pinhole-free panel, and of two or more pinholes?",
+   "correct": "About 22% are pinhole-free; about 44% have two or more.",
+   "distractors": [
+    "About 61% are pinhole-free; about 9% have two or more.",
+    "About 22% are pinhole-free; about 78% have two or more.",
+    "About 22% are pinhole-free; about 33% have two or more."
+   ]
+  },
+  {
+   "topic": "Poisson counts & the Poisson process",
+   "question": "A pack has 5,000 welds, each with a 0.04% chance of being open. Estimate the chance of no open welds without computing a 5,000th power.",
+   "correct": "About 0.135: two open welds are expected, so the chance is e⁻².",
+   "distractors": [
+    "About 0.02: two open welds are expected, so the chance is e⁻⁴.",
+    "About 0.61: two open welds are expected, so the chance is e^(−1/2).",
+    "About 0.9996: each weld is that likely to be good, and they are independent."
+   ]
+  },
+  {
+   "topic": "Poisson counts & the Poisson process",
+   "question": "A line logs 4 random faults a year, of which 5% are critical, independently. What is the chance of no critical fault in 3 years?",
+   "correct": "About 0.55: critical faults arrive at 0.2 per year.",
+   "distractors": [
+    "About 0.82: critical faults arrive at 0.2 in total.",
+    "About 0.86: each year has a 5% chance of a critical fault.",
+    "About 0.40: three years at 20% each leaves 40%."
+   ]
+  },
+  {
+   "topic": "Poisson counts & the Poisson process",
+   "question": "Porosity counts per casting average 2 with a variance of 9. What does that say about the process, and what goes wrong if you ignore it?",
+   "correct": "The pores cluster or the rate varies by casting; ignoring it underestimates very bad and perfect castings.",
+   "distractors": [
+    "The pores are independent at a steady rate; ignoring it makes the control limits wider than they need be.",
+    "The sample is too small to judge; ignoring it overestimates both the very bad and the perfect castings.",
+    "The mean has drifted upwards; ignoring it underestimates bad castings but leaves the control limits right."
+   ]
+  },
+  {
+   "topic": "Exponential lifetimes & memorylessness",
+   "question": "Failures are caused purely by random external hits, averaging one per 50,000 h. What is the chance of surviving a year (8,760 h), and how does it change for a unit that has already run 5 years?",
+   "correct": "About 0.84, and the same 0.84 for the 5-year-old unit.",
+   "distractors": [
+    "About 0.84, falling to about 0.35 for the 5-year-old unit.",
+    "About 0.84, rising to about 0.97 for the proven 5-year-old unit.",
+    "About 0.16, and the same 0.16 for the 5-year-old unit."
+   ]
+  },
+  {
+   "topic": "Exponential lifetimes & memorylessness",
+   "question": "A plant replaces a component every 6 months as a precaution, but its failures are random with a constant rate. What does the programme achieve?",
+   "correct": "Nothing for reliability: a used unit is as good as a new one, and swaps can add new faults.",
+   "distractors": [
+    "A little: it removes the oldest units, which are the ones most likely to take a random hit.",
+    "It halves the failures: each unit is exposed for half as long between replacements.",
+    "Nothing at 6 months, but replacing monthly would beat the constant failure rate."
+   ]
+  },
+  {
+   "topic": "Exponential lifetimes & memorylessness",
+   "question": "Two independent causes strike at constant rates of 2 and 3 failures per 100,000 h. What is the mean time to first failure, and how often is the first cause to blame?",
+   "correct": "20,000 h on average; the first cause is to blame 40% of the time.",
+   "distractors": [
+    "41,700 h on average; the first cause is to blame 40% of the time.",
+    "20,000 h on average; the first cause is to blame 67% of the time.",
+    "33,300 h on average; the first cause is to blame 60% of the time."
+   ]
+  },
+  {
+   "topic": "Hazard rate, the bathtub curve & Weibull life",
+   "question": "Pump life follows $R(t)=e^{-(t/\\eta)^\\beta}$ with $\\beta=1.5$ and $\\eta=8000$ h ($R$ = survival, $t$ = age). What fraction fails by 1,000 h, and by what age have 10% failed?",
+   "correct": "About 4% fail by 1,000 h; 10% have failed by about 1,780 h.",
+   "distractors": [
+    "About 12% fail by 1,000 h; 10% have failed by about 840 h.",
+    "About 4% fail by 1,000 h; 10% have failed by about 800 h.",
+    "About 96% fail by 1,000 h; 10% have failed by about 13,900 h."
+   ]
+  },
+  {
+   "topic": "Hazard rate, the bathtub curve & Weibull life",
+   "question": "Three products have life-plot slopes of 0.6, 1.0 and 3.5. What does each tell you physically, and what do you do about it?",
+   "correct": "0.6 early defects: screen; 1.0 random: add redundancy; 3.5 wear: replace on schedule.",
+   "distractors": [
+    "0.6 wear: replace on schedule; 1.0 random: add redundancy; 3.5 early defects: screen.",
+    "0.6 early defects: replace on schedule; 1.0 wear: redesign; 3.5 random: add redundancy.",
+    "0.6 random: add redundancy; 1.0 early defects: screen; 3.5 wear: replace on schedule."
+   ]
+  },
+  {
+   "topic": "Hazard rate, the bathtub curve & Weibull life",
+   "question": "Seal life follows $R(t)=e^{-(t/1000)^3}$ ($t$ in hours). Compare the chance of surviving a 100 h mission for a new seal and for one that has already run 900 h.",
+   "correct": "New about 0.999; at 900 h only about 0.76.",
+   "distractors": [
+    "New about 0.999; at 900 h still about 0.999.",
+    "New about 0.999; at 900 h only about 0.37.",
+    "New about 0.90; at 900 h only about 0.48."
+   ]
+  },
+  {
+   "topic": "Hazard rate, the bathtub curve & Weibull life",
+   "question": "On your life plot, the early points follow a shallow line and the later ones a steep line. What do you do before quoting a shape parameter?",
+   "correct": "Sort the failed parts by failure mode and fit each mode separately, treating the other mode's failures as censored.",
+   "distractors": [
+    "Fit one line through all the points, since the average slope is the best single summary of the product.",
+    "Drop the early points as outliers and fit the steep section, since wear-out decides the design life.",
+    "Fit two lines split at the kink by age alone, since every early failure must share a single cause."
+   ]
+  },
+  {
+   "topic": "Normal, lognormal & the central limit theorem",
+   "question": "Yield strength averages 500 MPa with a standard deviation of 20 MPa, roughly bell-shaped. What fraction falls below a 450 MPa minimum, and how far would you trust the number?",
+   "correct": "About 0.6%; trustworthy here, but not if extrapolated to 5 or 6 standard deviations.",
+   "distractors": [
+    "About 1.2%; trustworthy here, but not if extrapolated to 5 or 6 standard deviations.",
+    "About 0.6%; equally trustworthy at any distance once the bell shape is confirmed.",
+    "About 2.5%; not trustworthy, because a bell curve only holds within 1 standard deviation."
+   ]
+  },
+  {
+   "topic": "Normal, lognormal & the central limit theorem",
+   "question": "At one stress level, fatigue life has a median of 100,000 cycles, and the natural log of life has a standard deviation of 0.5. What life do 99% of specimens exceed, and what is the mean life?",
+   "correct": "99% exceed about 31,000 cycles; the mean is about 113,000.",
+   "distractors": [
+    "99% exceed about 31,000 cycles; the mean is about 88,000.",
+    "99% exceed about 61,000 cycles; the mean is also 100,000.",
+    "99% exceed about 320,000 cycles; the mean is about 113,000."
+   ]
+  },
+  {
+   "topic": "Normal, lognormal & the central limit theorem",
+   "question": "Why does crack-growth life scatter look symmetric on a log axis but lopsided on a linear one?",
+   "correct": "Growth multiplies many factors, and the log turns that product into a bell-shaped sum.",
+   "distractors": [
+    "Growth adds many increments, and the log removes the skew that every sum has.",
+    "Log axes compress any data set, so all skewed life data look symmetric on them.",
+    "Growth is set by the largest flaw, and the log of a maximum is bell-shaped."
+   ]
+  },
+  {
+   "topic": "Normal, lognormal & the central limit theorem",
+   "question": "You test 25 specimens with a standard deviation of 20 MPa and report the mean strength as ±8 MPa (95%). Someone uses this as the range for individual parts. What have they mixed up?",
+   "correct": "The uncertainty of the average (4 MPa) with the scatter of parts (20 MPa).",
+   "distractors": [
+    "The scatter of parts (4 MPa) with the uncertainty of the average (20 MPa).",
+    "A 95% interval with a 99% one: at 99%, parts would fall within ±10 MPa.",
+    "The sample's spread with the population's: with more tests, parts would fall within ±8 MPa."
+   ]
+  },
+  {
+   "topic": "Gamma distribution: waiting for the k-th event",
+   "question": "A unit fails at a constant rate, mean life 1,000 h. You carry two identical spares that don't age in storage and swap instantly. What is the chance of covering 2,000 h, compared with a single unit?",
+   "correct": "About 0.68, against 0.14 for a single unit.",
+   "distractors": [
+    "About 0.35, against 0.14 for a single unit.",
+    "About 0.41, against 0.14 for a single unit.",
+    "About 0.32, against 0.86 for a single unit."
+   ]
+  },
+  {
+   "topic": "Gamma distribution: waiting for the k-th event",
+   "question": "Three identical units with constant failure rate and mean life 1,000 h: run all three at once (one is enough), or run one and keep two unpowered? Compare mean system life.",
+   "correct": "One at a time gives 3,000 h; all at once gives about 1,833 h.",
+   "distractors": [
+    "One at a time gives 3,000 h; all at once also gives 3,000 h.",
+    "One at a time gives 1,833 h; all at once gives 3,000 h.",
+    "One at a time gives 3,000 h; all at once gives about 333 h."
+   ]
+  },
+  {
+   "topic": "Gamma distribution: waiting for the k-th event",
+   "question": "An insulator fails after its third lightning strike. Strikes arrive at random, 0.5 per year. What is the mean life and the chance of surviving 4 years, and why might the failure data look like ageing?",
+   "correct": "6 years; about 0.68; each strike taken brings it closer to failing, so the hazard rises with age.",
+   "distractors": [
+    "6 years; about 0.32; the strikes themselves become more frequent, so the hazard rises with age.",
+    "1.5 years; about 0.14; the insulator weakens between strikes, so the hazard rises with age.",
+    "6 years; about 0.51; the strikes are random, so the hazard is constant and any trend is noise."
+   ]
+  },
+  {
+   "topic": "Joint distributions, correlation & stress-strength interference",
+   "question": "Strength averages 400 MPa (standard deviation 30), peak stress averages 300 MPa (standard deviation 40); both are normal and independent. What is the failure probability?",
+   "correct": "About 2.3%: the margin averages 100 MPa with a standard deviation of 50.",
+   "distractors": [
+    "About 7.7%: the margin averages 100 MPa with a standard deviation of 70.",
+    "About 0.02%: the margin averages 100 MPa with a standard deviation of 28.",
+    "About 15.9%: the margin averages 100 MPa with a standard deviation of 100."
+   ]
+  },
+  {
+   "topic": "Joint distributions, correlation & stress-strength interference",
+   "question": "Two designs both have a safety factor of 1.33 (400 over 300 MPa). In design A, strength and stress have standard deviations of 30 and 40 MPa; in B, 10 and 15. How do their failure probabilities compare?",
+   "correct": "A fails about 2.3% of the time; B's risk is smaller by many orders of magnitude.",
+   "distractors": [
+    "Both fail about 2.3% of the time, since the safety factor sets the failure rate.",
+    "A fails about 2.3% of the time; B about 0.8%, in proportion to its smaller spread.",
+    "B fails more often: with less spread, there is less chance of a lucky strong part."
+   ]
+  },
+  {
+   "topic": "Joint distributions, correlation & stress-strength interference",
+   "question": "Load averages 300 (standard deviation 40) and strength 400 (standard deviation 30). You discover that stronger parts tend to carry more load, with a correlation of +0.5. Does the failure probability go up or down?",
+   "correct": "Down, to about 0.3%: high loads tend to land on strong parts.",
+   "distractors": [
+    "Up, to about 5%: correlation always widens the spread of the margin.",
+    "Unchanged at 2.3%: the mean load and mean strength are the same.",
+    "Down, to about 1.1%: a correlation of 0.5 halves the failure chance."
+   ]
+  },
+  {
+   "topic": "Joint distributions, correlation & stress-strength interference",
+   "question": "Seal wear and shaft offset show zero correlation in your data. Can you strike offset off the list of causes?",
+   "correct": "No: correlation sees only straight-line links, so a symmetric effect of offset can give zero.",
+   "distractors": [
+    "Yes: zero correlation means the two variables are independent of each other.",
+    "No: correlation can't be calculated when one variable takes negative values.",
+    "Yes, provided the sample is large enough for the zero to be statistically significant."
+   ]
+  },
+  {
+   "topic": "System reliability: series, parallel & k-of-n",
+   "question": "A product has 50 components, every one of which must work, each 99.9% reliable. What is the product's reliability, and what component reliability would you need for 99.9% overall?",
+   "correct": "About 95%; each component would need about 99.998%.",
+   "distractors": [
+    "About 99.9%; each component is already good enough.",
+    "About 95%; each component would need about 99.95%.",
+    "About 61%; each component would need about 99.998%."
+   ]
+  },
+  {
+   "topic": "System reliability: series, parallel & k-of-n",
+   "question": "Three sensors vote and any two must agree with the truth. Each works 90% of the time. Does voting help, and does it still help if each works 40% of the time?",
+   "correct": "At 90% it helps (97.2%); at 40% it hurts (35.2%).",
+   "distractors": [
+    "At 90% it helps (99.9%); at 40% it helps too (78.4%).",
+    "At 90% it hurts (81%); at 40% it hurts too (16%).",
+    "At 90% it helps (97.2%); at 40% it helps too (64.8%)."
+   ]
+  },
+  {
+   "topic": "System reliability: series, parallel & k-of-n",
+   "question": "Two stages in sequence, each 90% reliable. You can duplicate the whole chain, or duplicate each stage with cross-connection. Which is better, and by how much?",
+   "correct": "Duplicate each stage: about 98.0% against 96.4%.",
+   "distractors": [
+    "Duplicate the whole chain: about 98.0% against 96.4%.",
+    "Neither: both give about 96.4%, with the same four units.",
+    "Duplicate each stage: about 99.99% against 99.0%."
+   ]
+  },
+  {
+   "topic": "System reliability: series, parallel & k-of-n",
+   "question": "Fire protection fails if the detector fails (1%) or if both pumps fail (5% each, independent). Compute the top-event probability and say where to spend money.",
+   "correct": "About 1.25%; spend on a second detector, which is a single-point failure.",
+   "distractors": [
+    "About 1.25%; spend on a third pump, since pumps fail five times as often.",
+    "About 11%; spend on better pumps, since they contribute most of the risk.",
+    "About 0.0025%; spend nothing, since three failures would have to coincide."
+   ]
+  },
+  {
+   "topic": "Order statistics, weakest link & extremes",
+   "question": "One cell's life follows $e^{-(t/\\eta)^2}$ ($t$ = time, $\\eta$ = the time by which 63% of cells have failed). A pack dies with its first dead cell and has 100 independent cells. What happens to the characteristic life?",
+   "correct": "It falls to a tenth of one cell's.",
+   "distractors": [
+    "It falls to a hundredth of one cell's.",
+    "It stays the same, but the scatter shrinks tenfold.",
+    "It falls to about 63% of one cell's."
+   ]
+  },
+  {
+   "topic": "Order statistics, weakest link & extremes",
+   "question": "Ceramic bars average 300 MPa in test, with a Weibull modulus of 10. The real part has 8 times the stressed volume. What strength should you expect, and why is it lower?",
+   "correct": "About 244 MPa: more volume is likelier to contain a severe flaw.",
+   "distractors": [
+    "About 369 MPa: more volume averages out the individual flaws.",
+    "About 300 MPa: strength is a material property, whatever the volume.",
+    "About 106 MPa: strength falls with the square root of the volume."
+   ]
+  },
+  {
+   "topic": "Order statistics, weakest link & extremes",
+   "question": "A structure is designed for the '100-year' load. What is the chance it sees that load or worse in a 50-year life?",
+   "correct": "About 39%: one minus the chance of 50 quiet years.",
+   "distractors": [
+    "About 50%: 50 years is half of the return period.",
+    "About 1%: the risk each year does not accumulate.",
+    "About 5%: a 50-year life leaves a safety factor of two."
+   ]
+  },
+  {
+   "topic": "Order statistics, weakest link & extremes",
+   "question": "You inspect small coupons of a tank wall and 99.9% have no pit deeper than 1 mm. The tank has the area of 1,000 coupons. What is the chance the tank has a pit deeper than 1 mm?",
+   "correct": "About 63%: every one of the 1,000 patches has to be shallow.",
+   "distractors": [
+    "About 0.1%: the tank has the same pit depths as the coupons.",
+    "About 37%: that is 0.999 multiplied by itself 1,000 times.",
+    "Certain: one pit in 1,000 patches is exactly what 0.1% means."
+   ]
+  },
+  {
+   "topic": "Functions of random variables: error propagation & simulation",
+   "question": "Life scales as stress to the power −4. Stress is known to ±5% (one standard deviation). How uncertain is the life, and what does this say about reducing scatter?",
+   "correct": "About ±20%, so measuring the load better narrows the life estimate.",
+   "distractors": [
+    "About ±1.25%, so the load hardly matters and material scatter dominates.",
+    "About ±10%, so load and material scatter should be cut equally.",
+    "About ±5%, so the life is known exactly as well as the load."
+   ]
+  },
+  {
+   "topic": "Functions of random variables: error propagation & simulation",
+   "question": "Bending stress in a round shaft goes as moment over diameter cubed. The moment varies by 4% and the diameter by 1% (standard deviations, independent). How much does the stress vary, and which input matters more?",
+   "correct": "About 5%; the moment matters more, with 16 of 25 parts of the variance.",
+   "distractors": [
+    "About 5%; the diameter matters more, because its effect is cubed.",
+    "About 7%; the moment matters more, with 4 of 7 parts of the scatter.",
+    "About 4.1%; the moment matters more, with 16 of 17 parts of the variance."
+   ]
+  },
+  {
+   "topic": "Functions of random variables: error propagation & simulation",
+   "question": "You need random lifetimes from $R(t)=e^{-(t/\\eta)^\\beta}$ but only have a uniform random number $U$ on (0,1). Derive the recipe and evaluate it for $U=0.1$, $\\eta=1000$ h, $\\beta=2$.",
+   "correct": "t = η(−ln U)^(1/β), which gives about 1,517 h.",
+   "distractors": [
+    "t = η(−ln U)^β, which gives about 5,302 h.",
+    "t = η(1 − U)^(1/β), which gives about 949 h.",
+    "t = η·e^(−U^β), which gives about 990 h."
+   ]
+  },
+  {
+   "topic": "Functions of random variables: error propagation & simulation",
+   "question": "You simulate 10,000 assemblies and see 2 failures. How well do you know the failure probability, and how many runs would give about ±10%?",
+   "correct": "Only to about ±70%; ±10% takes about 500,000 runs.",
+   "distractors": [
+    "Already to about ±1%; ±10% would take only 100 runs.",
+    "Only to about ±70%; ±10% takes about 70,000 runs.",
+    "Only to about ±50%; ±10% takes about 50,000 runs."
+   ]
+  },
+  {
+   "topic": "What test data can prove: zero failures, censoring & bounds",
+   "question": "How many units must pass, with none failing, to claim 90% reliability with 90% confidence? And for 99% reliability?",
+   "correct": "22 units for 90% reliability; 230 for 99%.",
+   "distractors": [
+    "10 units for 90% reliability; 100 for 99%.",
+    "22 units for 90% reliability; 44 for 99%.",
+    "29 units for 90% reliability; 299 for 99%."
+   ]
+  },
+  {
+   "topic": "What test data can prove: zero failures, censoring & bounds",
+   "question": "300 airbag inflators are fired and all work. What is the most you can claim about the failure probability?",
+   "correct": "It is below about 1%, with 95% confidence.",
+   "distractors": [
+    "It is below about 0.33%, with 95% confidence.",
+    "It is zero, to within the accuracy of the test.",
+    "It is below about 0.02%, with 95% confidence."
+   ]
+  },
+  {
+   "topic": "What test data can prove: zero failures, censoring & bounds",
+   "question": "Ten units run for 1,000 h. Two fail, at 300 h and 700 h; eight are still running. An intern reports a mean life of 500 h. What's the mistake, and what is a better estimate under a constant failure rate?",
+   "correct": "It ignores the eight survivors; total running time over failures gives 4,500 h.",
+   "distractors": [
+    "It ignores the eight survivors; total running time over units gives 900 h.",
+    "It ignores the eight survivors; counting them as failed at 1,000 h gives 900 h.",
+    "It uses the mean, not the median; with two failures the median is the better estimate."
+   ]
+  },
+  {
+   "topic": "What test data can prove: zero failures, censoring & bounds",
+   "question": "You know only the mean and standard deviation of a load, not its shape. What fraction can lie beyond 3 standard deviations, compared with the bell-curve figure?",
+   "correct": "Up to about 11%, against 0.27% for a bell curve.",
+   "distractors": [
+    "Up to about 33%, against 0.27% for a bell curve.",
+    "Up to about 0.27%, the same as for a bell curve.",
+    "Up to about 11%, against 5% for a bell curve."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "You pick 8 parts from a one-off lot of 40 and count the cracked ones. Which model, and what is the tempting wrong choice?",
+   "correct": "Hypergeometric; the tempting mistake is the binomial, which assumes independent draws.",
+   "distractors": [
+    "Binomial; the tempting mistake is the hypergeometric, which needs a very large lot.",
+    "Poisson; the tempting mistake is the binomial, which needs a known defect rate.",
+    "Hypergeometric; the tempting mistake is the geometric, which fixes the sample size."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "Annual peak wind load on a mast, 30 years of data, and you need the load for a 1-in-500-year event. Which model, and why not fit a normal to the hourly winds?",
+   "correct": "An extreme-value model of the yearly maxima; hourly winds are dependent and mostly describe ordinary days.",
+   "distractors": [
+    "A lognormal model of the yearly means; hourly winds are too scattered to give a stable average.",
+    "A Poisson model of the storm count; hourly winds are continuous, so they can't be counted.",
+    "A normal model of the yearly maxima; by the central limit theorem, maxima of many hours are bell-shaped."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "Identical specimens cycled at the same stress amplitude fail anywhere from 40,000 to 400,000 cycles. Which model would you try first, and which plot decides?",
+   "correct": "Lognormal, with Weibull as the rival; compare probability plots, above all the early failures.",
+   "distractors": [
+    "Normal, with lognormal as the rival; compare histograms, above all near the average life.",
+    "Exponential, with Weibull as the rival; compare the mean lives, above all the late failures.",
+    "Poisson, with binomial as the rival; compare mean and variance, above all the total count."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "Three of 200 units die in the first week; none of the rest fail over the next year. Which life model, and what do you recommend for units in stock?",
+   "correct": "A falling hazard: screen the stock and dissect the three, but don't replace the survivors on schedule.",
+   "distractors": [
+    "A constant hazard: three in 200 is the yearly rate, so hold spares for the same number next year.",
+    "A rising hazard: wear has begun early, so replace the survivors before their next year of service.",
+    "A falling hazard: the design is weak, so recall the survivors, which are the likeliest to fail next."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "A product normally gets 2 field failures a month. This month there were 6. Is something wrong?",
+   "correct": "Worth checking: 1.7% for one given month, but about 18% for some month in a year.",
+   "distractors": [
+    "Certainly wrong: 1.7% for one given month, so there is a 98% chance of a new problem.",
+    "No: a month with 6 or more turns up about 18% of the time, so it is ordinary noise.",
+    "Certainly wrong: the count tripled, and random counts stay within one of their mean."
+   ]
+  },
+  {
+   "topic": "Choosing the failure model: mixed practice",
+   "question": "Which model fits each: (a) starts until a contactor first fails to close, with a constant chance per start; (b) particle hits per wafer; (c) the gap left by a stack of 12 machined parts; (d) breaking strength of glass rods?",
+   "correct": "(a) geometric, (b) Poisson, (c) normal, (d) Weibull.",
+   "distractors": [
+    "(a) binomial, (b) Poisson, (c) lognormal, (d) normal.",
+    "(a) exponential, (b) binomial, (c) normal, (d) lognormal.",
+    "(a) Poisson, (b) geometric, (c) Weibull, (d) normal."
+   ]
+  }
+ ]
+}
