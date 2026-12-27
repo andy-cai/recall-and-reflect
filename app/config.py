@@ -28,7 +28,7 @@ def load_dotenv(path: Path) -> None:
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-APP_NAME = "Recall & Reflect"
+APP_NAME = "Recall"
 APP_VERSION = "0.1.0"
 
 # --- Paths ---
@@ -48,7 +48,9 @@ HOST = "127.0.0.1"   # loopback only — not reachable from the network
 PORT = int(os.environ.get("RR_PORT", "8765") or 8765)   # run.py moves to the next free port if Windows has this one reserved
 
 # --- Ollama (local only) ---
-OLLAMA_BASE_URL = "http://localhost:11434"
+# The address, not "localhost": Windows tries IPv6 first for that name, and Ollama
+# listens on IPv4, so every call would wait out a refused connection.
+OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 
 # Preferred local generation/grading model. Falls back to whatever local
 # instruct model is installed if this exact tag is missing.
@@ -71,6 +73,7 @@ EMBED_MODEL = "nomic-embed-text"
 CLOUD_DEFAULT_MODEL = "gemini-3.5-flash"
 CLOUD_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite")
 CLOUD_MODELS_TTL_S = 6 * 3600   # how long a fetched model list is trusted
+CLOUD_MODELS_RETRY_S = 300      # page loads retry a failed listing no more often than this
 CLOUD_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 # Default style for generated questions/answers — editable in Settings.
@@ -90,6 +93,8 @@ CLOUD_MODEL_MARKERS = ("-cloud", ":cloud", "cloud)")
 
 OLLAMA_TIMEOUT = 180.0         # seconds for a full (non-stream) generation (cold model loads are slow)
 OLLAMA_CONNECT_TIMEOUT = 4.0   # seconds to detect "is Ollama up?"
+OLLAMA_STATUS_TTL_S = 15.0     # page loads reuse the last "is Ollama up?" answer this long
+OLLAMA_STATUS_WAIT_S = 0.3     # …and never wait longer than this for a new one
 OLLAMA_KEEP_ALIVE = "30m"      # keep the model warm between interactions
 
 # Context window requested on EVERY call (and the warm-up). Ollama's own default

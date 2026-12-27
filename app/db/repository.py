@@ -42,7 +42,7 @@ class Repository:
             created_at=from_iso(row["created_at"]),
         )
 
-    def _learning(self, row) -> Learning:
+    def _learning(self, row, tags: Optional[list[str]] = None) -> Learning:
         return Learning(
             id=row["id"],
             title=row["title"],
@@ -55,7 +55,7 @@ class Repository:
             private=bool(row["private"]) if "private" in row.keys() else False,
             created_at=from_iso(row["created_at"]),
             is_active=bool(row["is_active"]),
-            tags=self.get_tags_for_learning(row["id"]),
+            tags=self.get_tags_for_learning(row["id"]) if tags is None else tags,
         )
 
     # ---------- learnings ----------
@@ -130,9 +130,14 @@ class Repository:
             """,
             (to_iso(datetime.now()), *params, limit),
         )
+        tags: dict[int, list[str]] = {}
+        for r in self.db.fetch_all(
+                "SELECT lt.learning_id, t.name FROM learning_tags lt "
+                "JOIN tags t ON t.id = lt.tag_id ORDER BY t.name"):
+            tags.setdefault(r["learning_id"], []).append(r["name"])
         out = []
         for row in rows:
-            learning = self._learning(row)
+            learning = self._learning(row, tags.get(row["id"], []))
             out.append({
                 "learning": learning,
                 "card_count": row["card_count"],
@@ -665,7 +670,7 @@ class Repository:
         return out
 
     def mark_skipped(self, question_id: int) -> None:
-        """Skipped in Recall: still due, but behind every other due card until
+        """Skipped in Review: still due, but behind every other due card until
         it is next rated."""
         self.db.execute("UPDATE questions SET skipped_at = ? WHERE id = ?",
                         (to_iso(datetime.now()), question_id))
@@ -682,7 +687,7 @@ class Repository:
         self, limit: int = 200, tag: Optional[str] = None,
         learning_id: Optional[int] = None, subject: Optional[str] = None,
         focus: bool = False, learning_ids: Optional[list[int]] = None,
-        prefer_choice: bool = False,
+        prefer_choice: bool = False, ahead: bool = False,
     ) -> list[Question]:
         """Build the review queue.
 
@@ -696,6 +701,8 @@ class Repository:
           focused topics claiming the budget first.
         An Easy session (prefer_choice) puts question cards, the ones that can be
         answered by multiple choice, ahead of free-recall and cloze cards.
+        Reviewing ahead (ahead) appends cards that aren't due yet, weakest first,
+        then new cards beyond the daily cap; cards already reviewed today come last.
         Topic-scoped practice (learning_id) skips the shaping — you asked for
         exactly these cards.
         """
@@ -703,9 +710,11 @@ class Repository:
         clauses = [
             "q.suspended = 0",
             "l.is_active = 1",
-            "(q.next_review_at IS NULL OR q.next_review_at <= ?)",
         ]
-        params: list = [to_iso(now)]
+        params: list = []
+        if not ahead:
+            clauses.append("(q.next_review_at IS NULL OR q.next_review_at <= ?)")
+            params.append(to_iso(now))
         if focus:
             clauses.append("l.priority = 1")
         if subject is not None:
@@ -735,7 +744,7 @@ class Repository:
             FROM questions q JOIN learnings l ON l.id = q.learning_id
             WHERE {where}
             ORDER BY q.next_review_at IS NULL, q.next_review_at ASC, q.id
-            LIMIT 1000
+            LIMIT {10000 if ahead else 1000}
             """,
             tuple(params),
         )
@@ -771,7 +780,10 @@ class Repository:
         new_budget = max(0, self.get_new_per_day() - self.new_cards_today())
         seen_learnings: set[int] = set()
         out: list[Question] = []
-        for q in sorted(pool, key=risk):
+        ranked = sorted(pool, key=risk)
+        for q in ranked:
+            if q.next_review_at is not None and q.next_review_at > now:
+                continue                      # only with ahead: second pass below
             if q.learning_id in seen_learnings:
                 continue
             if q.state == int(State.NEW):
@@ -782,6 +794,17 @@ class Repository:
             out.append(q)
             if len(out) >= limit:
                 break
+        if ahead:
+            # then whatever isn't due (or is over the new-card cap), weakest first;
+            # what you already reviewed today comes last
+            def today(q: Question) -> bool:
+                return bool(q.last_reviewed_at and q.last_reviewed_at.date() == now.date())
+            for q in sorted(ranked, key=today):
+                if len(out) >= limit:
+                    break
+                if q.learning_id not in seen_learnings:
+                    seen_learnings.add(q.learning_id)
+                    out.append(q)
         return out
 
     def new_cards_today(self) -> int:

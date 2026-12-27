@@ -1,4 +1,4 @@
-# Recall & Reflect — notes for Claude Code
+# Recall — notes for Claude Code
 
 A local-first spaced-repetition app (FastAPI + SQLite + vanilla JS). The owner
 studies with it; you help curate their data and develop the code.

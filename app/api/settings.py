@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api", tags=["settings"])
 def get_settings():
     repo = Repository()
     llm = get_llm()
-    status = llm.status()
+    status = llm.quick_status()
     return {
         "daily_target": repo.get_daily_target(),
         "desired_retention": repo.get_desired_retention(),
@@ -31,7 +31,7 @@ def get_settings():
         "model": status["model"] or repo.get_setting("model", DEFAULT_MODEL),
         "fast_model": repo.get_setting("fast_model", ""),
         "gen_style": repo.get_setting("gen_style", DEFAULT_GEN_STYLE),
-        "cloud": {**get_cloud().status(), "models": get_cloud().available_models()},
+        "cloud": {**get_cloud().status(), "models": get_cloud().listed_models()},
         "llm": status,
     }
 

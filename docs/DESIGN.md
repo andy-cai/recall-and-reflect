@@ -1,4 +1,4 @@
-# Recall & Reflect — Design & Rationale
+# Recall — Design & Rationale
 
 This doc captures *why* the app is shaped the way it is. It's the spec the build
 follows. Sources are summarized inline; the short version is that every non-obvious

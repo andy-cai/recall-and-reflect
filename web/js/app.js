@@ -30,7 +30,7 @@ const ICONS = {
 const ROUTES = {
   today: { mod: today, label: 'Today', icon: 'today' },
   reflect: { mod: reflect, label: 'Reflect', icon: 'reflect' },
-  recall: { mod: recall, label: 'Recall', icon: 'recall' },
+  recall: { mod: recall, label: 'Review', icon: 'recall' },
   library: { mod: library, label: 'Library', icon: 'library' },
   stats: { mod: stats, label: 'Stats', icon: 'stats' },
   settings: { mod: settings, label: 'Settings', icon: 'settings' },
@@ -73,7 +73,10 @@ async function route() {
 
   if (currentCleanup) { try { currentCleanup(); } catch {} currentCleanup = null; }
   clear(mainEl);
-  mainEl.append(el('div', { class: 'view center', style: { paddingTop: '64px' } }, loaderEl()));
+  // most pages open faster than an animation can start; only a real wait shows one
+  const waiting = setTimeout(() => {
+    if (seq === routeSeq) mainEl.append(el('div', { class: 'view center', style: { paddingTop: '64px' } }, loaderEl()));
+  }, 150);
 
   try {
     const node = await entry.mod.render({ rest, params });
@@ -89,6 +92,8 @@ async function route() {
       el('div', { class: 'icon' }, '!'),
       el('h2', {}, 'Something went wrong'),
       el('p', { class: 'muted' }, String(e.message || e))));
+  } finally {
+    clearTimeout(waiting);
   }
   if (seq === routeSeq) refreshBadge();
 }
@@ -132,7 +137,7 @@ function buildShell() {
   const MARK_SVG = `<svg viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="14" fill="#131d16"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#d59a52" stroke-width="8" stroke-linecap="round" stroke-dasharray="91.7 116.3" transform="rotate(-7 32 32)"/><circle cx="45.1" cy="18.9" r="5.4" fill="#ece3d1"/></svg>`;
   nav.append(el('div', { class: 'brand' },
     el('span', { class: 'mark', html: MARK_SVG }),
-    el('div', {}, el('b', {}, 'Recall'), ' ', el('span', {}, '& Reflect'))));
+    el('b', {}, 'Recall')));
 
   for (const key of NAV) {
     const r = ROUTES[key];
@@ -147,7 +152,7 @@ function buildShell() {
   }
 
   nav.append(el('div', { class: 'nav-spacer' }));
-  nav.append(el('button', { class: 'nav-item nav-ask', title: `Ask R&R (${SHORTCUT})`,
+  nav.append(el('button', { class: 'nav-item nav-ask', title: `Ask Recall (${SHORTCUT})`,
     onClick: () => openAssistant(), onMouseenter: (e) => sprinkle(e.currentTarget) },
     svg(ASK_ICON), 'Ask', el('span', { class: 'kbd nav-kbd' }, SHORTCUT)));
   navButtons.settings = el('button', { class: 'nav-item', onClick: () => navigate('#/settings'),

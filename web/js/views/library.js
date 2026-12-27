@@ -123,7 +123,9 @@ async function list(params = {}) {
     const actions = el('div', { class: 'row', style: { gap: '8px' } },
       focusAreaBtn, examBtn,
       (isUncat && llmOk && items.length) ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: (e) => { e.stopPropagation(); suggest(e.currentTarget); } }, 'Suggest subjects') : null,
-      summary.due > 0 ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: (e) => { e.stopPropagation(); navigate('#/recall?subject=' + encodeURIComponent(summary.name)); } }, 'Review area →') : null,
+      summary.cards > 0 ? el('button', { class: 'btn', style: { padding: '6px 12px' },
+        title: summary.due > 0 ? null : 'Nothing due: reviews early, weakest first',
+        onClick: (e) => { e.stopPropagation(); navigate('#/recall?subject=' + encodeURIComponent(summary.name)); } }, 'Review area →') : null,
       el('button', { class: 'btn btn-danger', style: { padding: '6px 12px' }, title: 'Delete every topic in this area',
         onClick: (e) => { e.stopPropagation(); deleteArea(summary, isUncat); } }, 'Delete…'));
 

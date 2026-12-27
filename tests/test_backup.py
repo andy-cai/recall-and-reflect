@@ -262,7 +262,7 @@ class TestDataApi(Case):
         resp = self.client.get("/api/data/export")
         self.assertEqual(resp.status_code, 200)
         self.assertRegex(resp.headers["content-disposition"],
-                         r'^attachment; filename="recall-and-reflect-\d{4}-\d\d-\d\d\.json"$')
+                         r'^attachment; filename="recall-\d{4}-\d\d-\d\d\.json"$')
         self.assertEqual(resp.json()["counts"]["topics"], 3)
         resp = self.client.get("/api/data/export.csv")
         self.assertEqual(resp.status_code, 200)

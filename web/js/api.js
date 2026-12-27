@@ -130,7 +130,7 @@ export const api = {
   mapStarters: () => jfetch('GET', '/api/map/starters'),
   mapForLearning: (id) => jfetch('GET', `/api/map/learning/${id}`),
 
-  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null, easy = false } = {}) => {
+  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null, easy = false, ahead = false } = {}) => {
     const p = new URLSearchParams();
     if (node) p.set('node', node);
     if (tag) p.set('tag', tag);
@@ -140,6 +140,7 @@ export const api = {
     if (focus) p.set('focus', '1');
     if (mode) p.set('mode', mode);
     if (easy) p.set('easy', '1');
+    if (ahead) p.set('ahead', '1');
     const qs = p.toString();
     return jfetch('GET', '/api/review/queue' + (qs ? `?${qs}` : ''));
   },
@@ -165,7 +166,7 @@ export const api = {
   answer: (b) => jfetch('POST', '/api/review/answer', b),
   undo: () => jfetch('POST', '/api/review/undo'),
 
-  // Ask R&R (local helper): ask reads + proposes; confirm executes one write
+  // Ask Recall (local helper): ask reads + proposes; confirm executes one write
   assistantAsk: (message, history = []) => jfetch('POST', '/api/assistant/ask', { message, history }),
   assistantConfirm: (tool, args) => jfetch('POST', '/api/assistant/confirm', { tool, args }),
 };

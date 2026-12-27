@@ -65,5 +65,5 @@ class ReminderService:
             msg="A few minutes of recall now keeps it from slipping away.",
             duration="short",
         )
-        n.add_actions(label="Open Recall & Reflect", launch=f"http://{HOST}:{PORT}")
+        n.add_actions(label="Open Recall", launch=f"http://{HOST}:{PORT}")
         n.show()

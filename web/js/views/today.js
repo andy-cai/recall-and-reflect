@@ -22,7 +22,7 @@ function buildFocus(t) {
         el('div', { class: 'muted', style: { fontSize: '13px' } },
           t.focus.due > 0 ? `${t.focus.due} due; they go first in every session.` : 'Nothing due in focus right now. Focused topics still go first.')),
       el('div', { class: 'row', style: { gap: '8px' } },
-        t.focus.due > 0 ? el('button', { class: 'btn btn-primary', onClick: () => navigate('#/recall?focus=1') }, 'Review focus →') : null,
+        el('button', { class: 'btn' + (t.focus.due > 0 ? ' btn-primary' : ''), onClick: () => navigate('#/recall?focus=1') }, 'Review focus →'),
         el('button', { class: 'btn btn-ghost', onClick: async () => { await api.focusClear(); t.focus = { topics: 0, due: 0 }; showInput(); toast('Focus cleared'); } }, 'Clear'))));
   }
 
@@ -193,8 +193,12 @@ export async function render() {
       el('div', { class: 'big', style: { color: 'var(--good)' } }, '✓'),
       el('div', { class: 'lead' },
         el('h2', {}, 'All caught up'),
-        el('p', { class: 'muted' }, 'Nothing due right now. Learn something new and reflect on it.')),
-      el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/reflect') }, 'Reflect →'));
+        el('p', { class: 'muted' }, 'Nothing due right now. Learn something new, or review early.')),
+      el('div', { class: 'stack', style: { gap: '8px' } },
+        el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/reflect') }, 'Reflect →'),
+        t.totals.cards ? el('button', { class: 'btn', onClick: () => navigate('#/recall?ahead=1') }, 'Review early') : null,
+        t.totals.cards ? el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+          onClick: () => navigate('#/recall?ahead=1&easy=1') }, 'Easy session') : null));
   }
   renderMathIn(hero);
 
@@ -224,8 +228,8 @@ export async function render() {
           el('span', { style: { fontWeight: '580' } }, x.subject),
           el('span', { class: 'muted', style: { fontSize: '13.5px' } },
             ' · ' + (x.days === 0 ? 'exam today' : `exam in ${x.days} day${x.days !== 1 ? 's' : ''}`))),
-        x.due > 0 ? el('button', { class: 'btn', onClick: () => navigate('#/recall?subject=' + encodeURIComponent(x.subject)) },
-          `Review ${x.due} →`) : null))));
+        el('button', { class: 'btn', onClick: () => navigate('#/recall?subject=' + encodeURIComponent(x.subject)) },
+          x.due > 0 ? `Review ${x.due} →` : 'Review early →')))));
   }
 
   // Leeches: cards that keep lapsing usually need rewriting, not more reviews

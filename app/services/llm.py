@@ -7,6 +7,8 @@ fall back (manual cards / self-grading).
 
 import json
 import re
+import threading
+import time
 from typing import Iterator, Optional
 
 import httpx
@@ -16,7 +18,8 @@ from app.core.cloze import find_markers, validate_cloze
 
 from app.config import (
     CLOUD_MODEL_MARKERS, DEFAULT_GEN_STYLE, DEFAULT_MODEL, OLLAMA_BASE_URL,
-    OLLAMA_CONNECT_TIMEOUT, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, OLLAMA_TIMEOUT,
+    OLLAMA_CONNECT_TIMEOUT, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, OLLAMA_STATUS_TTL_S,
+    OLLAMA_STATUS_WAIT_S, OLLAMA_TIMEOUT,
 )
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
@@ -393,9 +396,9 @@ Never restate or paraphrase the correct answer, never write "all/none of the abo
 and make each option different from the others. Output only the structured object."""
 
 
-ASSISTANT_SYSTEM = """You are Ask R&R, the helper inside Recall & Reflect, a local study app. Views: Today
+ASSISTANT_SYSTEM = """You are Ask Recall, the helper inside Recall, a local study app. Views: Today
 (what's due, streak, focus), Reflect (write what you learned, answer follow-ups, save it
-as a topic with key ideas and a recall card), Recall (spaced-repetition review; "Just 3"
+as a topic with key ideas and a recall card), Review (spaced-repetition review; "Just 3"
 is a 60-second mini session; the evening session is a short wind-down before sleep;
 teach-back has the learner explain a solid topic to a confused student), Library (topics
 by subject), Stats (retention, streak, calibration), Settings. Focus marks subjects or
@@ -415,6 +418,10 @@ class LLMService:
         self.fast_preferred: str = ""   # optional smaller model for grading/classifying
         self.gen_style: str = DEFAULT_GEN_STYLE  # user-editable question/answer style
         self._resolved: Optional[str] = None
+        self._seen: list[str] = []       # the last model listing, for quick_status()
+        self._seen_at: Optional[float] = None
+        self._check: Optional[threading.Thread] = None
+        self._check_lock = threading.Lock()
 
     def set_gen_style(self, style: str) -> None:
         self.gen_style = (style or "").strip() or DEFAULT_GEN_STYLE
@@ -433,8 +440,9 @@ class LLMService:
         except Exception:
             return []
 
-    def resolve_model(self) -> Optional[str]:
-        models = self.local_models()
+    def resolve_model(self, models: Optional[list[str]] = None) -> Optional[str]:
+        if models is None:
+            models = self.local_models()
         if not models:
             self._resolved = None
             return None
@@ -447,8 +455,30 @@ class LLMService:
         return self._resolved
 
     def status(self) -> dict:
-        all_local = self.local_models()
-        model = self.resolve_model()
+        return self._status_from(self.local_models())
+
+    def quick_status(self) -> dict:
+        """status() for page loads: never holds a page up on Ollama.
+
+        Reuses the last listing while it is fresh; otherwise checks again in
+        the background and waits only briefly, so a stopped Ollama costs a
+        moment rather than a connection timeout per page."""
+        with self._check_lock:
+            stale = self._seen_at is None or time.monotonic() - self._seen_at > OLLAMA_STATUS_TTL_S
+            if stale and (self._check is None or not self._check.is_alive()):
+                self._check = threading.Thread(target=self._refresh_seen, daemon=True)
+                self._check.start()
+            check = self._check if stale else None
+        if check:
+            check.join(OLLAMA_STATUS_WAIT_S)
+        return self._status_from(self._seen)
+
+    def _refresh_seen(self) -> None:
+        self._seen = self.local_models()
+        self._seen_at = time.monotonic()
+
+    def _status_from(self, all_local: list[str]) -> dict:
+        model = self.resolve_model(all_local)
         return {
             "available": model is not None,
             "model": model,
@@ -918,7 +948,7 @@ def prompt_catalog() -> list[dict]:
          "styled": False, "reasoning": "off",
          "what": "Maps 'prioritize my vibrations final' onto your actual subjects and topics.",
          "system": _FOCUS_SYSTEM},
-        {"id": "assistant", "name": "Ask R&R (Ctrl+K)", "runs": "main", "cloud": False,
+        {"id": "assistant", "name": "Ask Recall (Ctrl+K)", "runs": "main", "cloud": False,
          "styled": False, "reasoning": "off",
          "what": "Answers questions about your study data with read-only tools; "
                  "any change it suggests waits for your Confirm click.",

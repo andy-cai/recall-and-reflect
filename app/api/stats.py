@@ -53,7 +53,7 @@ def today():
         "leeches": repo.leech_count(),
         "exams": [{"subject": s["name"], "date": s["exam_date"], "days": s["exam_days"],
                    "due": s["due"]} for s in repo.upcoming_exams(EXAM_SHOW_DAYS)],
-        "llm": get_llm().status(),
+        "llm": get_llm().quick_status(),
     }
 
 

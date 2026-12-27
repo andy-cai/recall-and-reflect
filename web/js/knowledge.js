@@ -179,6 +179,11 @@ export function atlasEl(idx, { parentId = null, height = 280, selected = null, o
   return wrap;
 }
 
+// Is there anything to review under this node, due or not?
+export function hasCards(agg) {
+  return !!agg && agg.total > ((agg.counts && agg.counts.none) || 0);
+}
+
 // The detail for one selected branch: where it stands + its weakest items.
 export function branchPanel(idx, node, { onReview, onOpen, onCover } = {}) {
   const agg = node.agg || { counts: {}, total: 0, due: 0 };
@@ -191,8 +196,8 @@ export function branchPanel(idx, node, { onReview, onOpen, onCover } = {}) {
           `${barText(agg)} · ${untouchedLabel(agg.last)}`)),
       el('div', { class: 'row', style: { gap: '8px', flex: 'none' } },
         onOpen ? el('button', { class: 'btn', style: { padding: '6px 12px' }, onClick: () => onOpen(node) }, 'Open in map') : null,
-        onReview && agg.due > 0 ? el('button', { class: 'btn btn-primary', style: { padding: '6px 12px' },
-          onClick: () => onReview(node) }, `Review branch · ${agg.due}`) : null)));
+        onReview && hasCards(agg) ? el('button', { class: 'btn' + (agg.due > 0 ? ' btn-primary' : ''), style: { padding: '6px 12px' },
+          onClick: () => onReview(node) }, agg.due > 0 ? `Review branch · ${agg.due}` : 'Review early') : null)));
   if (weak.length) {
     const list = el('div', { class: 'weak-list' });
     for (const w of weak) {

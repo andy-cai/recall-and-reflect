@@ -108,7 +108,7 @@ def restore_all(db: Database, doc, replace: bool = False) -> dict:
     topics or map items unless replace=True, which swaps everything for the
     document's contents. One transaction: a bad document changes nothing."""
     if not isinstance(doc, dict) or doc.get("format") != EXPORT_FORMAT:
-        raise RestoreError("Not a Recall & Reflect export.")
+        raise RestoreError("Not a Recall export.")
     version = doc.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or not 1 <= version <= EXPORT_VERSION:
         raise RestoreError("This export was made by a newer version of the app.")

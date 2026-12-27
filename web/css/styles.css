@@ -1,4 +1,4 @@
-/* Recall & Reflect — design system
+/* Recall — design system
    Neutral surfaces, one accent, generous whitespace, keyboard-first. */
 
 /* Default theme: warm dark-green earth tones. A range of deep greens for the
@@ -573,7 +573,7 @@ textarea.input { min-height: 92px; line-height: 1.5; }
   .ms-margin { border-left: none; padding-left: 0; border-top: 1px dashed var(--border); padding-top: 12px; }
 }
 
-/* ================= Ask R&R (command-bar helper) ================= */
+/* ================= Ask Recall (command-bar helper) ================= */
 .nav-ask .nav-kbd { margin-left: auto; font-size: 10px; padding: 0 5px; opacity: .8; }
 .ask-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center;
   align-items: flex-start; padding: min(12vh, 110px) 16px 16px;

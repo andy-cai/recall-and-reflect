@@ -21,10 +21,12 @@ app's usage comfortably).
 import json
 import os
 import re
+import threading
 import time
 from typing import Any, Optional
 
-from app.config import CLOUD_BASE_URL, CLOUD_DEFAULT_MODEL, CLOUD_MODELS, CLOUD_MODELS_TTL_S
+from app.config import (CLOUD_BASE_URL, CLOUD_DEFAULT_MODEL, CLOUD_MODELS, CLOUD_MODELS_RETRY_S,
+                        CLOUD_MODELS_TTL_S)
 
 # Model ids go into the request URL path, so only plain Gemini ids are accepted.
 _MODEL_ID_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9.\-]{0,63}$")
@@ -101,11 +103,13 @@ class CloudAssist:
         self.model: str = CLOUD_DEFAULT_MODEL
         self._listed: Optional[list[str]] = None   # from the models endpoint
         self._listed_at: float = 0.0
+        self._listing_tried_at: float = 0.0        # last background fetch, for listed_models()
 
     # ---------- configuration ----------
 
     def set_enabled(self, enabled: bool) -> None:
         self.enabled = bool(enabled)
+        self._listing_tried_at = 0.0
 
     def set_model(self, model: str) -> None:
         model = (model or "").strip()
@@ -120,6 +124,20 @@ class CloudAssist:
             listed = self._fetch_models()
             if listed:
                 self._listed, self._listed_at = listed, time.time()
+        return self._known_models()
+
+    def listed_models(self) -> list[str]:
+        """available_models() for page loads: answers from what is known now and
+        fetches a missing or stale listing in the background."""
+        now = time.time()
+        fresh = self._listed is not None and now - self._listed_at < CLOUD_MODELS_TTL_S
+        if not fresh and self.enabled and self.key_present() \
+                and now - self._listing_tried_at > CLOUD_MODELS_RETRY_S:
+            self._listing_tried_at = now
+            threading.Thread(target=self.available_models, daemon=True).start()
+        return self._known_models()
+
+    def _known_models(self) -> list[str]:
         if self._listed:
             return list(self._listed)
         out = list(CLOUD_MODELS)

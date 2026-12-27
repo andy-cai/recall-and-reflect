@@ -5,6 +5,7 @@ import { navigate, refreshBadge } from '../app.js';
 import { renderMathIn } from '../math.js';
 import { clozeField, clozeNumbers } from '../editing.js';
 
+const AHEAD_N = 20;   // cards per early-review round; the end screen offers another
 const CONF = { 1: 'Guessing', 2: 'Pretty sure', 3: 'Certain' };
 
 // People are yours to judge (no AI grading); sketch tasks are drawn on paper.
@@ -47,15 +48,33 @@ export async function render({ params } = {}) {
     return view;
   }
 
-  const data = await api.queue({ tag: params?.tag || null, learning_id: params?.learning || null,
-    subject: params?.subject, limit: params?.limit || null,
-    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null,
-    easy: params?.easy === '1' });
-  const cards = data.cards;
-
-  // Easy session (?easy=1): question cards are answered by picking one of four
-  // options; everything else is think-then-reveal. No typing, no confidence.
+  // Easy session (?easy=1, or the header switch): question cards are answered by
+  // picking one of four options; everything else is think-then-reveal. No typing,
+  // no confidence.
   let easy = params?.easy === '1';
+  // Reviewing ahead (?ahead=1) adds cards that aren't due yet. Asking for one
+  // area with nothing due does the same, so you always get cards to practise.
+  const evening = params?.mode === 'evening';
+  const scoped = !!(params?.tag || params?.learning || params?.focus || params?.node
+    || params?.subject !== undefined);
+  let ahead = params?.ahead === '1' && !evening;
+  const fetchCards = async () => (await api.queue({ tag: params?.tag || null, learning_id: params?.learning || null,
+    subject: params?.subject, limit: params?.limit || (ahead ? AHEAD_N : null),
+    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null,
+    easy, ahead })).cards;
+  let cards = await fetchCards();
+  if (!cards.length && scoped && !ahead && !evening) {
+    ahead = true;
+    cards = await fetchCards();
+  }
+  // the same session again, as a link: early review, keeping scope and easy
+  const aheadHref = () => {
+    const p = new URLSearchParams(params || {});
+    p.delete('mode'); p.delete('limit');
+    p.set('ahead', '1');
+    if (easy) p.set('easy', '1'); else p.delete('easy');
+    return '#/recall?' + p;
+  };
   const choiceable = (c) => c.card_type === 'basic' && !isSketch(c);
 
   // Scheduled teach swap-in: at most one solid topic per session teaches instead
@@ -72,24 +91,36 @@ export async function render({ params } = {}) {
   if (!cards.length) {
     wrap.append(el('div', { class: 'empty' },
       el('div', { class: 'icon' }, '✓'),
-      el('h2', {}, 'Nothing due'),
-      el('p', { class: 'muted' }, 'You’re caught up. Come back when reviews are ready, or capture something new.'),
+      el('h2', {}, ahead ? 'No cards here yet' : 'Nothing due'),
+      el('p', { class: 'muted' }, ahead ? 'Add a topic in Reflect and its cards will show up here.'
+        : 'You’re caught up. You can still review early, starting with what’s weakest.'),
       el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '18px' } },
         el('button', { class: 'btn', onClick: () => navigate('#/today') }, 'Back to Today'),
-        el('button', { class: 'btn btn-primary', onClick: () => navigate('#/reflect') }, 'Reflect →'))));
+        ahead ? el('button', { class: 'btn btn-primary', onClick: () => navigate('#/reflect') }, 'Reflect →')
+              : el('button', { class: 'btn btn-primary', onClick: () => navigate(aheadHref()) }, 'Review early →'))));
     return view;
   }
 
   // top progress
   const progLabel = el('div', { class: 'prog-label' });
   const progBar = el('div', { class: 'progress', style: { flex: '1' } }, el('i'));
-  const easyTag = easy ? el('button', { class: 'btn-ghost card-act',
-    title: 'Type your answers for the rest of this session',
-    onClick: () => { easy = false; easyTag.remove(); if (!revealed && !held) showCard(); } },
-    'Easy · switch to normal') : null;
+  // Always there, both ways: multiple choice on or off for the rest of the session.
+  const easyTag = el('button', { class: 'chip sm', onClick: switchEasy }, 'Multiple choice');
+  function paintEasy() {
+    easyTag.classList.toggle('on', easy);
+    easyTag.setAttribute('aria-pressed', String(easy));
+    easyTag.title = easy ? 'On: pick from four options. Click to type your answers instead.'
+                         : 'Off: you type your answers. Click to pick from four options instead.';
+  }
+  paintEasy();
   wrap.append(el('div', { class: 'review-top' },
     el('button', { class: 'btn btn-ghost', style: { padding: '6px 10px' }, onClick: () => navigate('#/today') }, '✕ Exit'),
     progBar, progLabel, easyTag));
+  const early = cards.filter(c => !c.due).length;
+  const earlyNote = early ? el('div', { class: 'muted center', style: { fontSize: '12.5px', margin: '-10px 0 14px' } },
+    early === cards.length ? 'Nothing is due here, so this is early review. Ratings still count.'
+      : `Due cards first, then ${early} early. Ratings still count.`) : null;
+  if (earlyNote) wrap.append(earlyNote);
 
   const stage = el('div', {});           // rebuilt per card / phase
   wrap.append(stage);
@@ -105,6 +136,33 @@ export async function render({ params } = {}) {
   let held = false;
   const newLeeches = new Map();          // card id -> lapses, for cards that became one this session
   const lapsesOf = (c) => newLeeches.get(c.id) || (c.leech ? c.lapses : 0);
+
+  // Turn multiple choice on or off. The cards still to come are fetched again,
+  // because an Easy queue picks question cards over free recall where a topic has both.
+  async function switchEasy() {
+    easy = !easy;
+    paintEasy();
+    easyTag.blur();                        // so Space and 1–4 keep driving the card
+    if (idx >= total()) return;            // finished: it applies to the next round
+    easyTag.disabled = true;
+    if (easy) for (const c of cards) c._teach = false;
+    const fresh = evening ? null : await fetchCards().catch(() => null);
+    easyTag.disabled = false;
+    // an answered card stays on screen until it's rated; a held one is already behind idx
+    const from = revealed ? idx + 1 : idx;
+    if (fresh) {
+      const past = cards.slice(0, from), rest = cards.slice(from);
+      const seen = new Set(past.map(c => params?.learning ? c.id : c.learning_id));
+      const again = rest.filter(c => c.requeued);          // confident misses still return
+      const have = new Map(rest.map(c => [c.id, c]));      // keep loaded options and skips
+      const next = fresh.filter(c => !seen.has(params?.learning ? c.id : c.learning_id))
+        .map(c => have.get(c.id) || c);
+      const room = params?.limit || ahead ? rest.length - again.length : next.length;
+      cards.splice(from, cards.length, ...next.slice(0, room), ...again);
+    }
+    updateProgress();
+    if (!revealed && !held) showCard();
+  }
 
   function total() { return cards.length; }  // grows if a confident miss is re-queued
 
@@ -154,7 +212,7 @@ export async function render({ params } = {}) {
     const editSlot = el('div', {});
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
-      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue (S)', onClick: skipCard }, 'Skip ›')));
     if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
@@ -172,6 +230,7 @@ export async function render({ params } = {}) {
         return;
       }
       showOptions(c);
+      prefetchOptions(cards[idx + 1]);
       return;
     }
 
@@ -217,6 +276,15 @@ export async function render({ params } = {}) {
   }
 
   // ---------- Easy session: pick one of four ----------
+  // Fetch the next card's options while this one is on screen, so it opens at once.
+  function prefetchOptions(c) {
+    if (!c || !choiceable(c) || c._choices !== undefined || c._fetching) return;
+    c._fetching = true;
+    api.choices(c.id).then(r => {
+      if (c._choices === undefined) c._choices = r && r.options ? r : null;
+    }).catch(() => {}).finally(() => { c._fetching = false; });
+  }
+
   function showOptions(c) {
     const { options, correct } = c._choices;
     const buttons = options.map((text, i) => el('button', { class: 'choice', onClick: () => pick(i) },
@@ -288,7 +356,7 @@ export async function render({ params } = {}) {
     const editSlot = el('div', {});
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
-      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue (S)', onClick: skipCard }, 'Skip ›')));
     if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
@@ -545,17 +613,17 @@ export async function render({ params } = {}) {
   function skipCard() {
     const c = current();
     if (!c || held) return;
-    api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
+    if (c.due) api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
     const othersLeft = idx < cards.length - 1;
     if (!c._skipped && othersLeft) {
       c._skipped = true;
       cards.splice(idx, 1);
       cards.push(c);
-      toast('Skipped. Back of the queue; it stays due.');
+      toast(c.due ? 'Skipped. Back of the queue; it stays due.' : 'Skipped. Back of the queue.');
       showCard();                           // the next card slid into this slot
       return;
     }
-    toast('Skipped. It stays due, behind your other reviews.');
+    toast(c.due ? 'Skipped. It stays due, behind your other reviews.' : 'Skipped.');
     advance();
   }
 
@@ -586,7 +654,7 @@ export async function render({ params } = {}) {
         field.node,
         el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
           el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
-            onClick: async () => { await api.buryCard(c.id, 1); toast('Not today. Back tomorrow.'); clear(slot); advance(); } }, 'Not today'),
+            onClick: async () => { await api.buryCard(c.id, 1); toast(c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.'); clear(slot); advance(); } }, 'Not today'),
           el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
             onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
           el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' }, onClick: saveSource }, 'Save'))));
@@ -646,7 +714,7 @@ export async function render({ params } = {}) {
       el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
         localBtn, cloudBtn,
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
-          onClick: async () => { await api.buryCard(c.id, 1); toast('Not today. Back tomorrow.'); clear(slot); advance(); } }, 'Not today'),
+          onClick: async () => { await api.buryCard(c.id, 1); toast(c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.'); clear(slot); advance(); } }, 'Not today'),
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
           onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
         el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' },
@@ -667,6 +735,7 @@ export async function render({ params } = {}) {
   }
 
   function finish() {
+    earlyNote?.remove();
     clear(stage);
     progLabel.textContent = `${total()} / ${total()}`;
     progBar.firstChild.style.width = '100%';
@@ -676,7 +745,9 @@ export async function render({ params } = {}) {
       el('h2', {}, 'Session complete'),
       el('p', { class: 'muted' }, `${reviewedCount} card${reviewedCount !== 1 ? 's' : ''} reviewed${reviewedCount ? ` · ~${acc}% recalled` : ''}.`),
       el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '18px' } },
-        el('button', { class: 'btn btn-primary', onClick: () => navigate('#/today') }, 'Back to Today'))));
+        el('button', { class: 'btn', onClick: () => navigate('#/today') }, 'Back to Today'),
+        el('button', { class: 'btn btn-primary', title: 'More cards, due or not, weakest first',
+          onClick: () => navigate(aheadHref()) }, 'Keep going →'))));
   }
 
   // ---------- keyboard ----------

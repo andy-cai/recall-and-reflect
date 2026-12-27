@@ -104,12 +104,14 @@ def _scheduler(retention: float, weights: tuple, fuzz: bool = False) -> "_fsrs.S
 
 def _to_fsrs_card(card: CardState, now: datetime) -> "_fsrs.Card":
     if card.state == State.NEW or card.stability <= 0:
-        return _fsrs.Card(state=_fsrs.State.Learning, step=0)
+        return _fsrs.Card(card_id=0, state=_fsrs.State.Learning, step=0)
     state = _fsrs.State(int(card.state))
     step = (card.step or 0) if state != _fsrs.State.Review else None
     last = card.last_reviewed_at or now
+    # card_id is unused here, but without one py-fsrs sleeps 1 ms per card to mint
+    # a unique id, which adds up over a queue (four previews per card)
     return _fsrs.Card(
-        state=state, step=step,
+        card_id=0, state=state, step=step,
         stability=card.stability, difficulty=card.difficulty or 5.0,
         last_review=_to_utc(last), due=_to_utc(now),
     )

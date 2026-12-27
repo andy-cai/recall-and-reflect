@@ -1,4 +1,4 @@
-# Recall & Reflect
+# Recall
 
 [![tests](https://github.com/andy-cai/recall-and-reflect/actions/workflows/tests.yml/badge.svg)](https://github.com/andy-cai/recall-and-reflect/actions/workflows/tests.yml)
 
@@ -60,13 +60,13 @@ Reflect is a conversation, not a form:
 > **You:** learned why bolted joints barely feel the external load — the clamped
 > members are a much stiffer spring than the bolt, so the bolt only sees a sliver of P
 >
-> **R&R:** What sets the size of that sliver physically — and what changes the
+> **Recall:** What sets the size of that sliver physically — and what changes the
 > moment the joint separates?
 >
 > **You:** C = kb/(kb+km), small because members ≫ bolt in stiffness. If it ever
 > separates, the bolt takes the full alternating load → fatigue death
 >
-> **R&R:** Saved. Your rubric for future recall: bolt and members share load as
+> **Recall:** Saved. Your rubric for future recall: bolt and members share load as
 > springs in parallel — bolt sees only C·P while clamped — separation hands it
 > everything — preload is the fatigue shield.
 
@@ -151,8 +151,8 @@ benchmark scores, and "What the AI is asked" shows every system prompt verbatim.
 | Stage | What happens |
 |-------|--------------|
 | **Reflect** | Free-flow chat → 2–3 generative follow-ups (skippable) → the AI distills editable **key ideas** (the rubric your recall is graded against) + optional detail questions → save. |
-| **Recall** | Free recall (type it) → confidence → AI grades **per key idea** (✓/◐/✕ checklist) + one Socratic poke → rate (1–4, with the verdict-consistent rating pre-highlighted — `Enter` takes it). Confident misses return at the end of the session and a bit sooner next time (hypercorrection). An idea missed twice in a row earns its own drill card. **Sketch tasks** ("Sketch the S-N curve…") are drawn on nearby paper; the reveal is a feature checklist (axes, shape, landmarks), and anything you type about your drawing gets the AI check. |
-| **Easy session** | For a day you'd otherwise skip (Today › **Easy session**; the evening wind-down uses it too). Question cards become multiple choice: pick one of four with `1`–`4`, no typing, no confidence, no AI grading. A right pick offers Hard or Good (`Enter` = Good), a wrong one Again; a pick never earns Easy, because recognising is easier than recalling. The wrong options are ones written for the card when it has them (the starter curriculum ships with them; Settings › Your data › *Import answer options…* adds your own), otherwise answers from your other cards, nearest topics first, with the local model filling a gap. People cards only draw from other People cards, and nothing draws from People or Private topics. Free-recall, cloze and sketch cards are think-then-reveal. `H` removes one wrong option; *switch to normal* in the header goes back to typing. |
+| **Review** | Free recall (type it) → confidence → AI grades **per key idea** (✓/◐/✕ checklist) + one Socratic poke → rate (1–4, with the verdict-consistent rating pre-highlighted — `Enter` takes it). Confident misses return at the end of the session and a bit sooner next time (hypercorrection). An idea missed twice in a row earns its own drill card. **Sketch tasks** ("Sketch the S-N curve…") are drawn on nearby paper; the reveal is a feature checklist (axes, shape, landmarks), and anything you type about your drawing gets the AI check. |
+| **Easy session** | For a day you'd otherwise skip (Today › **Easy session**, or the **Multiple choice** switch at the top of any review; the evening wind-down uses it too). Question cards become multiple choice: pick one of four with `1`–`4`, no typing, no confidence, no AI grading. A right pick offers Hard or Good (`Enter` = Good), a wrong one Again; a pick never earns Easy, because recognising is easier than recalling. The wrong options are ones written for the card when it has them (the starter curriculum ships with them; Settings › Your data › *Import answer options…* adds your own), otherwise answers from your other cards, nearest topics first, with the local model filling a gap. People cards only draw from other People cards, and nothing draws from People or Private topics. Free-recall, cloze and sketch cards are think-then-reveal. `H` removes one wrong option; the same switch goes back to typing. |
 | **Organize** | Each note gets a **Subject** (its home area). The Library's *Explore* view groups concepts by subject, and the local AI can suggest subjects for an uncategorized backlog (you approve). |
 | **Map** | Library › **Map** is an editable outline of the areas you want to keep (a degree review, a job's skill tree). Items link to topics, and each item's status is **computed from your reviews**, never highlighted by hand: solid (recall ≥ 85%), fading (60–85%), shaky (< 60%, an idea missed twice running, or flagged `!`), new, or no cards yet. Outliner keys: `Enter` edit / new item below, `Tab` / `⇧Tab` indent, `Alt+↑↓` move, `←→` fold, `Del` remove. *Cover in Reflect* turns an uncovered item into a topic that files itself there; *Place topics* matches unplaced topics to items (wording, plus meaning with an embed model; you confirm); an inbox holds gaps you haven't placed. The **Atlas** (also on Today) draws the whole map as blocks sized by how much is in them and tinted by how well they're holding; click one for its weakest items or to review just that branch. |
 | **Focus** | Prioritize what matters now: star topics in the Library, focus a whole subject, or just tell Today *"vibrations final next week"* — the local model matches it to your real topics (you confirm). Focused topics jump every queue and claim the new-card budget first. |
@@ -161,7 +161,7 @@ benchmark scores, and "What the AI is asked" shows every system prompt verbatim.
 | **Teach** | Topics that are solid (stability ≥ 3 weeks) occasionally swap a review for a **teach-back**: explain it simply while the local AI plays a confused first-year. Also on-demand (🎓 in the Library). The transcript joins the topic's reflection; rating counts as a review. |
 | **People** | Photo-free person cards, two directions: the story cues the name ("battery bay, tin-whisker short. Who?") and the name cues where you left off — the before-the-meeting rehearsal. The reveal is the vivid association *you* invented. **No AI ever grades a person**: you judge whether the name came back. Reviews double as keeping up — add a dated "what's new" line, or rework the association after a miss. Never sent to any cloud. Capture takes ~20 seconds (Reflect → Person). |
 | **Calibrate** | Stats shows whether your *Certain* actually means certain (confidence × AI-verdict accuracy), and names the subject where you're most overconfident. |
-| **Schedule** | FSRS-6 sets each card's next review to hit your target retention (default 90%). The queue is shaped: most-at-risk first, one card per topic per session (remaining siblings are buried to tomorrow), new cards throttled by a per-day cap. |
+| **Schedule** | FSRS-6 sets each card's next review to hit your target retention (default 90%). The queue is shaped: most-at-risk first, one card per topic per session (remaining siblings are buried to tomorrow), new cards throttled by a per-day cap. **Review early** when nothing is due: an area, focus or map branch opens with its weakest cards anyway, and Today and the end of a session offer more. Early ratings count, and FSRS allows for the short gap. |
 | **Fit** | Review intervals of three days or more get a little random spread (about ±1 day plus 5–15%), so cards added together drift apart instead of coming due in a clump; the intervals shown on the rating buttons are the centre of that range. With 200+ repeat reviews, Settings › **Scheduler fit** trains the FSRS parameters on your own history (optional install, below). The fit sees only your older reviews and is kept only if it then predicts your newest fifth better than the standard parameters; otherwise nothing changes. Existing due dates never move: new parameters apply from each card's next review. |
 
 ## Starter curriculum
@@ -237,7 +237,7 @@ Review grading is the latency-sensitive path. Two knobs:
 
 ## Run it like an app
 
-In Edge/Chrome use *menu → Apps → Install Recall & Reflect* — you get a standalone
+In Edge/Chrome use *menu → Apps → Install Recall* — you get a standalone
 window with the app icon, no browser chrome (any OS). On Windows there's also a
 desktop shortcut that launches the server minimized and opens the app:
 
@@ -269,7 +269,7 @@ suggestion) · `H` hint · `S` skip (to the back of the queue; it stays due) · 
 **✎ Edit / Skip** actions — fix a bad question inline, give feedback for an AI
 rewrite, punt it to tomorrow, or suspend it, without leaving the session.
 
-## Ask R&R
+## Ask Recall
 
 `Ctrl+K` (or **Ask** in the sidebar) opens a small helper on your local model: "what
 should I review today?", "focus on vibrations this week", "what am I weakest at?",

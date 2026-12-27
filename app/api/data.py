@@ -33,7 +33,7 @@ def _stamp() -> str:
 def export_json():
     """Everything as one versioned JSON document (the input to /restore)."""
     return JSONResponse(backup.export_all(get_database()),
-                        headers=_attachment(f"recall-and-reflect-{_stamp()}.json"))
+                        headers=_attachment(f"recall-{_stamp()}.json"))
 
 
 @router.get("/export.csv")
@@ -41,7 +41,7 @@ def export_csv():
     """Every card as a spreadsheet row."""
     text = "\ufeff" + backup.cards_csv(get_database())   # BOM: Excel reads it as UTF-8
     return Response(text, media_type="text/csv; charset=utf-8",
-                    headers=_attachment(f"recall-and-reflect-cards-{_stamp()}.csv"))
+                    headers=_attachment(f"recall-cards-{_stamp()}.csv"))
 
 
 @router.get("/status")

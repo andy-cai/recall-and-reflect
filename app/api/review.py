@@ -54,6 +54,7 @@ def _serialize(q: Question, title: str, retention: float,
         "subject": subject,
         "private": private,
         "is_new": q.state == State.NEW,
+        "due": q.next_review_at is None or q.next_review_at <= now,   # false = early review
         "lapses": q.lapses,
         "leech": q.lapses >= LEECH_LAPSES,   # keeps slipping: offer a rewrite / suspend
         "intervals": intervals,
@@ -68,7 +69,8 @@ def _serialize(q: Question, title: str, retention: float,
 def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
           subject: Optional[str] = None, limit: int = 200,
           focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None,
-          easy: int = 0):
+          easy: int = 0, ahead: int = 0):
+    """ahead=1 adds cards that aren't due yet, after the ones that are."""
     repo = Repository()
     branch = MapStore(repo.db).subtree_learning_ids(node) if node else None
     retention = repo.get_desired_retention()
@@ -79,7 +81,7 @@ def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
     else:
         due = repo.get_due_questions(limit=limit, tag=tag, learning_id=learning_id,
                                      subject=subject, focus=bool(focus), learning_ids=branch,
-                                     prefer_choice=bool(easy))
+                                     prefer_choice=bool(easy), ahead=bool(ahead))
 
     titles: dict[int, str] = {}
     subjects: dict[int, str] = {}
@@ -103,7 +105,7 @@ def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
                    exam_cap=sched.get(q.learning_id, (retention, None))[1], weights=weights)
         for q in due
     ]
-    return {"cards": cards, "llm": get_llm().status()["available"]}
+    return {"cards": cards, "llm": get_llm().quick_status()["available"]}
 
 
 @router.get("/choices")

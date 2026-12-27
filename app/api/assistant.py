@@ -1,4 +1,4 @@
-"""Ask R&R endpoints: /ask (read tools + proposals) and /confirm (executes a write)."""
+"""Ask Recall endpoints: /ask (read tools + proposals) and /confirm (executes a write)."""
 
 import logging
 from typing import Any, Optional

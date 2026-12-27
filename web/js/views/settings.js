@@ -192,7 +192,7 @@ function buildDataCard() {
     picker.value = '';
     if (!file) return;
     let doc;
-    try { doc = JSON.parse(await file.text()); } catch { toast('That file is not a Recall & Reflect export.'); return; }
+    try { doc = JSON.parse(await file.text()); } catch { toast('That file is not a Recall export.'); return; }
     try {
       let res;
       try { res = await api.restoreData(doc); }

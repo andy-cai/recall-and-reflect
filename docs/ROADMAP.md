@@ -37,7 +37,7 @@ Open items only. Shipped work is described in the README and `docs/DESIGN.md`.
 - **`learnings.is_active`.** Nothing in the app sets it to 0, yet most queries filter on
   it and two tests pin that. Drop the filter and the tests together, or add an archive
   feature that uses it.
-- **N+1 queries.** Tags are fetched per topic and titles per queued card; every call
+- **N+1 queries.** Titles are fetched per queued card; every call
   opens a connection. Fine today, slow at a few thousand topics.
 - **Versioned migrations.** Replace the `PRAGMA table_info` checks with a schema
   version before the schema grows further.

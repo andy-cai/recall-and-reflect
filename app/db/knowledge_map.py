@@ -489,7 +489,7 @@ class MapStore:
             text = show(n["text"]) or UNTITLED
             return "  " * depth + ("! " if n["flag"] else "") + text + " {" + marker + "}"
 
-        out = ["# Recall & Reflect knowledge map. Edit, then: python tools/rr.py map apply FILE",
+        out = ["# Recall knowledge map. Edit, then: python tools/rr.py map apply FILE",
                "# Keep each {id:N} marker on its item; a line without one is a new item.",
                "# topics: lists exactly the linked topic ids. Indent two spaces per level.",
                "# '! ' flags an item. '## Label' sets the source for the areas below it;",

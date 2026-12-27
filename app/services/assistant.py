@@ -1,4 +1,4 @@
-"""Ask R&R: a scoped local helper over the learner's own study data.
+"""Ask Recall: a scoped local helper over the learner's own study data.
 
 The local model (Ollama tool calling, never cloud) may READ freely through three
 tools. Everything else it calls is turned into a *proposal*: navigate actions

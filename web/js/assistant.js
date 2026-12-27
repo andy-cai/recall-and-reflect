@@ -1,4 +1,4 @@
-// "Ask R&R": a command-bar helper over the user's own study data.
+// "Ask Recall": a command-bar helper over the user's own study data.
 //
 // Opens with Ctrl/Cmd+K from anywhere (or the sidebar "Ask" button), Esc
 // closes. The local model can only READ; anything that changes data comes
@@ -58,12 +58,12 @@ function toggle() { isOpen() ? closeAssistant() : openAssistant(); }
 function build() {
   input = el('input', {
     class: 'ask-input', type: 'text', maxlength: '1000', autocomplete: 'off', spellcheck: 'false',
-    placeholder: 'Ask, or tell me what to set up…', 'aria-label': 'Ask Recall & Reflect',
+    placeholder: 'Ask, or tell me what to set up…', 'aria-label': 'Ask Recall',
   });
   sendBtn = el('button', { class: 'btn btn-primary ask-send', onClick: () => send() }, 'Ask');
   log = el('div', { class: 'ask-log', 'aria-live': 'polite' });
 
-  panel = el('div', { class: 'ask-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ask R&R' },
+  panel = el('div', { class: 'ask-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ask Recall' },
     el('div', { class: 'ask-bar' },
       el('span', { class: 'ask-glyph', 'aria-hidden': 'true', html: SPARK }),
       input, sendBtn),

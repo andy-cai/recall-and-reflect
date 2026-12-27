@@ -1,4 +1,4 @@
-"""Ask R&R: the scoped local helper.
+"""Ask Recall: the scoped local helper.
 
 The model may read through three tools; every other call becomes a proposal
 and nothing changes until /confirm re-validates and executes it. A fake httpx

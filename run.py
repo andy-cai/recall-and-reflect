@@ -1,4 +1,4 @@
-"""Launch Recall & Reflect locally and open it in your browser.
+"""Launch Recall locally and open it in your browser.
 
     python run.py
 """
@@ -10,7 +10,7 @@ import time
 import webbrowser
 
 if sys.version_info < (3, 10):
-    sys.exit("Recall & Reflect needs Python 3.10 or newer (found "
+    sys.exit("Recall needs Python 3.10 or newer (found "
              f"{sys.version.split()[0]}). Install a current Python from python.org; "
              "on Windows, delete the venv folder and run run.bat again.")
 
@@ -24,7 +24,7 @@ HOST = config.HOST
 
 
 def _ours(port: int) -> bool:
-    """Is Recall & Reflect already serving on this port?"""
+    """Is Recall already serving on this port?"""
     try:
         with urllib.request.urlopen(f"http://{HOST}:{port}/manifest.json", timeout=1.5) as r:
             return b"Recall" in r.read(4096)

@@ -1,4 +1,4 @@
-"""rr — read your Recall & Reflect data and edit the map, topics and cards from a shell.
+"""rr — read your Recall data and edit the map, topics and cards from a shell.
 
 Built for Claude Code (and you): plain-text in, plain-text out, the app's own
 rules on every write. Works whether or not the app is running.
