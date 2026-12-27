@@ -1,0 +1,603 @@
+{
+ "deck": "Probability for Failure Analysis",
+ "topics": [
+  {
+   "title": "Probability axioms, counting & at-least-one",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "foundations"
+   ],
+   "content": "Probability assigns $P(A)\\in[0,1]$ to an event $A$, with $P(\\text{all outcomes})=1$ and probabilities of disjoint events adding. Consequences: the complement rule $P(A^c)=1-P(A)$ ($A^c$ = \"not $A$\") and inclusion-exclusion $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$. With equally likely outcomes, probability is counting: favourable over total, with $\\binom{n}{k}$ = number of ways to choose $k$ items from $n$. \"At least one failure\" is nearly always easiest through its complement, \"none\".",
+   "recall_prompt": "State the axioms and the rules that follow from them, then show how you would compute the chance that at least one of many parts fails and the chance that a sample from a finite lot is clean.",
+   "key_ideas": [
+    "Axioms: $P\\ge 0$, total probability 1, disjoint events add",
+    "Complement: $P(A^c)=1-P(A)$, the route to 'at least one'",
+    "Inclusion-exclusion: $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$",
+    "Equally likely outcomes: count favourable over total with $\\binom{n}{k}$",
+    "Union bound: $P(\\text{any})\\le\\sum P(\\text{each})$, with no independence needed"
+   ],
+   "cards": [
+    {
+     "question": "An assembly has 20 solder joints, each with a 1% chance of being defective, independently. What is the chance the assembly has at least one bad joint, and why isn't it 20%?",
+     "answer": "Go through the complement (no bad joints):\n$$P(\\ge 1)=1-(1-p)^n=1-0.99^{20}\\approx 0.182$$\n$p$ = defect chance per joint, $n$ = number of joints. Adding 20 × 1% counts assemblies with two or more bad joints more than once. The sum is only an upper bound (the union bound), close when $np\\ll 1$."
+    },
+    {
+     "question": "Of returned units, 8% show corrosion, 5% show cracking and 2% show both. What fraction show at least one, and what fraction show cracking only?",
+     "answer": "At least one: $$P(C\\cup K)=P(C)+P(K)-P(C\\cap K)=0.08+0.05-0.02=0.11$$\n$C$ = corrosion, $K$ = cracking. Cracking only: $0.05-0.02=0.03$. If the two were independent, both would occur at $0.08\\times0.05=0.4\\%$. The observed 2% is five times that, so look for a link such as corrosion-assisted cracking."
+    },
+    {
+     "question": "A lot of 50 parts contains 5 cracked ones. You inspect 5 at random without replacement. What is the chance you see no cracks?",
+     "answer": "Count the clean samples over all samples:\n$$P(0)=\\binom{45}{5}\\Big/\\binom{50}{5}\\approx 0.577$$\n$\\binom{n}{k}$ = ways to choose $k$ from $n$; 45 = good parts, 50 = lot size. So a lot that is 10% bad passes this inspection more than half the time."
+    },
+    {
+     "question": "You don't know whether 6 failure modes are independent. Each has probability at most 0.1%. What can you still guarantee about the chance that any of them occurs?",
+     "answer": "The union bound needs no independence:\n$$P(A_1\\cup\\dots\\cup A_6)\\le\\sum_{i=1}^{6}P(A_i)\\le 0.6\\%$$\n$A_i$ = event that mode $i$ occurs. Dependence can only change the overlap, and overlap lowers the union. The matching trap: the chance that ALL occur can't be bounded by multiplying unless independence is justified."
+    }
+   ]
+  },
+  {
+   "title": "Conditional probability & Bayes in failure diagnosis",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "bayes",
+    "inspection"
+   ],
+   "content": "Conditional probability: $P(A\\mid B)=P(A\\cap B)/P(B)$, the chance of $A$ among cases where $B$ happened. Total probability splits by cause: $P(E)=\\sum_i P(E\\mid C_i)P(C_i)$, for evidence $E$ and mutually exclusive, exhaustive causes $C_i$. Bayes reverses the direction: $P(C_i\\mid E)=P(E\\mid C_i)P(C_i)/P(E)$. The base rate $P(C_i)$ matters as much as the test. Odds form: posterior odds = prior odds × likelihood ratio, where the likelihood ratio is $P(E\\mid C)/P(E\\mid \\text{not }C)$.",
+   "recall_prompt": "Walk from the definition of conditional probability to Bayes, then use it on an imperfect crack inspection: what goes in, what comes out, and why the base rate matters.",
+   "key_ideas": [
+    "$P(A\\mid B)=P(A\\cap B)/P(B)$: restrict to the world where $B$ happened",
+    "Total probability: weight each cause's evidence rate by that cause's base rate",
+    "Bayes: $P(C\\mid E)=P(E\\mid C)P(C)/P(E)$",
+    "Rare defect + imperfect test → most alarms are false",
+    "Posterior odds = prior odds × likelihood ratio",
+    "$P(E\\mid C)\\ne P(C\\mid E)$: a typical sign of a cause need not point to that cause"
+   ],
+   "cards": [
+    {
+     "question": "1% of blades are cracked. An inspection flags 95% of cracked blades and 5% of sound ones. A blade is flagged. How likely is it to be cracked?",
+     "answer": "$$P(C\\mid F)=\\frac{P(F\\mid C)P(C)}{P(F\\mid C)P(C)+P(F\\mid S)P(S)}=\\frac{0.95(0.01)}{0.95(0.01)+0.05(0.99)}\\approx 0.16$$\n$C$ = cracked, $S$ = sound, $F$ = flagged. In 10,000 blades: 95 true flags against 495 false ones. The 99% that are sound generate most of the alarms even at a low false-alarm rate."
+    },
+    {
+     "question": "In that blade inspection (1% cracked, 95% detection, 5% false alarms) a flagged blade is flagged again by a second inspection. What is the chance it's cracked now, and what assumption could wreck the answer?",
+     "answer": "Odds form: each flag multiplies the odds by $0.95/0.05=19$.\n$$\\text{odds}=\\frac{0.01}{0.99}\\times19\\times19\\approx3.65\\;\\Rightarrow\\;P\\approx0.78$$\nThis assumes the two results are independent given the blade's true state. If the same scratch triggers both inspections, the second flag adds little. Use a different method (e.g. ultrasound after dye penetrant)."
+    },
+    {
+     "question": "Supplier A provides 70% of your seals with a 1% defect rate; supplier B provides 30% with a 4% defect rate. A seal fails for a defect. Which supplier is the better bet, and how sure are you?",
+     "answer": "Overall defect rate: $0.7(0.01)+0.3(0.04)=0.019$.\n$$P(B\\mid\\text{defect})=\\frac{0.3(0.04)}{0.019}\\approx0.63$$\n$P(B\\mid\\text{defect})$ = chance the seal came from B given that it was defective. B is likelier but far from certain: 37% of defective seals come from A. Physical evidence (lot codes, compound analysis) should settle it."
+    },
+    {
+     "question": "A report argues: '90% of overload fractures show this feature, the part shows it, so there's a 90% chance it was overload.' What's wrong?",
+     "answer": "It swaps $P(\\text{feature}\\mid\\text{overload})$ for $P(\\text{overload}\\mid\\text{feature})$. The second also needs the base rate of overload and how often OTHER causes show the feature. If fatigue parts show it 90% of the time too, the likelihood ratio is 1 and the feature is worthless as evidence. Good evidence is what one cause produces and its rivals don't."
+    }
+   ]
+  },
+  {
+   "title": "Independence, conditional independence & common cause",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "dependence",
+    "redundancy"
+   ],
+   "content": "$A$ and $B$ are independent when $P(A\\cap B)=P(A)P(B)$: learning one doesn't change the other. Disjoint events with nonzero probability are never independent. Conditional independence means independent once some shared condition is known; parts from one furnace batch can be independent given batch quality yet dependent overall. In reliability, the independence assumption drives redundancy claims. The beta-factor model splits a unit's failure probability $q$ into a shared fraction $\\beta q$ that fails all units and an independent part $(1-\\beta)q$.",
+   "recall_prompt": "Define independence and separate it from disjointness and conditional independence, then explain how a shared cause changes what redundancy buys, with the beta-factor model.",
+   "key_ideas": [
+    "Independent: $P(A\\cap B)=P(A)P(B)$, equivalently $P(A\\mid B)=P(A)$",
+    "Disjoint ≠ independent: if one happening rules out the other, they are strongly dependent",
+    "Conditional independence: independent given the shared condition, dependent overall",
+    "Common cause (batch, power, temperature, maintenance) breaks redundancy math",
+    "Beta-factor for two units: $P\\approx\\beta q+[(1-\\beta)q]^2$",
+    "Remedy: diversity and separation, not another identical copy"
+   ],
+   "cards": [
+    {
+     "question": "Two redundant pumps each fail on demand with probability 0.01. The safety case claims a joint failure of 1 in 10,000. If 10% of failures come from a cause that hits both, what is the real figure?",
+     "answer": "$$P(\\text{both})\\approx\\beta q+[(1-\\beta)q]^2=0.001+(0.009)^2\\approx1.08\\times10^{-3}$$\n$q$ = failure probability of one pump, $\\beta$ = fraction of failures that are shared. That's about 11 times worse than $q^2=10^{-4}$, and nearly all of it is the shared term. A third identical pump would barely help; removing the shared cause would."
+    },
+    {
+     "question": "Two failure modes can never happen on the same part. Does that make them independent?",
+     "answer": "No, it makes them strongly dependent. If mode $A$ occurred, then $P(B\\mid A)=0\\ne P(B)$. Independence needs $P(A\\cap B)=P(A)P(B)$, which is positive when both probabilities are positive, while disjoint events have $P(A\\cap B)=0$. Disjoint: probabilities add. Independent: probabilities multiply."
+    },
+    {
+     "question": "Weld batches are good (90% of batches, 1% of welds fail) or bad (10% of batches, 30% fail). Welds in a batch fail independently once you know the batch type. One weld fails. What is the chance the next weld from that batch fails, and what does that show?",
+     "answer": "Before any data: $0.9(0.01)+0.1(0.30)=0.039$. After one failure:\n$$P(\\text{bad}\\mid\\text{fail})=\\frac{0.1(0.30)}{0.039}\\approx0.77$$\nNext weld: $0.77(0.30)+0.23(0.01)\\approx0.23$, six times the original 3.9%. The welds are conditionally independent but not independent: a failure tells you about the shared batch. That is why one failure justifies quarantining the lot."
+    },
+    {
+     "question": "How would you check from field data whether two failure modes are independent, and what does a positive result NOT tell you?",
+     "answer": "Compare the observed joint rate with the product of the individual rates (formally, a chi-square test on the 2×2 table of mode 1 × mode 2). A joint rate well above the product means dependence. It doesn't say which mode causes the other, or whether something else (duty cycle, climate, age) drives both. Split by the suspected shared factor: if the link vanishes within each group, that factor explains it."
+    }
+   ]
+  },
+  {
+   "title": "Random variables: PDF, CDF, survival & expectation",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "foundations"
+   ],
+   "content": "A random variable $X$ attaches a number to an outcome. Discrete: a PMF gives $P(X=x)$. Continuous: a PDF $f(x)$ gives probability as area, $P(a<X<b)=\\int_a^b f(x)\\,dx$. The CDF is $F(x)=P(X\\le x)$. For a lifetime $T$, survival (reliability) is $R(t)=P(T>t)=1-F(t)$. Mean: $E[X]=\\int x f(x)\\,dx$; for a lifetime also $E[T]=\\int_0^\\infty R(t)\\,dt$. Variance: $\\mathrm{Var}(X)=E[X^2]-E[X]^2$. Expectation is linear always; variances add only for uncorrelated variables.",
+   "recall_prompt": "Explain PMF, PDF, CDF and survival function and how they convert into each other, then mean and variance with their rules for sums, using a component lifetime as the example.",
+   "key_ideas": [
+    "PDF = probability per unit $x$; probability is the area under it",
+    "CDF $F(x)=P(X\\le x)$; $f=F'$",
+    "Survival $R(t)=1-F(t)$",
+    "Mean life $E[T]=\\int_0^\\infty R(t)\\,dt$",
+    "$\\mathrm{Var}(X)=E[X^2]-E[X]^2$",
+    "Means always add; variances add only when uncorrelated",
+    "$E[g(X)]\\ne g(E[X])$ for a nonlinear $g$"
+   ],
+   "cards": [
+    {
+     "question": "A part's wear-out life has density $f(t)=ct$ for $0\\le t\\le1000$ h, and zero elsewhere ($t$ = hours, $c$ = a constant). Find $c$, the chance of failing before 200 h, and the mean life.",
+     "answer": "The total area must be 1: $c(1000)^2/2=1$, so $c=2\\times10^{-6}\\ \\text{h}^{-2}$.\n$$F(200)=\\int_0^{200}ct\\,dt=\\left(\\tfrac{200}{1000}\\right)^2=0.04$$\n$$E[T]=\\int_0^{1000}t\\,(ct)\\,dt=\\tfrac23(1000)\\approx667\\ \\text{h}$$\n$F$ = CDF (chance of failure by that time), $E[T]$ = mean life. The mean sits right of centre because late failures are more likely."
+    },
+    {
+     "question": "A datasheet says the mean time to failure is 100,000 h. A manager reads it as 'most units last 100,000 h'. When is that false?",
+     "answer": "The mean says nothing about what fraction survives to it. With a constant failure rate, only\n$$R(\\text{MTTF})=e^{-1}\\approx37\\%$$\nsurvive to the mean ($R$ = survival probability, MTTF = mean time to failure). Long-lived units pull the mean above the median. Ask for $R(t)$ at the service life, or the life by which 10% fail. The 100,000 h is also usually inferred from many units over a short test, not observed."
+    },
+    {
+     "question": "Half of a part's load cycles are at 50 MPa and half at 150 MPa. Fatigue damage per cycle grows as stress cubed. How wrong is it to use the average stress?",
+     "answer": "Average stress 100 MPa gives $100^3=1.0\\times10^6$. The average damage is\n$$E[S^3]=\\tfrac12(50^3+150^3)=1.75\\times10^6$$\n$S$ = stress of a random cycle, $E$ = average. True damage is 1.75 times higher, so life is overestimated by 75%. For a convex function $g$, $E[g(X)]\\ge g(E[X])$ (Jensen's inequality). Average the damage, never the stress."
+    },
+    {
+     "question": "Five spacers are stacked. When is the mean height the sum of the means, and when is the variance the sum of the variances?",
+     "answer": "The means add always, even if the spacers are dependent. The variances need more:\n$$\\mathrm{Var}\\Big(\\sum X_i\\Big)=\\sum\\mathrm{Var}(X_i)+2\\sum_{i<j}\\mathrm{Cov}(X_i,X_j)$$\n$X_i$ = height of spacer $i$, Cov = covariance. They add only if the covariances vanish. If all five come off one worn tool the covariances are positive, and in the worst case the standard deviations add: $5\\sigma$ instead of $\\sqrt5\\,\\sigma$ ($\\sigma$ = standard deviation of one spacer)."
+    },
+    {
+     "question": "Someone rejects a fitted PDF because it reaches 3.2 at one point and 'a probability can't exceed 1'. Are they right?",
+     "answer": "No. A PDF is probability per unit of $x$, so its height depends on the units and can exceed 1. Only the area is a probability. A uniform thickness on 0 to 0.1 mm has density 10 per mm; in micrometres it's 0.01 per µm. The valid checks are: never negative, and total area equal to 1."
+    }
+   ]
+  },
+  {
+   "title": "Bernoulli-trial counts: binomial, geometric, negative binomial, hypergeometric",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "discrete"
+   ],
+   "content": "A Bernoulli trial succeeds with probability $p$. Binomial: successes $X$ in $n$ independent trials, $P(X=k)=\\binom nk p^k(1-p)^{n-k}$, mean $np$, variance $np(1-p)$. Geometric: trials $N$ up to and including the first success, $P(N=n)=(1-p)^{n-1}p$, mean $1/p$. Negative binomial: trials up to the $r$-th success, $P(N=n)=\\binom{n-1}{r-1}p^r(1-p)^{n-r}$, mean $r/p$. Hypergeometric: successes in $n$ draws without replacement from a lot of $N_L$ parts with $K$ successes, $P(X=k)=\\binom Kk\\binom{N_L-K}{n-k}/\\binom{N_L}{n}$. In failure work the 'success' being counted is often a defect.",
+   "recall_prompt": "Lay out the four models built on yes/no trials: what is fixed, what is random, the formula and mean of each, and what makes you choose one over another.",
+   "key_ideas": [
+    "Binomial: fixed $n$, count successes; mean $np$, variance $np(1-p)$",
+    "Geometric: trials until the first success; mean $1/p$, memoryless",
+    "Negative binomial: trials until the $r$-th success; mean $r/p$",
+    "Hypergeometric: sampling without replacement; use when the sample exceeds ~10% of the lot",
+    "Shared requirement of the first three: independent trials with constant $p$"
+   ],
+   "cards": [
+    {
+     "question": "You pull 10 parts from a long run that is 2% defective and accept if at most one is bad. How often does this accept?",
+     "answer": "$$P(X\\le1)=(1-p)^{10}+10p(1-p)^9=0.817+0.167\\approx0.984$$\n$X$ = number of bad parts in the sample, $p=0.02$. The chances of zero and one bad part add because they can't both happen. It assumes parts are independent with a constant $p$. Defects that arrive in runs break this."
+    },
+    {
+     "question": "A relay has a 1-in-500 chance of failing on each actuation, regardless of age. What is the mean number of actuations to failure, and what is the chance it gets past that number?",
+     "answer": "Mean $=1/p=500$ actuations.\n$$P(N>500)=(1-p)^{500}=0.998^{500}\\approx0.37$$\n$N$ = actuation on which it fails, $p=0.002$. Only 37% outlast the mean. Because $p$ doesn't change with age, a relay with 400 actuations behind it is as good as new under this model."
+    },
+    {
+     "question": "Each coupon test gives a valid result with probability 0.8. You need 3 valid results. How many tests should you expect, and what is the chance you need exactly 5?",
+     "answer": "Expected tests: $r/p=3/0.8=3.75$.\n$$P(N=5)=\\binom{4}{2}(0.8)^3(0.2)^2\\approx0.123$$\n$r$ = valid results needed, $p$ = chance a test is valid, $N$ = tests used. The fifth test must be valid, so only the two earlier valid ones can be placed freely among the first four tests. That is why it's $\\binom42$, not $\\binom53$."
+    },
+    {
+     "question": "You sample 5 parts from a lot of 50. When does treating the draws as independent matter, and which way does it err?",
+     "answer": "Without replacement, each good part drawn makes the next more likely to be bad, so the draws are dependent. With 5 bad parts in 50: the exact chance of a clean sample is 0.577, against $0.9^5=0.590$ if treated as independent. The mean count is the same, but the true spread is smaller by the factor $(N_L-n)/(N_L-1)$ in variance ($N_L$ = lot size, $n$ = sample size). Rule of thumb: ignore it when $n/N_L<10\\%$."
+    }
+   ]
+  },
+  {
+   "title": "Poisson counts & the Poisson process",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "discrete"
+   ],
+   "content": "Poisson: the count $N$ of events in a window when they occur independently at a constant average rate, $P(N=k)=\\mu^k e^{-\\mu}/k!$ with $\\mu=\\lambda t$ ($\\lambda$ = rate, $t$ = window length, area or time). Mean = variance = $\\mu$. It is the limit of a binomial with many trials $n$ and small $p$, with $\\mu=np$. Superposition: independent processes add their rates. Thinning: keeping each event independently with probability $p$ leaves a Poisson process of rate $p\\lambda$. Gaps between events are exponential with mean $1/\\lambda$.",
+   "recall_prompt": "Describe the Poisson process: its assumptions, count formula, link to the binomial, what happens when you merge or filter events, and how you'd tell from data that it doesn't fit.",
+   "key_ideas": [
+    "$P(N=k)=\\mu^k e^{-\\mu}/k!$ with $\\mu=\\lambda t$",
+    "Assumptions: constant rate, independent counts in separate windows, one event at a time",
+    "Mean = variance; variance ≫ mean signals clustering or a varying rate",
+    "Limit of the binomial for large $n$, small $p$, with $\\mu=np$",
+    "Superposition adds rates; thinning multiplies the rate by the keep-probability",
+    "Gaps between events are exponential with mean $1/\\lambda$"
+   ],
+   "cards": [
+    {
+     "question": "A coating averages 0.5 pinholes per m². Your panel is 3 m². What are the chances of a pinhole-free panel, and of two or more pinholes?",
+     "answer": "$\\mu=0.5\\times3=1.5$ expected pinholes.\n$$P(0)=e^{-1.5}\\approx0.223$$\n$$P(\\ge2)=1-e^{-1.5}(1+1.5)\\approx0.442$$\n$\\mu$ = mean count on the panel. Doubling the area squares the clean-panel chance ($0.223^2\\approx0.05$), which is why large parts are so hard to make defect-free."
+    },
+    {
+     "question": "A pack has 5,000 welds, each with a 0.04% chance of being open. Estimate the chance of no open welds without computing a 5,000th power.",
+     "answer": "Many trials with a small probability, so use $\\mu=np=5000\\times0.0004=2$:\n$$P(0)\\approx e^{-np}=e^{-2}\\approx0.135$$\n$n$ = welds, $p$ = chance of an open weld. The exact value is $0.9996^{5000}\\approx0.1353$, the same to three figures. To reach 99% perfect packs you need $np\\approx0.01$, i.e. $p\\approx2$ in a million."
+    },
+    {
+     "question": "A line logs 4 random faults a year, of which 5% are critical, independently. What is the chance of no critical fault in 3 years?",
+     "answer": "Filtering random events leaves random events at the reduced rate: $4\\times0.05=0.2$ critical faults per year.\n$$P(0\\text{ in }3\\text{ yr})=e^{-0.2\\times3}=e^{-0.6}\\approx0.55$$\nThree years without a critical fault is therefore weak evidence that the hazard is gone: it happens more than half the time with nothing fixed."
+    },
+    {
+     "question": "Porosity counts per casting average 2 with a variance of 9. What does that say about the process, and what goes wrong if you ignore it?",
+     "answer": "Independent events at a constant rate give variance ≈ mean. Here the variance is 4.5 times the mean (overdispersion), so pores cluster or the rate differs between castings (melt, mould position, shift). Ignoring it, you underestimate both the very bad castings and the perfect ones, and your control limits are too tight. Next step: split the counts by batch or cavity to find what varies. A negative binomial fits such counts better."
+    }
+   ]
+  },
+  {
+   "title": "Exponential lifetimes & memorylessness",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "reliability"
+   ],
+   "content": "Constant hazard $\\lambda$ gives an exponential life $T$: $R(t)=P(T>t)=e^{-\\lambda t}$, density $f(t)=\\lambda e^{-\\lambda t}$, mean $1/\\lambda$, standard deviation $1/\\lambda$, median $\\ln2/\\lambda\\approx0.69/\\lambda$. Memoryless: $P(T>s+t\\mid T>s)=P(T>t)$, so a survivor of age $s$ is as good as new. With independent competing causes, the first failure is exponential with rate $\\sum\\lambda_i$, and cause $i$ is first with probability $\\lambda_i/\\sum\\lambda_j$. It suits random external events, not wear, fatigue or infant defects.",
+   "recall_prompt": "Derive what a constant failure rate implies for survival, mean and median, explain memorylessness and its maintenance consequence, and say what happens with several competing causes.",
+   "key_ideas": [
+    "$R(t)=e^{-\\lambda t}$; mean and standard deviation both $1/\\lambda$",
+    "Only 37% survive to the mean; median $\\approx0.69/\\lambda$",
+    "Memoryless: $P(T>s+t\\mid T>s)=P(T>t)$",
+    "Consequence: preventive replacement gains nothing under a constant hazard",
+    "Competing causes: rates add; cause $i$ is first with probability $\\lambda_i/\\sum\\lambda_j$",
+    "Wrong model for wear, fatigue, corrosion or infant defects"
+   ],
+   "cards": [
+    {
+     "question": "Failures are caused purely by random external hits, averaging one per 50,000 h. What is the chance of surviving a year (8,760 h), and how does it change for a unit that has already run 5 years?",
+     "answer": "$$R(8760)=e^{-8760/50000}\\approx0.84$$\n$R$ = survival probability. The 5-year-old unit has the same 0.84 for its next year: under a constant hazard, age carries no information. If your field data show old units doing worse, that is direct evidence the hazard isn't constant."
+    },
+    {
+     "question": "A plant replaces a component every 6 months as a precaution, but its failures are random with a constant rate. What does the programme achieve?",
+     "answer": "Nothing for reliability. With a constant hazard a used unit is as good as a new one, so each swap costs money and may add installation errors and infant failures. Age-based replacement pays only when the hazard rises with age AND a planned swap costs less than a failure. Under a constant hazard, spend on redundancy, on cutting the cause of the hits, or on condition monitoring."
+    },
+    {
+     "question": "Two independent causes strike at constant rates of 2 and 3 failures per 100,000 h. What is the mean time to first failure, and how often is the first cause to blame?",
+     "answer": "The rates add: $\\lambda=\\lambda_1+\\lambda_2=5\\times10^{-5}\\ \\text{h}^{-1}$, so the mean time is $1/\\lambda=20{,}000$ h.\n$$P(\\text{cause 1 first})=\\frac{\\lambda_1}{\\lambda_1+\\lambda_2}=\\frac25$$\n$\\lambda_1,\\lambda_2$ = rates of the two causes. Eliminating cause 1 entirely only stretches the mean to 33,300 h, because cause 2 still acts."
+    }
+   ]
+  },
+  {
+   "title": "Hazard rate, the bathtub curve & Weibull life",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "reliability",
+    "weibull"
+   ],
+   "content": "Hazard: $h(t)=f(t)/R(t)$, the failure rate at age $t$ among units still alive ($f$ = density, $R$ = survival). In general $R(t)=\\exp\\!\\left(-\\int_0^t h(u)\\,du\\right)$. Weibull: $R(t)=e^{-(t/\\eta)^\\beta}$ and $h(t)=\\frac{\\beta}{\\eta}\\left(\\frac t\\eta\\right)^{\\beta-1}$, with shape $\\beta$ and scale (characteristic life) $\\eta$. $\\beta<1$: falling hazard, infant mortality; $\\beta=1$: constant, exponential; $\\beta>1$: rising, wear-out. At $t=\\eta$, 63.2% have failed for any $\\beta$. Plotting $\\ln[-\\ln R]$ against $\\ln t$ gives a line of slope $\\beta$. $B_{10}$ life = age by which 10% have failed.",
+   "recall_prompt": "Define the hazard rate, draw the bathtub curve in words, and explain the Weibull model: survival formula, what shape and scale mean, how you estimate them from a plot, and what action each shape calls for.",
+   "key_ideas": [
+    "$h(t)=f(t)/R(t)$: the failure rate among survivors",
+    "Weibull survival: $R(t)=e^{-(t/\\eta)^\\beta}$",
+    "$\\beta<1$ infant mortality, $=1$ random, $>1$ wear-out",
+    "$\\eta$ = age by which 63.2% have failed, whatever $\\beta$ is",
+    "Weibull plot: $\\ln[-\\ln R]$ against $\\ln t$ is a line of slope $\\beta$",
+    "Action follows shape: burn-in or fix the process / redundancy / scheduled replacement",
+    "A bend in the plot suggests mixed failure modes: separate them before fitting"
+   ],
+   "cards": [
+    {
+     "question": "Pump life follows $R(t)=e^{-(t/\\eta)^\\beta}$ with $\\beta=1.5$ and $\\eta=8000$ h ($R$ = survival, $t$ = age). What fraction fails by 1,000 h, and by what age have 10% failed?",
+     "answer": "$$F(1000)=1-e^{-(1000/8000)^{1.5}}\\approx0.043$$\nFor 10% failed, set $R=0.9$ and invert:\n$$t_{10}=\\eta\\,(-\\ln0.9)^{1/\\beta}=8000\\,(0.105)^{1/1.5}\\approx1{,}780\\ \\text{h}$$\n$F=1-R$ = fraction failed, $t_{10}$ = age with 10% failed (the $B_{10}$ life). The scale of 8,000 h is when 63% have failed, so it badly overstates usable life."
+    },
+    {
+     "question": "Three products have life-plot slopes of 0.6, 1.0 and 3.5. What does each tell you physically, and what do you do about it?",
+     "answer": "The slope is the Weibull shape $\\beta$.\n0.6: hazard falls with age, so a weak subpopulation is dying off. Fix manufacturing, screen or burn in; don't replace on schedule, since survivors are the good ones.\n1.0: constant hazard, random external events. Reduce the stress events or add redundancy; replacement by age is useless.\n3.5: hazard climbs, i.e. wear, fatigue or corrosion. Replace on schedule before the rise, or redesign for life."
+    },
+    {
+     "question": "Seal life follows $R(t)=e^{-(t/1000)^3}$ ($t$ in hours). Compare the chance of surviving a 100 h mission for a new seal and for one that has already run 900 h.",
+     "answer": "New: $R(100)=e^{-0.001}\\approx0.999$.\nUsed:\n$$P(T>1000\\mid T>900)=\\frac{R(1000)}{R(900)}=e^{-(1-0.729)}\\approx0.763$$\n$T$ = seal life. The mission risk goes from 0.1% to 24%. For a shape above 1, \"it has lasted this long\" is a reason for concern, unlike the constant-hazard case."
+    },
+    {
+     "question": "On your life plot, the early points follow a shallow line and the later ones a steep line. What do you do before quoting a shape parameter?",
+     "answer": "Don't fit one line: the average slope describes neither group. The usual cause is two failure modes, e.g. early assembly defects and later wear. Section the failed parts, assign a mode to each, then fit each mode separately, treating units that failed by the OTHER mode as censored (still alive for this mode at that age). A smooth curve rather than a kink may instead mean a failure-free period or a different distribution such as the lognormal."
+    },
+    {
+     "question": "Sketch the hazard rate against age for a product with early defects, random failures and wear-out. Label the regions and mark where burn-in and scheduled replacement should end and start.",
+     "answer": "A correct sketch shows:\n- Axes: age (horizontal), hazard rate = failures per unit time among survivors (vertical)\n- A falling left section: infant mortality, Weibull shape $\\beta<1$\n- A flat middle: random failures, $\\beta=1$\n- A rising right section: wear-out, $\\beta>1$\n- Burn-in ends where the falling section levels off\n- Scheduled replacement is set just before the rise\n- Note: the total is the sum of three hazards, one per mode; no single Weibull gives a bathtub"
+    }
+   ]
+  },
+  {
+   "title": "Normal, lognormal & the central limit theorem",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "clt"
+   ],
+   "content": "Normal $N(\\mu,\\sigma^2)$: mean $\\mu$, standard deviation $\\sigma$; standardise with $z=(x-\\mu)/\\sigma$ and use $\\Phi(z)$, the standard normal CDF. Central limit theorem: the sum or average of many independent contributions with finite variance tends to a normal; an average of $n$ has standard deviation $\\sigma/\\sqrt n$. Lognormal: $\\ln X$ is normal with mean $\\mu_L$ and standard deviation $\\sigma_L$, which arises from PRODUCTS of many factors; median $e^{\\mu_L}$, mean $e^{\\mu_L+\\sigma_L^2/2}$, always positive and skewed right. Fatigue life at one stress level is commonly modelled this way. The CLT works in the centre first; the far tails converge slowly.",
+   "recall_prompt": "Explain where the normal and lognormal come from (sums against products), how to compute a tail fraction with each, what the central limit theorem says about an average, and where it misleads in failure work.",
+   "key_ideas": [
+    "$z=(x-\\mu)/\\sigma$, then $\\Phi(z)$ for the fraction below",
+    "CLT: sums of many independent, finite-variance contributions → normal",
+    "An average of $n$ has standard deviation $\\sigma/\\sqrt n$",
+    "Lognormal: products of many factors; the log is normal",
+    "Lognormal median $e^{\\mu_L}$ is below its mean $e^{\\mu_L+\\sigma_L^2/2}$",
+    "Tails converge last: a normal fitted to the middle can badly miss rare failures"
+   ],
+   "cards": [
+    {
+     "question": "Yield strength averages 500 MPa with a standard deviation of 20 MPa, roughly bell-shaped. What fraction falls below a 450 MPa minimum, and how far would you trust the number?",
+     "answer": "$$z=\\frac{450-500}{20}=-2.5,\\qquad \\Phi(-2.5)\\approx0.0062$$\n$z$ = distance from the mean in standard deviations, $\\Phi$ = standard normal CDF. About 0.6% fall below. At 2.5 standard deviations that's fair if you have a few hundred data points. At 5 or 6 it is pure extrapolation: the answer comes from the assumed shape, not from data."
+    },
+    {
+     "question": "At one stress level, fatigue life has a median of 100,000 cycles, and the natural log of life has a standard deviation of 0.5. What life do 99% of specimens exceed, and what is the mean life?",
+     "answer": "Work in logs, where the distribution is normal; the 1% point is $z=-2.326$:\n$$N_{1\\%}=10^5\\,e^{-2.326(0.5)}\\approx31{,}000\\ \\text{cycles}$$\n$$E[N]=10^5\\,e^{0.5^2/2}\\approx113{,}000\\ \\text{cycles}$$\n$N$ = life in cycles. The design life is under a third of the median. The mean sits above the median because the distribution is skewed right."
+    },
+    {
+     "question": "Why does crack-growth life scatter look symmetric on a log axis but lopsided on a linear one?",
+     "answer": "Each growth increment is roughly proportional to the current crack size, so life is shaped by many factors MULTIPLYING. The log of a product is a sum, and sums of many independent terms tend to the normal. So log-life is about bell-shaped, and life itself is skewed right and never negative. Contributions that ADD, such as dimensions in a stack, give the normal directly."
+    },
+    {
+     "question": "You test 25 specimens with a standard deviation of 20 MPa and report the mean strength as ±8 MPa (95%). Someone uses this as the range for individual parts. What have they mixed up?",
+     "answer": "The standard error of the mean with the scatter of parts:\n$$\\frac{\\sigma}{\\sqrt n}=\\frac{20}{\\sqrt{25}}=4\\ \\text{MPa}$$\n$\\sigma$ = part-to-part standard deviation, $n$ = specimens. ±8 MPa says where the AVERAGE lies. Individual parts spread about ±40 MPa, and more testing won't shrink that. Failure happens to individual parts, so design to the scatter, using a lower tolerance bound such as an A- or B-basis value."
+    }
+   ]
+  },
+  {
+   "title": "Gamma distribution: waiting for the k-th event",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "redundancy"
+   ],
+   "content": "If events arrive at a constant rate $\\lambda$, the waiting time $T_k$ to the $k$-th event is the sum of $k$ independent exponentials: a gamma distribution (Erlang for whole $k$) with density $f(t)=\\lambda^k t^{k-1}e^{-\\lambda t}/(k-1)!$, mean $k/\\lambda$ and variance $k/\\lambda^2$. Duality with counts: $T_k>t$ exactly when fewer than $k$ events have happened by $t$, so $P(T_k>t)=\\sum_{j=0}^{k-1}e^{-\\lambda t}(\\lambda t)^j/j!$. It models cold standby with spares and cumulative-shock failure. For $k>1$ the hazard rises from zero toward $\\lambda$, so accumulated random shocks look like wear-out.",
+   "recall_prompt": "Explain the waiting time to the k-th random event: how it is built, its mean and variance, the link to counting events, and two failure situations it models.",
+   "key_ideas": [
+    "Sum of $k$ independent exponentials; mean $k/\\lambda$, variance $k/\\lambda^2$",
+    "Duality: $T_k>t$ means fewer than $k$ events by time $t$",
+    "Cold standby: spares run one after another, so their lives add",
+    "Shock model: failure at the $k$-th hit",
+    "$k>1$ gives a rising hazard even though the shocks are random"
+   ],
+   "cards": [
+    {
+     "question": "A unit fails at a constant rate, mean life 1,000 h. You carry two identical spares that don't age in storage and swap instantly. What is the chance of covering 2,000 h, compared with a single unit?",
+     "answer": "You survive if at most 2 failures occur in 2,000 h, where $\\lambda t=2$ failures are expected:\n$$P(\\le2)=e^{-2}\\left(1+2+\\tfrac{2^2}{2}\\right)=5e^{-2}\\approx0.68$$\n$\\lambda$ = failure rate, $t$ = mission time. A single unit manages $e^{-2}\\approx0.14$. The total life is the sum of three lives, with mean 3,000 h."
+    },
+    {
+     "question": "Three identical units with constant failure rate and mean life 1,000 h: run all three at once (one is enough), or run one and keep two unpowered? Compare mean system life.",
+     "answer": "One at a time, the lives add: $3\\times1000=3{,}000$ h.\nAll at once, the system lasts as long as the longest life:\n$$1000\\left(1+\\tfrac12+\\tfrac13\\right)\\approx1{,}833\\ \\text{h}$$\nThe terms are the mean waits with 3, 2 and 1 units running (rates $3\\lambda,2\\lambda,\\lambda$; $\\lambda$ = failure rate of one unit). Standby wins on paper, but only if spares don't degrade in storage and the switch works. An unreliable switch can reverse the ranking."
+    },
+    {
+     "question": "An insulator fails after its third lightning strike. Strikes arrive at random, 0.5 per year. What is the mean life and the chance of surviving 4 years, and why might the failure data look like ageing?",
+     "answer": "Mean life $=k/\\lambda=3/0.5=6$ years ($k$ = strikes to failure, $\\lambda$ = strike rate). In 4 years, 2 strikes are expected:\n$$P(\\le2\\text{ strikes})=e^{-2}(1+2+2)\\approx0.68$$\nA new insulator can't fail on the next strike, but one that has taken two can. So the hazard climbs with age although the strikes themselves are completely random."
+    }
+   ]
+  },
+  {
+   "title": "Joint distributions, correlation & stress-strength interference",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "dependence",
+    "reliability"
+   ],
+   "content": "The joint density $f(x,y)$ describes two variables together; integrating out $y$ gives the marginal of $x$. Independent means $f(x,y)=f(x)f(y)$. Covariance $\\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y]$; correlation $\\rho=\\mathrm{Cov}/(\\sigma_X\\sigma_Y)$ measures LINEAR association only. Stress-strength: failure when load $L$ exceeds strength $S$. If both are normal, the margin $M=S-L$ is normal with mean $\\mu_S-\\mu_L$ and variance $\\sigma_S^2+\\sigma_L^2-2\\rho\\sigma_S\\sigma_L$, and $P(\\text{fail})=\\Phi(-\\beta_R)$ with reliability index $\\beta_R=\\mu_M/\\sigma_M$ ($\\Phi$ = standard normal CDF; $\\mu$, $\\sigma$ = means and standard deviations).",
+   "recall_prompt": "Explain joint and marginal distributions, covariance and what zero correlation does not prove, then derive the failure probability when both load and strength are random.",
+   "key_ideas": [
+    "Independent: the joint density is the product of the marginals",
+    "$\\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y]$; $\\rho$ sees only linear association",
+    "Independent → uncorrelated, but not the reverse",
+    "Margin $M=S-L$: means subtract, variances ADD when independent",
+    "$P(\\text{fail})=\\Phi(-\\mu_M/\\sigma_M)$ for normal load and strength",
+    "The same safety factor can hide hugely different failure probabilities"
+   ],
+   "cards": [
+    {
+     "question": "Strength averages 400 MPa (standard deviation 30), peak stress averages 300 MPa (standard deviation 40); both are normal and independent. What is the failure probability?",
+     "answer": "Look at the margin $M=S-L$ (strength minus stress):\n$$\\mu_M=400-300=100,\\qquad \\sigma_M=\\sqrt{30^2+40^2}=50\\ \\text{MPa}$$\n$$P(\\text{fail})=P(M<0)=\\Phi(-100/50)\\approx0.023$$\n$\\mu_M,\\sigma_M$ = mean and standard deviation of the margin, $\\Phi$ = standard normal CDF. The variances add even though the means subtract. A safety factor of 1.33 here means 1 failure in 44."
+    },
+    {
+     "question": "Two designs both have a safety factor of 1.33 (400 over 300 MPa). In design A, strength and stress have standard deviations of 30 and 40 MPa; in B, 10 and 15. How do their failure probabilities compare?",
+     "answer": "A: the margin's standard deviation is 50, so the mean margin is $100/50=2$ standard deviations: about 2.3% fail.\nB: $\\sqrt{10^2+15^2}\\approx18$, so $100/18\\approx5.5$ standard deviations: about $10^{-8}$ on paper.\nA safety factor compares means and ignores spread. Failure lives in the overlap of the tails. Treat B's figure as \"very small\", not as a prediction: the normal tails that far out are unverified."
+    },
+    {
+     "question": "Load averages 300 (standard deviation 40) and strength 400 (standard deviation 30). You discover that stronger parts tend to carry more load, with a correlation of +0.5. Does the failure probability go up or down?",
+     "answer": "Down. High loads now tend to land on strong parts, so the margin varies less:\n$$\\sigma_M^2=\\sigma_S^2+\\sigma_L^2-2\\rho\\sigma_S\\sigma_L=900+1600-1200=1300$$\n$\\sigma_M,\\sigma_S,\\sigma_L$ = standard deviations of margin, strength and load; $\\rho$ = correlation. $\\sigma_M\\approx36$, the mean margin is 2.77 standard deviations, and failures drop from 2.3% to 0.28%. A NEGATIVE correlation (heat raises stress while lowering strength) is the dangerous one."
+    },
+    {
+     "question": "Seal wear and shaft offset show zero correlation in your data. Can you strike offset off the list of causes?",
+     "answer": "No. Correlation sees only straight-line association. If wear grows with offset in EITHER direction (wear ∝ offset²) and offsets are symmetric about zero, the correlation is zero while wear depends entirely on offset. Independence implies zero correlation, not the reverse. Plot the scatter first; here, test wear against the absolute offset."
+    }
+   ]
+  },
+  {
+   "title": "System reliability: series, parallel & k-of-n",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "reliability",
+    "redundancy"
+   ],
+   "content": "For independent components with reliabilities $R_i$: series (all needed) $R=\\prod R_i$; active parallel (any one is enough) $R=1-\\prod(1-R_i)$; $k$-of-$n$ identical units $R=\\sum_{j=k}^n\\binom nj R_1^j(1-R_1)^{n-j}$ ($R_1$ = reliability of one unit). A series system is always worse than its worst component. In a fault tree, an OR gate combines like a series system and an AND gate multiplies failure probabilities. With constant hazards in series the failure rates add. Every formula assumes independence. Conditioning on one component's state breaks up networks that aren't series-parallel.",
+   "recall_prompt": "Give the reliability of series, parallel and k-of-n systems and how they map to fault-tree gates, then explain where redundancy helps most, where it hurts, and what assumption everything rests on.",
+   "key_ideas": [
+    "Series: $R=\\prod R_i$, below the weakest component",
+    "Parallel: $R=1-\\prod(1-R_i)$",
+    "$k$-of-$n$: a binomial sum from $k$ to $n$",
+    "Fault tree: OR ↔ series, AND ↔ parallel",
+    "Redundancy at component level beats duplicating the whole system, if independence holds",
+    "Majority voting makes units worse than 50% reliable even worse"
+   ],
+   "cards": [
+    {
+     "question": "A product has 50 components, every one of which must work, each 99.9% reliable. What is the product's reliability, and what component reliability would you need for 99.9% overall?",
+     "answer": "$$R=0.999^{50}\\approx0.951$$\n$R$ = product reliability. One product in 20 fails although every component looks excellent. For 99.9% overall, each component needs $0.999^{1/50}\\approx0.99998$, i.e. about 20 failures per million. Part count is a reliability problem in itself."
+    },
+    {
+     "question": "Three sensors vote and any two must agree with the truth. Each works 90% of the time. Does voting help, and does it still help if each works 40% of the time?",
+     "answer": "$$R=3r^2(1-r)+r^3=3r^2-2r^3$$\n$r$ = reliability of one sensor, $R$ = chance that at least 2 of 3 work.\n$r=0.9$: $R=0.972$, better. $r=0.4$: $R=0.352$, worse than a single sensor. The crossover is at $r=0.5$. It also explains why voting suits short missions: late in life $r$ drops below one half and the voter becomes a liability."
+    },
+    {
+     "question": "Two stages in sequence, each 90% reliable. You can duplicate the whole chain, or duplicate each stage with cross-connection. Which is better, and by how much?",
+     "answer": "Whole chain twice: $1-(1-0.9^2)^2\\approx0.964$.\nEach stage twice: $[1-(1-0.9)^2]^2=0.99^2\\approx0.980$.\nDuplicating each stage nearly halves the failures (3.6% to 2.0%), because one failed first stage and one failed second stage no longer kill both chains. The catch is that the cross-connections add components and shared failure paths, which the calculation leaves out."
+    },
+    {
+     "question": "Fire protection fails if the detector fails (1%) or if both pumps fail (5% each, independent). Compute the top-event probability and say where to spend money.",
+     "answer": "Pumps (AND gate): $0.05^2=0.0025$.\nTop event (OR gate):\n$$P=1-(1-0.01)(1-0.0025)\\approx0.0125$$\n$P$ = chance that protection fails. The detector alone accounts for about 80% of it, although it's five times more reliable than either pump. It is a single-point failure. Add a second detector, not a third pump, and check whether the pumps share power."
+    }
+   ]
+  },
+  {
+   "title": "Order statistics, weakest link & extremes",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "extremes",
+    "weibull"
+   ],
+   "content": "For $n$ independent, identical variables with CDF $F(x)$: the maximum has CDF $F(x)^n$, and the minimum has survival $[1-F(x)]^n$. Weakest-link failure follows the minimum. The minimum of $n$ Weibulls with shape $\\beta$ and scale $\\eta$ is Weibull with the SAME shape and scale $\\eta\\,n^{-1/\\beta}$. For strength this gives a size effect: with modulus $m$ and stressed volumes $V_1,V_2$, strengths scale as $\\sigma_2/\\sigma_1=(V_1/V_2)^{1/m}$. Maxima of many light-tailed variables tend to the Gumbel distribution, used for peak loads and deepest pits. Return period: an event with yearly chance $p$ has a mean wait of $1/p$ years.",
+   "recall_prompt": "Derive the distribution of the smallest and the largest of n values, then use it to explain weakest-link failure, the size effect in brittle strength, and why the worst pit or load must be extrapolated with area or time.",
+   "key_ideas": [
+    "Maximum: $F(x)^n$; minimum: survival $[1-F(x)]^n$",
+    "Series systems and brittle solids fail at the minimum strength or life",
+    "Minimum of $n$ Weibulls: same shape, scale times $n^{-1/\\beta}$",
+    "Size effect: $\\sigma_2/\\sigma_1=(V_1/V_2)^{1/m}$",
+    "Peak loads and deepest pits: extreme-value (Gumbel) models, not a normal",
+    "Chance of exceeding within $L$ years: $1-(1-p)^L$"
+   ],
+   "cards": [
+    {
+     "question": "One cell's life follows $e^{-(t/\\eta)^2}$ ($t$ = time, $\\eta$ = the time by which 63% of cells have failed). A pack dies with its first dead cell and has 100 independent cells. What happens to the characteristic life?",
+     "answer": "The pack survives only if every cell does:\n$$R_{\\text{pack}}(t)=\\left[e^{-(t/\\eta)^2}\\right]^{100}=e^{-(10t/\\eta)^2}$$\n$R_{\\text{pack}}$ = pack survival. Same shape, with the characteristic life cut to $\\eta/10$. In general the factor is $n^{-1/\\beta}$ ($n$ = cells, $\\beta$ = shape): a higher shape, i.e. tighter cell-to-cell scatter, makes the penalty much milder."
+    },
+    {
+     "question": "Ceramic bars average 300 MPa in test, with a Weibull modulus of 10. The real part has 8 times the stressed volume. What strength should you expect, and why is it lower?",
+     "answer": "$$\\sigma_2=\\sigma_1\\left(\\frac{V_1}{V_2}\\right)^{1/m}=300\\left(\\tfrac18\\right)^{1/10}\\approx244\\ \\text{MPa}$$\n$\\sigma_1,\\sigma_2$ = strengths of bar and part, $V_1,V_2$ = stressed volumes, $m$ = Weibull modulus. More volume means a better chance of containing a severe flaw, and the worst flaw decides. It assumes the same flaw population in both; a different surface finish breaks that."
+    },
+    {
+     "question": "A structure is designed for the '100-year' load. What is the chance it sees that load or worse in a 50-year life?",
+     "answer": "The yearly chance is $p=1/100$:\n$$P=1-(1-p)^{L}=1-0.99^{50}\\approx0.39$$\n$L$ = life in years. \"100-year\" is an average wait, not a guarantee of 100 quiet years. To keep the lifetime chance under 5% you need a return period of about 975 years. All of this assumes a constant, independent yearly risk."
+    },
+    {
+     "question": "You inspect small coupons of a tank wall and 99.9% have no pit deeper than 1 mm. The tank has the area of 1,000 coupons. What is the chance the tank has a pit deeper than 1 mm?",
+     "answer": "The deepest pit stays under 1 mm only if every patch does:\n$$P(\\text{deeper than 1 mm})=1-0.999^{1000}\\approx0.63$$\nA leak starts at the deepest pit, so the average depth is irrelevant. In practice, record the maximum pit of each coupon, fit a Gumbel distribution to those maxima, and extrapolate to the full area. It assumes the patches are independent and equally exposed."
+    }
+   ]
+  },
+  {
+   "title": "Functions of random variables: error propagation & simulation",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "transformations",
+    "simulation"
+   ],
+   "content": "For $Y=g(X_1,\\dots,X_n)$ with independent inputs and small scatter: $\\sigma_Y^2\\approx\\sum(\\partial g/\\partial x_i)^2\\sigma_i^2$ ($\\sigma_i$ = standard deviation of $X_i$). For a power law $Y=cX^a$ the coefficient of variation (standard deviation over mean, CV) scales by $|a|$: $\\mathrm{CV}_Y\\approx|a|\\,\\mathrm{CV}_X$. Exactly: for monotonic $g$, $f_Y(y)=f_X(x)\\,|dx/dy|$ at $x=g^{-1}(y)$. Inverse-CDF sampling: if $U$ is uniform on (0,1), then $F^{-1}(U)$ has CDF $F$; for a Weibull with scale $\\eta$ and shape $\\beta$, $t=\\eta(-\\ln U)^{1/\\beta}$. This is the basis of Monte Carlo reliability.",
+   "recall_prompt": "Explain how scatter in inputs becomes scatter in an output: the linearised variance formula, the power-law shortcut, and how to simulate lifetimes when formulas fail.",
+   "key_ideas": [
+    "$\\sigma_Y^2\\approx\\sum(\\partial g/\\partial x_i)^2\\sigma_i^2$ for independent inputs and small scatter",
+    "Power law $Y=cX^a$: $\\mathrm{CV}_Y\\approx|a|\\,\\mathrm{CV}_X$",
+    "High exponents amplify scatter, which is why fatigue life varies so much",
+    "Exact density: $f_Y(y)=f_X(x)\\,|dx/dy|$",
+    "Inverse-CDF sampling: $F^{-1}(U)$ with $U$ uniform on (0,1)",
+    "Monte Carlo needs roughly 10 to 100 expected failures to pin down a small probability"
+   ],
+   "cards": [
+    {
+     "question": "Life scales as stress to the power −4. Stress is known to ±5% (one standard deviation). How uncertain is the life, and what does this say about reducing scatter?",
+     "answer": "$$\\mathrm{CV}_N\\approx|m|\\,\\mathrm{CV}_S=4\\times5\\%=20\\%$$\n$N$ = life, $S$ = stress, $m$ = exponent, CV = standard deviation over mean. A small load uncertainty becomes a large life uncertainty; with an exponent of 10 it would be about 50%. Measuring loads better often narrows a life prediction more than testing more material."
+    },
+    {
+     "question": "Bending stress in a round shaft goes as moment over diameter cubed. The moment varies by 4% and the diameter by 1% (standard deviations, independent). How much does the stress vary, and which input matters more?",
+     "answer": "$$\\mathrm{CV}_\\sigma\\approx\\sqrt{\\mathrm{CV}_M^2+(3\\,\\mathrm{CV}_d)^2}=\\sqrt{4^2+3^2}\\,\\%=5\\%$$\n$\\sigma$ = stress, $M$ = moment, $d$ = diameter, CV = standard deviation over mean. The cube triples the diameter's scatter. The moment still contributes 16 of 25 parts of the variance, so tightening the diameter tolerance gains little: a perfect diameter only takes 5% down to 4%."
+    },
+    {
+     "question": "You need random lifetimes from $R(t)=e^{-(t/\\eta)^\\beta}$ but only have a uniform random number $U$ on (0,1). Derive the recipe and evaluate it for $U=0.1$, $\\eta=1000$ h, $\\beta=2$.",
+     "answer": "Set survival equal to $U$ (survival at a random life is itself uniform) and invert:\n$$U=e^{-(t/\\eta)^\\beta}\\;\\Rightarrow\\;t=\\eta\\,(-\\ln U)^{1/\\beta}$$\n$$t=1000\\sqrt{-\\ln0.1}\\approx1{,}517\\ \\text{h}$$\n$t$ = simulated life, $\\eta$ = scale, $\\beta$ = shape. A small $U$ gives a long life here, because $U$ plays the role of the fraction still surviving."
+    },
+    {
+     "question": "You simulate 10,000 assemblies and see 2 failures. How well do you know the failure probability, and how many runs would give about ±10%?",
+     "answer": "The estimate is $2\\times10^{-4}$, but counting scatter gives a relative error of\n$$\\frac{1}{\\sqrt{k}}=\\frac{1}{\\sqrt2}\\approx71\\%$$\n$k$ = failures seen. For 10% you need $k\\approx100$, i.e. about 500,000 runs at this probability. Precision depends on the failures observed, not the runs. For very rare failures use importance sampling. More runs never fix wrong input tails."
+    }
+   ]
+  },
+  {
+   "title": "What test data can prove: zero failures, censoring & bounds",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "inference",
+    "testing"
+   ],
+   "content": "Zero failures in $n$ independent tests demonstrates reliability $R$ with confidence $C$ when $R^n\\le1-C$, so $n\\ge\\ln(1-C)/\\ln R$. Rule of three: with zero failures in $n$ trials, the 95% upper bound on the failure probability is about $3/n$. Censored units (still running when the test stops) carry information; for exponential lives the maximum-likelihood mean is total running time over failures, $\\hat\\theta=\\sum t_i/r$ ($t_i$ = time on unit $i$, $r$ = failures). Law of large numbers: sample averages converge to the true mean. Chebyshev, for any distribution: $P(|X-\\mu|\\ge k\\sigma)\\le1/k^2$ ($\\mu$, $\\sigma$ = mean and standard deviation).",
+   "recall_prompt": "Explain what you may conclude from a test with no failures, how to treat units that hadn't failed when the test stopped, and what you can say about scatter when you don't know the distribution.",
+   "key_ideas": [
+    "Zero-failure demonstration: $n\\ge\\ln(1-C)/\\ln R$",
+    "Rule of three: 0 failures in $n$ → failure probability below about $3/n$ (95%)",
+    "Censored units count: dropping them biases life low",
+    "Exponential mean life estimate = total running time ÷ number of failures",
+    "Chebyshev: at most $1/k^2$ of any distribution lies beyond $k\\sigma$",
+    "Law of large numbers: averages settle; it doesn't make failures 'due'"
+   ],
+   "cards": [
+    {
+     "question": "How many units must pass, with none failing, to claim 90% reliability with 90% confidence? And for 99% reliability?",
+     "answer": "If reliability were only $R$, all $n$ would pass with probability $R^n$. Require that to be at most $1-C$:\n$$n\\ge\\frac{\\ln(1-C)}{\\ln R}=\\frac{\\ln0.1}{\\ln0.9}=21.9\\;\\Rightarrow\\;22$$\n$C$ = confidence. For $R=0.99$: $n=230$. Each extra nine costs about ten times the units, which is why high reliability is shown with overstress tests, degradation data and physics rather than pass/fail counts."
+    },
+    {
+     "question": "300 airbag inflators are fired and all work. What is the most you can claim about the failure probability?",
+     "answer": "Not zero. The 95% upper bound solves $(1-p)^{300}=0.05$:\n$$p\\approx\\frac{3}{n}=\\frac{3}{300}=1\\%$$\n$p$ = failure probability, $n$ = trials; the 3 comes from $-\\ln0.05\\approx3.0$. A true rate of 1 in 100 would still produce a perfect test 5% of the time. For a one-in-a-million target this test says almost nothing."
+    },
+    {
+     "question": "Ten units run for 1,000 h. Two fail, at 300 h and 700 h; eight are still running. An intern reports a mean life of 500 h. What's the mistake, and what is a better estimate under a constant failure rate?",
+     "answer": "They dropped the eight survivors, which are the best evidence of long life.\n$$\\hat\\theta=\\frac{\\text{total running time}}{\\text{failures}}=\\frac{300+700+8(1000)}{2}=4{,}500\\ \\text{h}$$\n$\\hat\\theta$ = estimated mean life. That is nine times higher. With only two failures it's still very uncertain, and the constant rate is an assumption two points can't check."
+    },
+    {
+     "question": "You know only the mean and standard deviation of a load, not its shape. What fraction can lie beyond 3 standard deviations, compared with the bell-curve figure?",
+     "answer": "For any distribution with a finite variance:\n$$P(|X-\\mu|\\ge3\\sigma)\\le\\frac{1}{3^2}\\approx11\\%$$\n$X$ = load, $\\mu$ = mean, $\\sigma$ = standard deviation. A normal gives 0.27%, about 40 times less. The bound is rarely reached, but the gap shows how much of a \"3-sigma\" claim rests on the assumed shape."
+    }
+   ]
+  },
+  {
+   "title": "Choosing the failure model: mixed practice",
+   "subject": "Probability & Reliability",
+   "tags": [
+    "probability",
+    "distributions",
+    "practice"
+   ],
+   "content": "Ask in order: what is random, a count, a time, a size or an extreme? For counts: fixed number of trials (binomial), small finite lot (hypergeometric), or events over an area or time (Poisson)? For waiting: discrete trials (geometric) or continuous time (exponential if the hazard is constant, Weibull if it changes)? For sizes: contributions that add (normal) or multiply (lognormal)? Is failure set by the weakest of many (Weibull) or the largest load (Gumbel)? Then list what would break the choice: dependence, a varying rate, mixed modes or finite lots. Finally check it against data with a probability plot.",
+   "recall_prompt": "Give your decision procedure for picking a probability model from a failure description, naming the question asked at each step and what evidence would overturn the choice.",
+   "key_ideas": [
+    "First ask what is random: count, waiting time, size or extreme",
+    "Counts: fixed trials → binomial; finite lot → hypergeometric; exposure → Poisson",
+    "Waiting: constant hazard → geometric or exponential; changing hazard → Weibull",
+    "Additive contributions → normal; multiplicative → lognormal",
+    "Weakest of many → Weibull; largest of many → Gumbel",
+    "State the assumption most likely to fail, and check with a plot"
+   ],
+   "cards": [
+    {
+     "question": "You pick 8 parts from a one-off lot of 40 and count the cracked ones. Which model, and what is the tempting wrong choice?",
+     "answer": "Hypergeometric: draws without replacement from a small finite lot. The tempting choice is the binomial, which assumes independent draws with a constant probability. The sample is 20% of the lot, above the ~10% rule of thumb, so each draw noticeably changes what's left. The binomial would overstate the spread."
+    },
+    {
+     "question": "Annual peak wind load on a mast, 30 years of data, and you need the load for a 1-in-500-year event. Which model, and why not fit a normal to the hourly winds?",
+     "answer": "An extreme-value model (Gumbel, or its general form, the GEV) fitted to the 30 yearly maxima. Hourly data mostly describe ordinary winds, and a normal fitted to them sets the tail by assumption. Hourly winds are also dependent: storms last for hours. Even so, 500 years from 30 data points is a long extrapolation, so report an interval."
+    },
+    {
+     "question": "Identical specimens cycled at the same stress amplitude fail anywhere from 40,000 to 400,000 cycles. Which model would you try first, and which plot decides?",
+     "answer": "Lognormal first: damage accumulates multiplicatively, and a tenfold spread is natural on a log scale. The two-parameter Weibull is the main rival. Compare probability plots on each scale and look at the lower-left points, since the early failures drive design. With under about 20 specimens the two often fit equally well yet give different 1% lives, with the Weibull usually lower. Quote the more conservative one."
+    },
+    {
+     "question": "Three of 200 units die in the first week; none of the rest fail over the next year. Which life model, and what do you recommend for units in stock?",
+     "answer": "A falling hazard: Weibull with shape below 1 or, more physically, a mixture of a small defective group and a sound majority. A constant-rate model would spread those failures over the year. Recommend a short burn-in or screen for stock, and dissect the three to find the shared defect. Don't schedule replacement of the survivors: they are the proven ones."
+    },
+    {
+     "question": "A product normally gets 2 field failures a month. This month there were 6. Is something wrong?",
+     "answer": "If failures are random at the usual rate, with a mean of 2 per month:\n$$P(N\\ge6)=1-\\sum_{j=0}^{5}\\frac{2^je^{-2}}{j!}\\approx0.017$$\n$N$ = failures in a month. That is suspicious for one month picked in advance. But if you watch every month, the chance of at least one such month in a year is $1-0.983^{12}\\approx18\\%$. Investigate, looking first for a shared lot, site or date code, and check that the installed base hasn't grown, before declaring a new problem."
+    },
+    {
+     "question": "Which model fits each: (a) starts until a contactor first fails to close, with a constant chance per start; (b) particle hits per wafer; (c) the gap left by a stack of 12 machined parts; (d) breaking strength of glass rods?",
+     "answer": "(a) Geometric: discrete trials until the first event, with constant probability.\n(b) Poisson: counts over an area; check that variance ≈ mean, since particles often cluster.\n(c) Normal: many independent additive contributions (central limit theorem).\n(d) Weibull: the most severe flaw decides, so strength is a minimum over many flaws.\nThe clue each time is the mechanism: waiting, counting, adding, or weakest link."
+    }
+   ]
+  }
+ ]
+}
