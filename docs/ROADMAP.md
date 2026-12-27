@@ -41,8 +41,6 @@ Open items only. Shipped work is described in the README and `docs/DESIGN.md`.
   opens a connection. Fine today, slow at a few thousand topics.
 - **Versioned migrations.** Replace the `PRAGMA table_info` checks with a schema
   version before the schema grows further.
-- **Session-scoped undo.** Undo pops the globally last review, even one from an earlier
-  session.
 
 Not planned: images (image cards, occlusion, photo sketch checks), Anki import, and
 mobile/PWA. Diagrams are rarely used here, there are no Anki decks to bring in, and

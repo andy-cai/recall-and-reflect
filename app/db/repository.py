@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -13,6 +14,12 @@ from app.core.fsrs import CardState, Rating, ScheduleResult, State, retrievabili
 from app.db import fsrs_params
 from app.db.database import Database, from_iso, get_database, to_iso
 from app.db.models import Learning, Question
+
+
+def session_size(topics: list[dict], new_budget: int) -> int:
+    """How many cards a session over these due topics serves (see due_topics)."""
+    known = sum(1 for t in topics if t["known"])
+    return known + min(new_budget, len(topics) - known)
 
 
 class Repository:
@@ -217,24 +224,25 @@ class Repository:
             """
             SELECT COALESCE(NULLIF(TRIM(l.subject), ''), '') AS subj,
                    COUNT(DISTINCT l.id) AS learnings,
-                   COUNT(q.id) AS cards,
-                   SUM(CASE WHEN q.suspended = 0
-                         AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
-                       THEN 1 ELSE 0 END) AS due
+                   COUNT(q.id) AS cards
             FROM learnings l
             LEFT JOIN questions q ON q.learning_id = l.id
             WHERE l.is_active = 1
             GROUP BY subj
             ORDER BY (subj = '') ASC, learnings DESC, subj COLLATE NOCASE
-            """,
-            (to_iso(datetime.now()),),
+            """
         )
+        due: dict[str, list[dict]] = {}
+        for t in self.due_topics():
+            due.setdefault(t["subject"], []).append(t)
+        budget = self.new_budget()
         exams = self.subject_exams()
         out = []
         for r in rows:
             exam = exams.get(r["subj"].lower())
             out.append({"name": r["subj"], "learnings": r["learnings"],
-                        "cards": r["cards"] or 0, "due": r["due"] or 0,
+                        "cards": r["cards"] or 0,
+                        "due": session_size(due.get(r["subj"], []), budget),
                         "exam_date": exam.isoformat() if exam else None,
                         "exam_days": exam_rules.days_left(exam)})   # negative = passed
         return out
@@ -315,17 +323,9 @@ class Repository:
 
     def focus_summary(self) -> dict:
         row = self.db.fetch_one(
-            """
-            SELECT COUNT(DISTINCT l.id) AS topics,
-                   SUM(CASE WHEN q.suspended = 0
-                         AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
-                       THEN 1 ELSE 0 END) AS due
-            FROM learnings l LEFT JOIN questions q ON q.learning_id = l.id
-            WHERE l.is_active = 1 AND l.priority = 1
-            """,
-            (to_iso(datetime.now()),),
-        )
-        return {"topics": row["topics"] or 0, "due": row["due"] or 0}
+            "SELECT COUNT(*) AS topics FROM learnings WHERE is_active = 1 AND priority = 1")
+        due = [t for t in self.due_topics() if t["focus"]]
+        return {"topics": row["topics"], "due": session_size(due, self.new_budget())}
 
     def match_focus_text(self, text: str) -> dict:
         """LLM-free fallback: substring-match the request against subjects and titles."""
@@ -777,17 +777,23 @@ class Repository:
                 is_focus = (0, is_focus[1]) if prefer_choice else 0
             return (*back, is_focus, 0, recall)
 
-        new_budget = max(0, self.get_new_per_day() - self.new_cards_today())
+        new_budget = self.new_budget()
         seen_learnings: set[int] = set()
         out: list[Question] = []
         ranked = sorted(pool, key=risk)
+        # A topic with a known card due uses that one, even if you skipped it, and
+        # leaves the new-card budget to other topics. An Easy session may still
+        # take the topic's new question card, which can be multiple choice.
+        known = set() if prefer_choice else {
+            q.learning_id for q in ranked if q.state != int(State.NEW)
+            and (q.next_review_at is None or q.next_review_at <= now)}
         for q in ranked:
             if q.next_review_at is not None and q.next_review_at > now:
                 continue                      # only with ahead: second pass below
             if q.learning_id in seen_learnings:
                 continue
             if q.state == int(State.NEW):
-                if new_budget <= 0:
+                if new_budget <= 0 or q.learning_id in known:
                     continue
                 new_budget -= 1
             seen_learnings.add(q.learning_id)
@@ -807,6 +813,10 @@ class Repository:
                     out.append(q)
         return out
 
+    def new_budget(self) -> int:
+        """How many more new cards today's sessions may introduce."""
+        return max(0, self.get_new_per_day() - self.new_cards_today())
+
     def new_cards_today(self) -> int:
         row = self.db.fetch_one(
             "SELECT COUNT(*) AS n FROM reviews WHERE state_before = 0 "
@@ -816,7 +826,7 @@ class Repository:
 
     def at_risk_cards(self, n: int = 3) -> list[dict]:
         """The due cards closest to being forgotten (lowest retrievability),
-        for the Today screen's 'about to slip' list."""
+        for the Today screen's 'about to slip' list. One per topic, like a session."""
         now = datetime.now()
         weights = self.get_fsrs_weights()
         rows = self.db.fetch_all(
@@ -841,7 +851,10 @@ class Repository:
                 "retrievability": round(retrievability(r["stability"], elapsed, weights), 2),
             })
         scored.sort(key=lambda x: x["retrievability"])
-        return scored[:n]
+        weakest: dict[int, dict] = {}
+        for s in scored:
+            weakest.setdefault(s["learning_id"], s)
+        return list(weakest.values())[:n]
 
     def ramp_backlog(self, days: int) -> dict:
         """Welcome-back mode: keep today's most-at-risk allotment (the daily target),
@@ -914,14 +927,32 @@ class Repository:
         last = from_iso(row["last"] + "T00:00:00")
         return max(0, (datetime.now().date() - last.date()).days)
 
-    def get_due_count(self) -> int:
-        row = self.db.fetch_one(
-            "SELECT COUNT(*) AS n FROM questions q JOIN learnings l ON l.id = q.learning_id "
-            "WHERE q.suspended = 0 AND l.is_active = 1 "
-            "AND (q.next_review_at IS NULL OR q.next_review_at <= ?)",
+    def due_topics(self) -> list[dict]:
+        """Topics with a card due now: {id, subject, focus, known}. known is false
+        when every due card is new, so the new-per-day limit applies to it."""
+        rows = self.db.fetch_all(
+            """
+            SELECT l.id, COALESCE(TRIM(l.subject), '') AS subj, l.priority,
+                   MAX(q.state != 0) AS known
+            FROM questions q JOIN learnings l ON l.id = q.learning_id
+            WHERE q.suspended = 0 AND l.is_active = 1
+              AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
+            GROUP BY l.id
+            """,
             (to_iso(datetime.now()),),
         )
-        return row["n"] if row else 0
+        return [{"id": r["id"], "subject": r["subj"], "focus": bool(r["priority"]),
+                 "known": bool(r["known"])} for r in rows]
+
+    def get_due_count(self) -> int:
+        """How many cards a session would serve now: one per topic, new ones up to
+        the daily limit (the same shaping as get_due_questions)."""
+        return session_size(self.due_topics(), self.new_budget())
+
+    def new_topics_waiting(self) -> int:
+        """Topics whose due cards are all new and over today's new-card limit."""
+        new = sum(1 for t in self.due_topics() if not t["known"])
+        return max(0, new - self.new_budget())
 
     # ---------- applying a review (FSRS transition) ----------
 
@@ -955,6 +986,11 @@ class Repository:
         result = exam_rules.cap_result(result, exam_cap, now)
 
         with self.db.get_connection() as conn:
+            skipped = conn.execute("SELECT skipped_at FROM questions WHERE id = ?",
+                                   (q.id,)).fetchone()
+            undo = {"skipped_at": skipped["skipped_at"] if skipped else None}
+            if bury_siblings:
+                undo.update(self._bury_siblings(conn, q, now))
             conn.execute(
                 "UPDATE questions SET stability = ?, difficulty = ?, state = ?, "
                 "lapses = ?, last_reviewed_at = ?, next_review_at = ?, step = ?, "
@@ -962,7 +998,7 @@ class Repository:
                 (result.stability, result.difficulty, int(result.state), result.lapses,
                  to_iso(now), to_iso(result.next_review_at), result.step, q.id),
             )
-            conn.execute(
+            cur = conn.execute(
                 """
                 INSERT INTO reviews (
                     question_id, rating, reviewed_at, recall_text, confidence, ai_verdict,
@@ -970,8 +1006,8 @@ class Repository:
                     lapses_before, last_reviewed_before,
                     stability_after, difficulty_after, state_after, next_review_after,
                     lapses_after, interval_after, elapsed_ms, idea_results,
-                    step_before, step_after, mode
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    step_before, step_after, mode, undo_info
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     q.id, rating, to_iso(now), recall_text, confidence, ai_verdict,
@@ -980,35 +1016,53 @@ class Repository:
                     result.stability, result.difficulty, int(result.state),
                     to_iso(result.next_review_at), result.lapses, result.interval_days,
                     elapsed_ms, idea_results, q.step, result.step, mode,
+                    json.dumps(undo),
                 ),
             )
             conn.commit()
-        if bury_siblings:
-            self._bury_siblings(q, now)
-        return result
+        return replace(result, review_id=cur.lastrowid)
 
-    def _bury_siblings(self, q: Question, now: datetime) -> None:
+    @staticmethod
+    def _bury_siblings(conn, q: Question, now: datetime) -> dict:
         """Push the learning's other due cards to tomorrow morning so siblings
-        never run in the same session (the first answer primes the rest)."""
-        tomorrow = (now + timedelta(days=1)).replace(hour=4, minute=0, second=0, microsecond=0)
-        self.db.execute(
-            "UPDATE questions SET next_review_at = ? WHERE learning_id = ? AND id != ? "
+        never run in the same session (the first answer primes the rest).
+        Returns what it moved, for undo."""
+        tomorrow = to_iso((now + timedelta(days=1)).replace(hour=4, minute=0, second=0, microsecond=0))
+        moved = conn.execute(
+            "SELECT id, next_review_at FROM questions WHERE learning_id = ? AND id != ? "
             "AND suspended = 0 AND (next_review_at IS NULL OR next_review_at <= ?)",
-            (to_iso(tomorrow), q.learning_id, q.id, to_iso(now)),
-        )
+            (q.learning_id, q.id, to_iso(now))).fetchall()
+        conn.executemany("UPDATE questions SET next_review_at = ? WHERE id = ?",
+                         [(tomorrow, r["id"]) for r in moved])
+        return {"until": tomorrow, "siblings": [[r["id"], r["next_review_at"]] for r in moved]}
 
-    def undo_last_review(self) -> Optional[int]:
-        row = self.db.fetch_one("SELECT * FROM reviews ORDER BY id DESC LIMIT 1")
+    def undo_review(self, review_id: Optional[int] = None) -> Optional[int]:
+        """Take a review back (the latest one by default) and return its card's id.
+
+        Restores the card's schedule and the due dates of the siblings that review
+        set aside. None if the review is gone, or the card was reviewed again since:
+        its later schedule builds on this one."""
+        if review_id is None:
+            row = self.db.fetch_one("SELECT * FROM reviews ORDER BY id DESC LIMIT 1")
+        else:
+            row = self.db.fetch_one(
+                "SELECT * FROM reviews r WHERE id = ? AND NOT EXISTS (SELECT 1 FROM reviews n "
+                "WHERE n.question_id = r.question_id AND n.id > r.id)", (review_id,))
         if not row:
             return None
         qid = row["question_id"]
+        info = json.loads(row["undo_info"] or "{}")
         with self.db.get_connection() as conn:
+            for sibling, before in info.get("siblings", []):
+                conn.execute(     # unless something has moved it again since
+                    "UPDATE questions SET next_review_at = ? WHERE id = ? AND next_review_at = ?",
+                    (before, sibling, info["until"]))
             conn.execute(
                 "UPDATE questions SET stability = ?, difficulty = ?, state = ?, "
-                "lapses = ?, next_review_at = ?, last_reviewed_at = ?, step = ? WHERE id = ?",
+                "lapses = ?, next_review_at = ?, last_reviewed_at = ?, step = ?, skipped_at = ? WHERE id = ?",
                 (row["stability_before"], row["difficulty_before"], row["state_before"],
                  row["lapses_before"], row["next_review_before"],
-                 row["last_reviewed_before"], row["step_before"], qid),
+                 row["last_reviewed_before"], row["step_before"], info.get("skipped_at"), qid),
             )
             conn.execute("DELETE FROM reviews WHERE id = ?", (row["id"],))
             conn.commit()

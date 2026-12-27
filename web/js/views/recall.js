@@ -135,11 +135,14 @@ export async function render({ params } = {}) {
   // into one; idx already points at the next card while the notice is offered.
   let held = false;
   const newLeeches = new Map();          // card id -> lapses, for cards that became one this session
+  const done = [];                       // this session's saved reviews, newest last (for undo)
+  let busy = false;                      // a save is in flight: keys and buttons wait
   const lapsesOf = (c) => newLeeches.get(c.id) || (c.leech ? c.lapses : 0);
 
   // Turn multiple choice on or off. The cards still to come are fetched again,
   // because an Easy queue picks question cards over free recall where a topic has both.
   async function switchEasy() {
+    if (busy) return;
     easy = !easy;
     paintEasy();
     easyTag.blur();                        // so Space and 1–4 keep driving the card
@@ -192,9 +195,10 @@ export async function render({ params } = {}) {
         title: c.title,
         ideas: c.ideas || [],
         onSkip: () => { c._teach = false; stage._teachActive = false; showCard(); },
-        onDone: () => {
+        onDone: (res) => {
           stage._teachActive = false;
           reviewedCount += 1; correctish += 1;
+          if (res && res.review_id) done.push({ card: c, id: res.review_id, right: true });
           idx += 1; refreshBadge(); showCard();
         },
       }));
@@ -446,7 +450,7 @@ export async function render({ params } = {}) {
           gradeSlot.append(el('div', { class: 'hyper' },
             el('div', {}, 'You were ', el('b', {}, 'certain'), ' and missed it; these stick hardest once corrected. ',
               el('b', {}, 'It returns at the end of this session.'))));
-          if (!c.requeued) cards.push({ ...c, requeued: true });
+          if (!c.requeued && !c._again) { c._again = true; cards.push({ ...c, requeued: true }); }
         }
         if (g.poke) {
           gradeSlot.append(el('div', { class: 'poke' },
@@ -552,7 +556,7 @@ export async function render({ params } = {}) {
   }
 
   async function rate(r) {
-    if (!revealed) return;
+    if (!revealed || busy) return;
     if (allowed && !allowed.includes(r)) return;   // a pick offers Hard/Good, or Again
     const c = current();
     const picked = !!choice;
@@ -567,14 +571,21 @@ export async function render({ params } = {}) {
       bury: !params?.learning,   // topic practice reviews siblings on purpose
       idea_results: ideaResults,
     };
-    revealed = false; // guard against double
-    let res = null;
-    try { res = await api.answer(payload); } catch (e) { toast('Could not save: ' + e.message); }
+    const right = picked ? r >= 2 : (verdict === 'correct' || (verdict == null && r >= 3));
+    busy = true;
+    let res;
+    try { res = await api.answer(payload); }
+    catch (e) {
+      if (e.status === 404) { toast('That card was deleted, so there’s nothing to rate.'); advance(); }
+      else toast(notSaved(e) + ' Rate it again.');   // the card stays, answer showing
+      return;
+    } finally { busy = false; }
+    done.push({ card: c, id: res.review_id, right });
     reviewedCount += 1;
-    if (picked ? r >= 2 : (verdict === 'correct' || (verdict == null && r >= 3))) correctish += 1;
+    if (right) correctish += 1;
     idx += 1;
     refreshBadge();
-    if (res && res.leech && !lapsesOf(c)) {   // this lapse made it a leech: offer the fix once
+    if (res.leech && !lapsesOf(c)) {   // this lapse made it a leech: offer the fix once
       newLeeches.set(c.id, res.lapses);
       held = true;
       clear(stage);
@@ -598,9 +609,24 @@ export async function render({ params } = {}) {
       el('div', { class: 'row', style: { gap: '4px' } },
         el('button', { class: 'btn-ghost card-act', onClick: () => { if (!slot.firstChild) toggleEditPanel(c, slot); } }, 'Rewrite'),
         el('button', { class: 'btn-ghost card-act',
-          onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); advance(); } }, 'Suspend'),
+          onClick: () => suspend(c) }, 'Suspend'),
         onContinue ? el('button', { class: 'btn-ghost card-act', onClick: onContinue }, 'Continue ›') : null));
   }
+
+  const notSaved = (e) => e.status ? `Not saved (${e.message}).` : 'Not saved: Recall isn’t responding. Is it still running?';
+
+  // Not today / Suspend: move on only once it's saved.
+  async function setAside(save, message) {
+    if (busy) return;
+    busy = true;
+    try { await save(); } catch (e) { toast(notSaved(e)); return; } finally { busy = false; }
+    toast(message);
+    refreshBadge();
+    advance();
+  }
+  const suspend = (c) => setAside(() => api.suspendCard(c.id, true), 'Suspended.');
+  const notToday = (c) => setAside(() => api.buryCard(c.id, 1),
+    c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.');
 
   // Move on without rating (after Not today / Suspend, which handled the card).
   function advance() {
@@ -612,7 +638,7 @@ export async function render({ params } = {}) {
   // skip lets it go) and sorts behind your other due cards until you rate it.
   function skipCard() {
     const c = current();
-    if (!c || held) return;
+    if (!c || held || busy) return;
     if (c.due) api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
     const othersLeft = idx < cards.length - 1;
     if (!c._skipped && othersLeft) {
@@ -654,9 +680,9 @@ export async function render({ params } = {}) {
         field.node,
         el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
           el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
-            onClick: async () => { await api.buryCard(c.id, 1); toast(c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.'); clear(slot); advance(); } }, 'Not today'),
+            onClick: () => notToday(c) }, 'Not today'),
           el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
-            onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
+            onClick: () => suspend(c) }, 'Suspend'),
           el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' }, onClick: saveSource }, 'Save'))));
       field.area.focus();
       return;
@@ -714,9 +740,9 @@ export async function render({ params } = {}) {
       el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
         localBtn, cloudBtn,
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
-          onClick: async () => { await api.buryCard(c.id, 1); toast(c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.'); clear(slot); advance(); } }, 'Not today'),
+          onClick: () => notToday(c) }, 'Not today'),
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
-          onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
+          onClick: () => suspend(c) }, 'Suspend'),
         el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' },
           onClick: () => applyValues(qIn.value.trim(), aIn.value.trim()) }, 'Save')),
       proposalSlot));
@@ -724,11 +750,30 @@ export async function render({ params } = {}) {
   }
 
   async function doUndo() {
-    const res = await api.undo();
-    if (!res || !res.question_id) { toast('Nothing to undo'); return; }
-    if (idx > 0) idx -= 1;
-    if (cards[idx]) newLeeches.delete(cards[idx].id);   // the undone lapse no longer counts
-    reviewedCount = Math.max(0, reviewedCount - 1);
+    if (busy) return;
+    const last = done[done.length - 1];
+    if (!last) { toast('Nothing to undo in this session'); return; }
+    busy = true;
+    let res;
+    try { res = await api.undo(last.id); }
+    catch (e) { toast(notSaved(e)); return; }
+    finally { busy = false; }
+    done.pop();
+    if (!res.question_id) { toast('Can’t undo that one: the card has changed since.'); return; }
+    const c = last.card;
+    // Bring that card back as the current one, even if others were skipped or
+    // set aside after it; a repeat queued by its confident miss goes away.
+    cards.splice(cards.indexOf(c), 1);
+    idx -= 1;
+    if (!c.requeued) {
+      c._again = false;
+      const again = cards.findIndex((x, i) => i >= idx && x.requeued && x.id === c.id);
+      if (again >= 0) cards.splice(again, 1);
+    }
+    cards.splice(idx, 0, c);
+    newLeeches.delete(c.id);               // the undone lapse no longer counts
+    reviewedCount -= 1;
+    if (last.right) correctish -= 1;
     refreshBadge();
     showCard();
     toast('Undid last review');
@@ -867,12 +912,18 @@ function teachUI({ learningId, title, ideas = [], onDone, onSkip }) {
     panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  let saving = false;
   async function finishWith(rating) {
-    try {
-      await api.teachFinish({ learning_id: learningId, messages, rating });
-      toast('Teach-back saved to the topic’s reflection.');
-    } catch (e) { toast('Could not save: ' + e.message); }
-    onDone();
+    if (saving) return;
+    saving = true;
+    let res;
+    try { res = await api.teachFinish({ learning_id: learningId, messages, rating }); }
+    catch (e) {                            // keep the transcript on screen for another try
+      toast(`Not saved${e.status ? ` (${e.message})` : ': Recall isn’t responding'}. Rate it again.`);
+      return;
+    } finally { saving = false; }
+    toast('Teach-back saved to the topic’s reflection.');
+    onDone(res);
   }
 
   return wrap;

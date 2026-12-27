@@ -83,7 +83,7 @@ class TestLeeches(Case):
         _, qid = self.make_card("creep")
         self.set_reviewed(qid, 10, 10, lapses=LEECH_LAPSES - 1)
         self.repo.apply_review(self.repo.get_question(qid), 1)
-        self.repo.undo_last_review()
+        self.repo.undo_review()
         self.assertEqual(self.repo.leech_count(), 0)
 
     def test_suspended_and_deleted_topics_are_not_listed(self):

@@ -193,7 +193,9 @@ export async function render() {
       el('div', { class: 'big', style: { color: 'var(--good)' } }, '✓'),
       el('div', { class: 'lead' },
         el('h2', {}, 'All caught up'),
-        el('p', { class: 'muted' }, 'Nothing due right now. Learn something new, or review early.')),
+        el('p', { class: 'muted' }, t.new_waiting
+          ? `Nothing due right now. ${t.new_waiting} topic${t.new_waiting !== 1 ? 's' : ''} with new cards will follow, a few a day.`
+          : 'Nothing due right now. Learn something new, or review early.')),
       el('div', { class: 'stack', style: { gap: '8px' } },
         el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/reflect') }, 'Reflect →'),
         t.totals.cards ? el('button', { class: 'btn', onClick: () => navigate('#/recall?ahead=1') }, 'Review early') : null,

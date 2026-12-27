@@ -67,7 +67,7 @@ def _serialize(q: Question, title: str, retention: float,
 
 @router.get("/queue")
 def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
-          subject: Optional[str] = None, limit: int = 200,
+          subject: Optional[str] = None, limit: int = 1000,
           focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None,
           easy: int = 0, ahead: int = 0):
     """ahead=1 adds cards that aren't due yet, after the ones that are."""
@@ -224,13 +224,17 @@ def answer(req: AnswerReq):
         "due": repo.get_due_count(),
         "lapses": result.lapses,
         "leech": result.lapses >= LEECH_LAPSES,
+        "review_id": result.review_id,
     }
 
 
+class UndoReq(BaseModel):
+    review_id: Optional[int] = None   # from /answer; without one, the latest review
+
+
 @router.post("/undo")
-def undo():
-    qid = Repository().undo_last_review()
-    return {"question_id": qid}
+def undo(req: Optional[UndoReq] = None):
+    return {"question_id": Repository().undo_review(req.review_id if req else None)}
 
 
 class RampReq(BaseModel):

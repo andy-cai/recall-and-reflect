@@ -41,6 +41,7 @@ def today():
     by_day = repo.activity_by_day(365)
     return {
         "due": repo.get_due_count(),
+        "new_waiting": repo.new_topics_waiting(),
         "reviews_today": repo.reviews_today(),
         "daily_target": repo.get_daily_target(),
         "streak": _streak(by_day),

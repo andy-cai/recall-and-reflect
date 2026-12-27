@@ -118,7 +118,7 @@ class TestBurying(RepoCase):
     def test_review_buries_due_siblings_to_tomorrow(self):
         lid, qids = self.make_topic("TTT diagrams", n_cards=3)
         q = self.repo.get_question(qids[0])
-        self.assertEqual(self.repo.get_due_count(), 3)
+        self.assertEqual(self.repo.get_due_count(), 1)  # one card per topic per session
         self.repo.apply_review(q, rating=3)
         self.assertEqual(self.repo.get_due_count(), 0)  # 1 scheduled out, 2 buried
         for sib in qids[1:]:
@@ -131,7 +131,7 @@ class TestBurying(RepoCase):
         lid, qids = self.make_topic("TTT diagrams", n_cards=3)
         q = self.repo.get_question(qids[0])
         self.repo.apply_review(q, rating=3, bury_siblings=False)
-        self.assertEqual(self.repo.get_due_count(), 2)
+        self.assertEqual(len(self.repo.get_due_questions(learning_id=lid)), 2)
 
     def test_bury_does_not_touch_other_learnings(self):
         self.make_topic("other topic")
@@ -162,7 +162,7 @@ class TestHypercorrection(RepoCase):
         self.repo.apply_review(q, rating=3)                                   # graduates
         q = self.repo.get_question(qid)
         self.assertEqual((q.state, q.step), (2, None))
-        self.repo.undo_last_review()
+        self.repo.undo_review()
         self.assertEqual(self.repo.get_question(qid).step, 0)
 
 

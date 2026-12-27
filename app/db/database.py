@@ -209,6 +209,10 @@ class Database:
         # from options in an Easy session (rating capped at Good).
         if "mode" not in rcols:
             conn.execute("ALTER TABLE reviews ADD COLUMN mode TEXT")
+        # What else the rating changed, so undo can put it back. JSON:
+        # {"skipped_at": .., "until": .., "siblings": [[card id, due before], ..]}
+        if "undo_info" not in rcols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN undo_info TEXT")
         qcols = {r["name"] for r in conn.execute("PRAGMA table_info(questions)")}
         if "step" not in qcols:
             conn.execute("ALTER TABLE questions ADD COLUMN step INTEGER")

@@ -76,6 +76,7 @@ class ScheduleResult:
     next_review_at: datetime
     step: Optional[int] = None
     interval_minutes: int = 0           # set for (re)learning steps, else 0
+    review_id: Optional[int] = None     # the saved review, once there is one (for undo)
 
 
 # ---------- time conversion (app: naive local; py-fsrs: aware UTC) ----------

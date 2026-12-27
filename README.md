@@ -265,7 +265,7 @@ CI runs the suite on Linux and Windows, Python 3.10, 3.13 and 3.14.
 ## Keyboard
 
 Review is keyboard-first: `Space` reveal · `1`/`2`/`3`/`4` rate (`Enter` takes the AI
-suggestion) · `H` hint · `S` skip (to the back of the queue; it stays due) · `Z` undo. Every card has quiet
+suggestion) · `H` hint · `S` skip (to the back of the queue; it stays due) · `Z` undo (back through this session's ratings). Every card has quiet
 **✎ Edit / Skip** actions — fix a bad question inline, give feedback for an AI
 rewrite, punt it to tomorrow, or suspend it, without leaving the session.
 

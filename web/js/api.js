@@ -164,7 +164,7 @@ export const api = {
   grade: (question_id, recall) => jfetch('POST', '/api/review/grade', { question_id, recall }),
   choices: (question_id) => jfetch('GET', `/api/review/choices?question_id=${question_id}`),
   answer: (b) => jfetch('POST', '/api/review/answer', b),
-  undo: () => jfetch('POST', '/api/review/undo'),
+  undo: (review_id) => jfetch('POST', '/api/review/undo', { review_id }),
 
   // Ask Recall (local helper): ask reads + proposes; confirm executes one write
   assistantAsk: (message, history = []) => jfetch('POST', '/api/assistant/ask', { message, history }),
