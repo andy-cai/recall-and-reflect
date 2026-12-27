@@ -64,6 +64,17 @@ CREATE TABLE IF NOT EXISTS reviews (
     elapsed_ms INTEGER
 );
 
+-- Pre-written multiple-choice options for a card (Easy session). `distractors`
+-- is a JSON array of wrong answers; `correct` an optional short form of the
+-- right one, shown as its option. source: 'import' | 'bundled' | 'local'.
+CREATE TABLE IF NOT EXISTS question_choices (
+    question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+    distractors TEXT NOT NULL,
+    correct TEXT,
+    source TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS key_ideas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     learning_id INTEGER NOT NULL REFERENCES learnings(id) ON DELETE CASCADE,
@@ -124,6 +135,13 @@ CREATE TABLE IF NOT EXISTS map_links (
     node_id INTEGER NOT NULL REFERENCES map_nodes(id) ON DELETE CASCADE,
     learning_id INTEGER NOT NULL REFERENCES learnings(id) ON DELETE CASCADE,
     PRIMARY KEY (node_id, learning_id)
+);
+
+-- Exam-date mode: an optional deadline per subject (subjects are just the text
+-- on learnings.subject, so the date is keyed by that name). Rules: app/core/exam.py.
+CREATE TABLE IF NOT EXISTS subject_exams (
+    subject TEXT PRIMARY KEY COLLATE NOCASE,
+    exam_date TEXT NOT NULL               -- ISO date, local
 );
 
 CREATE INDEX IF NOT EXISTS idx_map_nodes_parent ON map_nodes(parent_id, position);
@@ -187,10 +205,18 @@ class Database:
         if "step_before" not in rcols:
             conn.execute("ALTER TABLE reviews ADD COLUMN step_before INTEGER")
             conn.execute("ALTER TABLE reviews ADD COLUMN step_after INTEGER")
+        # How the card was answered: NULL = typed / self-graded, 'choice' = picked
+        # from options in an Easy session (rating capped at Good).
+        if "mode" not in rcols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN mode TEXT")
+        # What else the rating changed, so undo can put it back. JSON:
+        # {"skipped_at": .., "until": .., "siblings": [[card id, due before], ..]}
+        if "undo_info" not in rcols:
+            conn.execute("ALTER TABLE reviews ADD COLUMN undo_info TEXT")
         qcols = {r["name"] for r in conn.execute("PRAGMA table_info(questions)")}
         if "step" not in qcols:
             conn.execute("ALTER TABLE questions ADD COLUMN step INTEGER")
-        # Set when you skip a card in Recall; it sorts behind every other due card
+        # Set when you skip a card in Review; it sorts behind every other due card
         # until it is next rated (apply_review clears it).
         if "skipped_at" not in qcols:
             conn.execute("ALTER TABLE questions ADD COLUMN skipped_at TEXT")

@@ -51,7 +51,7 @@
         },
         {
           "question": "Air at ambient conditions gets the ideal-gas law; steam in a 40°C condenser gets steam tables. What's the actual criterion separating them?",
-          "answer": "Distance from the vapor dome and critical point, judged by reduced properties: air at 300 K sits at $T_R \\approx 2.3$ ($T_c$ = 133 K) and tiny $P_R$, so Z ≈ 1. Condenser steam sits on the saturation line, where intermolecular attraction and imminent condensation pull Z well below 1. Rule: high $T_R$, low $P_R$ → ideal gas; anywhere near saturation or the critical point → tables or Z-charts."
+          "answer": "Distance from the vapor dome and critical point, judged by reduced properties: air at 300 K sits at $T_R \\approx 2.3$ ($T_c$ = 133 K) and tiny $P_R$, so Z ≈ 1. Condenser steam sits on the saturation line: at 7 kPa its vapor is still nearly ideal (Z ≈ 0.995), but it is condensing, and the ideal-gas law knows nothing about two-phase states or latent heat. Rule: high $T_R$, low $P_R$ → ideal gas; phase change or near the critical point → tables or Z-charts."
         },
         {
           "question": "Throttling through a valve is modeled as constant enthalpy. What buys that idealization, and what does the valve still irreversibly destroy?",
@@ -400,7 +400,7 @@
         },
         {
           "question": "Biot and Nusselt are both written hL/k — yet one decides whether a quench has internal gradients and the other reports convection strength. What's the actual difference, and how does mixing them up bite?",
-          "answer": "The k differs: $Bi = hL/k_{solid}$ compares external convection to conduction INSIDE the solid (the lumping decision); $Nu = hL/k_{fluid}$ is the dimensionless temperature gradient in the FLUID — it's how correlations deliver h, and it is never 'small enough to lump'. Plug the fluid's k into Bi and a water quench of steel looks lumpable when it badly isn't (k_water ≈ 0.6 vs k_steel ≈ 50 W/m·K — a ~100× error). Workflow: correlation → Nu → h, then Bi with the solid's k."
+          "answer": "The k differs: $Bi = hL/k_{solid}$ compares external convection to conduction INSIDE the solid (the lumping decision); $Nu = hL/k_{fluid}$ is the dimensionless temperature gradient in the FLUID — it's how correlations deliver h, and it is never 'small enough to lump'. Plug the fluid's k into Bi and the number is off by ~100× (k_water ≈ 0.6 vs k_steel ≈ 50 W/m·K): far too large, so even a genuinely lumpable part looks gradient-dominated. Workflow: correlation → Nu → h, then Bi with the solid's k."
         }
       ]
     },

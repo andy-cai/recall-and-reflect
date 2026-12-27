@@ -7,14 +7,19 @@ fall back (manual cards / self-grading).
 
 import json
 import re
+import threading
+import time
 from typing import Iterator, Optional
 
 import httpx
 from pydantic import BaseModel, Field
 
+from app.core.cloze import find_markers, validate_cloze
+
 from app.config import (
     CLOUD_MODEL_MARKERS, DEFAULT_GEN_STYLE, DEFAULT_MODEL, OLLAMA_BASE_URL,
-    OLLAMA_CONNECT_TIMEOUT, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, OLLAMA_TIMEOUT,
+    OLLAMA_CONNECT_TIMEOUT, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, OLLAMA_STATUS_TTL_S,
+    OLLAMA_STATUS_WAIT_S, OLLAMA_TIMEOUT,
 )
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
@@ -180,6 +185,10 @@ class PrettyText(BaseModel):
     text: str = Field(default="", description="the same text with math typeset as $...$ TeX")
 
 
+class Distractors(BaseModel):
+    distractors: list[str] = Field(default_factory=list, description="plausible but wrong answers")
+
+
 class FocusPlan(BaseModel):
     subjects: list[str] = Field(default_factory=list, description="existing subject names the user wants to prioritize")
     learning_ids: list[int] = Field(default_factory=list, description="ids of specific topics the user wants to prioritize")
@@ -215,17 +224,23 @@ show, one per line, each checkable at a glance: the axes and scales, the overall
 the landmarks (knees, peaks, intercepts, asymptotes), and where the picture stops being
 valid. The learner draws on nearby paper, then checks feature by feature."""
 
-_CARDS_SYSTEM = """You turn a short study conversation into spaced-repetition cards that test ACTIVE RECALL.
+_CARDS_SYSTEM = """You turn a study topic into spaced-repetition cards that test ACTIVE RECALL.
 
-Produce a focused set (aim for the number requested) mixing two types:
-- "basic": a {question, answer} testing one core idea, distinction, or application.
-- "cloze": a {source} that is ONE standalone sentence with {{c1::term}} markers
-  (1-2 markers, substantive terms only).
+Produce a focused set (aim for the number requested). Pick the type that fits each fact:
+- "basic": a {question, answer} for a mechanism, a condition, a distinction or an
+  application (why / how / when does it break). This is the default.
+- "cloze": a {source} for material best recalled word-for-word in context: a definition,
+  a formula, a named value, the members of a short list. The source is ONE standalone
+  sentence with the recalled part wrapped as {{c1::term}}. Use {{c1::…}} for the first
+  deletion and {{c2::…}} for a second, independent one (each number becomes its own
+  card); at most 3 deletions, substantive terms only, never articles or filler.
+  Example: "Hall-Petch: $\\sigma_y = \\sigma_0 + {{c1::k/\\sqrt{d}}}$, where $d$ is the {{c2::grain diameter}}."
 
 Rules: test the most important ideas, not trivia. Prefer the learner's own words and
-examples. Answers concise and unambiguous. Vary the cognitive angle (recall,
-application, contrast). NEVER copy the conversation, speaker labels, or multiple lines
-into a cloze source — it must be a single clean sentence. Output only the structured object.
+examples. Answers concise and unambiguous. Write math in $...$ TeX. The sentence around
+a deletion must not give the answer away. NEVER copy the notes wholesale, speaker
+labels, or multiple lines into a cloze source: it must be a single clean sentence.
+If nothing suits a cloze, write only basic cards. Output only the structured object.
 
 """ + _SKETCH_CLAUSE
 
@@ -371,9 +386,19 @@ it. Split granularly enough that each could be reviewed separately, but never in
 topics that aren't in the text. Output only the structured object."""
 
 
-ASSISTANT_SYSTEM = """You are Ask R&R, the helper inside Recall & Reflect, a local study app. Views: Today
+_DISTRACTOR_SYSTEM = """You write the WRONG options for a multiple-choice study question.
+
+Given a question and its correct answer, write the requested number of answers that are
+plausible to someone who half-remembers the material but are clearly incorrect: a common
+misconception, a reversed relationship, a neighbouring concept, a wrong number or cause.
+Match the correct answer's length, tone and level of detail so it does not stand out.
+Never restate or paraphrase the correct answer, never write "all/none of the above",
+and make each option different from the others. Output only the structured object."""
+
+
+ASSISTANT_SYSTEM = """You are Ask Recall, the helper inside Recall, a local study app. Views: Today
 (what's due, streak, focus), Reflect (write what you learned, answer follow-ups, save it
-as a topic with key ideas and a recall card), Recall (spaced-repetition review; "Just 3"
+as a topic with key ideas and a recall card), Review (spaced-repetition review; "Just 3"
 is a 60-second mini session; the evening session is a short wind-down before sleep;
 teach-back has the learner explain a solid topic to a confused student), Library (topics
 by subject), Stats (retention, streak, calibration), Settings. Focus marks subjects or
@@ -393,6 +418,10 @@ class LLMService:
         self.fast_preferred: str = ""   # optional smaller model for grading/classifying
         self.gen_style: str = DEFAULT_GEN_STYLE  # user-editable question/answer style
         self._resolved: Optional[str] = None
+        self._seen: list[str] = []       # the last model listing, for quick_status()
+        self._seen_at: Optional[float] = None
+        self._check: Optional[threading.Thread] = None
+        self._check_lock = threading.Lock()
 
     def set_gen_style(self, style: str) -> None:
         self.gen_style = (style or "").strip() or DEFAULT_GEN_STYLE
@@ -411,8 +440,9 @@ class LLMService:
         except Exception:
             return []
 
-    def resolve_model(self) -> Optional[str]:
-        models = self.local_models()
+    def resolve_model(self, models: Optional[list[str]] = None) -> Optional[str]:
+        if models is None:
+            models = self.local_models()
         if not models:
             self._resolved = None
             return None
@@ -425,8 +455,30 @@ class LLMService:
         return self._resolved
 
     def status(self) -> dict:
-        all_local = self.local_models()
-        model = self.resolve_model()
+        return self._status_from(self.local_models())
+
+    def quick_status(self) -> dict:
+        """status() for page loads: never holds a page up on Ollama.
+
+        Reuses the last listing while it is fresh; otherwise checks again in
+        the background and waits only briefly, so a stopped Ollama costs a
+        moment rather than a connection timeout per page."""
+        with self._check_lock:
+            stale = self._seen_at is None or time.monotonic() - self._seen_at > OLLAMA_STATUS_TTL_S
+            if stale and (self._check is None or not self._check.is_alive()):
+                self._check = threading.Thread(target=self._refresh_seen, daemon=True)
+                self._check.start()
+            check = self._check if stale else None
+        if check:
+            check.join(OLLAMA_STATUS_WAIT_S)
+        return self._status_from(self._seen)
+
+    def _refresh_seen(self) -> None:
+        self._seen = self.local_models()
+        self._seen_at = time.monotonic()
+
+    def _status_from(self, all_local: list[str]) -> dict:
+        model = self.resolve_model(all_local)
         return {
             "available": model is not None,
             "model": model,
@@ -595,7 +647,7 @@ class LLMService:
     # ---------- high-level features ----------
 
     def capture_followup_stream(self, history: list[dict]) -> Iterator[str]:
-        messages = [{"role": "system", "content": _CAPTURE_SYSTEM},
+        messages = [{"role": "system", "content": self._styled(_CAPTURE_SYSTEM)},
                     *fit_history(history, _INPUT_BUDGET)]
         yield from self._chat_stream(messages, temperature=0.6, num_predict=160, think=False)
 
@@ -609,11 +661,16 @@ class LLMService:
         out: list[dict] = []
         for c in result.cards:
             ctype = (c.type or "basic").strip().lower()
-            if ctype == "cloze" and not basic_only and c.source.strip():
+            if not basic_only and (ctype == "cloze" or (c.source.strip() and not c.question.strip())):
                 # a cloze is one sentence — drop any leaked transcript / extra lines
-                src = c.source.strip().split("\n")[0].strip()
-                if "{{c" in src:
+                src = normalize_cloze(c.source.strip().split("\n")[0])
+                if src:
                     out.append({"type": "cloze", "source": src})
+                    continue
+                # the model's cloze syntax was unusable: keep the fact as a basic card
+                fallback = cloze_to_basic(c.source, c.question, c.answer)
+                if fallback:
+                    out.append(fallback)
             elif c.question.strip() and c.answer.strip():
                 out.append({"type": "basic", "question": c.question.strip(), "answer": c.answer.strip()})
         if not out:
@@ -672,6 +729,19 @@ class LLMService:
         if verdict not in ("correct", "partial", "wrong"):
             verdict = "partial"
         return {"verdict": verdict, "missing": grade.missing.strip(), "poke": grade.poke.strip()}
+
+    def choice_distractors(self, question: str, answer: str, n: int = 3) -> list[str]:
+        """Wrong options for an Easy-session card that the library can't fill.
+        Local fast model only; this is never routed to the cloud."""
+        prompt = (f"Question:\n{question}\n\nCorrect answer:\n{clip_middle(answer, 800)}\n\n"
+                  f"Write {n} wrong option{'s' if n != 1 else ''}.")
+        messages = [
+            {"role": "system", "content": _DISTRACTOR_SYSTEM},
+            {"role": "user", "content": prompt},
+        ]
+        result = self._complete_json(messages, Distractors, temperature=0.6, num_predict=600,
+                                     fast=True, think=False)
+        return [d.strip() for d in result.distractors if d and d.strip()][:n]
 
     def suggest_subject(self, text: str, existing: list[str]) -> str:
         ex = ", ".join(existing) if existing else "(none yet)"
@@ -774,6 +844,37 @@ class LLMService:
         return out
 
 
+def normalize_cloze(source: str) -> Optional[str]:
+    """A model-written cloze source, made safe to store — or None if unusable.
+    Repairs the two slips small models make ({{c1:term}} with one colon, and
+    numbering that skips), then requires the app's own validation to pass and
+    some sentence to remain around the deletions."""
+    src = re.sub(r"\{\{\s*[cC](\d+)\s*:{1,2}\s*", r"{{c\1::", (source or "").strip())
+    if validate_cloze(src) is not None:
+        return None
+    markers = find_markers(src)
+    if len({m.index for m in markers}) > 3:
+        return None
+    outside = src
+    for m in reversed(markers):
+        outside = outside[:m.start] + outside[m.end:]
+    if len(re.sub(r"[\W_]+", "", outside)) < 8:      # the whole sentence was blanked
+        return None
+    renumber = {old: new for new, old in enumerate(sorted({m.index for m in markers}), 1)}
+    for m in reversed(markers):
+        body = src[m.start:m.end].split("::", 1)[1]
+        src = src[:m.start] + f"{{{{c{renumber[m.index]}::" + body + src[m.end:]
+    return src
+
+
+def cloze_to_basic(source: str, question: str = "", answer: str = "") -> Optional[dict]:
+    """Fallback for a cloze the model got wrong: use its question/answer if it
+    wrote them; otherwise there is nothing trustworthy to keep."""
+    if (question or "").strip() and (answer or "").strip():
+        return {"type": "basic", "question": question.strip(), "answer": answer.strip()}
+    return None
+
+
 def prompt_catalog() -> list[dict]:
     """Every system prompt the app uses, verbatim, with where it runs — the
     source for the Settings transparency panel. One source of truth: the
@@ -796,6 +897,12 @@ def prompt_catalog() -> list[dict]:
          "styled": True, "reasoning": "default",
          "what": "Turns the conversation into a few open recall questions.",
          "system": _CARDS_BASIC_SYSTEM},
+        {"id": "cards_more", "name": "Generate more (questions + cloze)", "runs": "main",
+         "cloud": False, "styled": True, "reasoning": "default",
+         "what": "Library › Generate more: open questions, plus fill-in-the-blank cards "
+                 "for definitions, formulas and lists. Cloze syntax is checked; a "
+                 "malformed one is kept as a plain question instead.",
+         "system": _CARDS_SYSTEM},
         {"id": "rubric_grade", "name": "Recall grading (rubric)", "runs": "fast", "cloud": False,
          "styled": False, "reasoning": "off",
          "what": "Checks your free recall against the topic's key ideas, one by one.",
@@ -804,6 +911,11 @@ def prompt_catalog() -> list[dict]:
          "styled": False, "reasoning": "off",
          "what": "Grades a card answer against its reference, then pokes at the gap.",
          "system": _GRADE_SYSTEM},
+        {"id": "distractors", "name": "Easy session options", "runs": "fast", "cloud": False,
+         "styled": False, "reasoning": "off",
+         "what": "Writes wrong options for a multiple-choice card, only when your own "
+                 "cards can't supply three. Never used for People.",
+         "system": _DISTRACTOR_SYSTEM},
         {"id": "drill", "name": "Drill cards", "runs": "main", "cloud": False,
          "styled": True, "reasoning": "default",
          "what": "Writes one focused question for an idea you've missed twice running.",
@@ -836,7 +948,7 @@ def prompt_catalog() -> list[dict]:
          "styled": False, "reasoning": "off",
          "what": "Maps 'prioritize my vibrations final' onto your actual subjects and topics.",
          "system": _FOCUS_SYSTEM},
-        {"id": "assistant", "name": "Ask R&R (Ctrl+K)", "runs": "main", "cloud": False,
+        {"id": "assistant", "name": "Ask Recall (Ctrl+K)", "runs": "main", "cloud": False,
          "styled": False, "reasoning": "off",
          "what": "Answers questions about your study data with read-only tools; "
                  "any change it suggests waits for your Confirm click.",

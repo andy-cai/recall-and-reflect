@@ -1,1 +1,1 @@
-"""Recall & Reflect — a local-first, effortful spaced-repetition app."""
+"""Recall — a local-first, effortful spaced-repetition app."""

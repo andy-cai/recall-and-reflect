@@ -6,7 +6,7 @@ import { el, clear, toast } from '../store.js';
 import { api } from '../api.js';
 import { navigate, refreshBadge } from '../app.js';
 import { indexTree, dotEl, barEl, barText, pct, legendEl, atlasEl, branchPanel,
-         untouchedLabel, STATE_LABEL } from '../knowledge.js';
+         untouchedLabel, STATE_LABEL, hasCards } from '../knowledge.js';
 
 const OPEN_KEY = 'rr-map-open';
 const MODE_KEY = 'rr-map-mode';
@@ -213,7 +213,7 @@ export async function mapView({ focusId = null } = {}) {
       linkInput, dl,
       el('button', { class: 'btn btn-primary sm', onClick: () => navigate('#/reflect?node=' + n.id) },
         n.learning_ids.length ? 'Add a topic in Reflect' : 'Cover in Reflect'),
-      agg.due > 0 ? el('button', { class: 'btn sm', onClick: () => navigate('#/recall?node=' + n.id) }, `Review · ${agg.due} due`) : null,
+      hasCards(agg) ? el('button', { class: 'btn sm', onClick: () => navigate('#/recall?node=' + n.id) }, agg.due > 0 ? `Review · ${agg.due} due` : 'Review early') : null,
       el('button', { class: 'btn sm', onClick: () => addItem(n.id, null, true) }, '+ Sub-item'),
       el('button', { class: 'btn sm' + (n.flag ? ' on-accent' : ''), title: 'Flag as lacking understanding',
         onClick: async () => { await api.mapUpdate(n.id, { flag: !n.flag }); reload(); } }, n.flag ? 'Flagged' : 'Flag'),

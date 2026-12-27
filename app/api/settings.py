@@ -1,4 +1,4 @@
-"""Settings + LLM status."""
+"""Settings, the prompt catalog and the cloud audit log."""
 
 import threading
 from typing import Optional
@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.config import DEFAULT_GEN_STYLE, DEFAULT_MODEL
 from app.db.repository import Repository
+from app.services import notify
 from app.services.cloud import get_cloud
 from app.services.llm import OllamaError, get_llm, prompt_catalog
 
@@ -19,17 +20,18 @@ router = APIRouter(prefix="/api", tags=["settings"])
 def get_settings():
     repo = Repository()
     llm = get_llm()
-    status = llm.status()
+    status = llm.quick_status()
     return {
         "daily_target": repo.get_daily_target(),
         "desired_retention": repo.get_desired_retention(),
         "new_per_day": repo.get_new_per_day(),
         "notifications": str(repo.get_setting("notifications", "1")) == "1",
+        "notifications_supported": notify.SUPPORTED,   # Windows toasts only
         "theme": repo.get_setting("theme", "dark"),
         "model": status["model"] or repo.get_setting("model", DEFAULT_MODEL),
         "fast_model": repo.get_setting("fast_model", ""),
         "gen_style": repo.get_setting("gen_style", DEFAULT_GEN_STYLE),
-        "cloud": {**get_cloud().status(), "models": get_cloud().available_models()},
+        "cloud": {**get_cloud().status(), "models": get_cloud().listed_models()},
         "llm": status,
     }
 
@@ -83,11 +85,6 @@ def update_settings(body: SettingsUpdate):
         get_cloud().set_model(body.cloud_model)
         repo.set_setting("cloud_model", get_cloud().model)
     return {"ok": True}
-
-
-@router.get("/llm/status")
-def llm_status():
-    return get_llm().status()
 
 
 @router.get("/prompts")

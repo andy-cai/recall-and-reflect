@@ -1,0 +1,436 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Transfer functions & block diagrams",
+   "question": "Closing a feedback loop moved a system's poles. Why is that the whole point of feedback control?",
+   "correct": "Closed-loop poles depend on controller gain via $1+GH=0$, so you can place them for speed, damping and stability.",
+   "distractors": [
+    "Closed-loop zeros depend on controller gain via $1+GH=0$, so you can place them for speed, damping and stability.",
+    "Feedback cancels the plant's poles outright, so the response is set only by the reference signal you command.",
+    "Pole movement just reflects higher DC gain, and DC gain alone is what fixes the speed, damping and stability."
+   ]
+  },
+  {
+   "topic": "Transfer functions & block diagrams",
+   "question": "Commanding a step UP makes the output dip DOWN first, then recover. What does that signature say about G(s), and why can't more gain fix the resulting sluggishness?",
+   "correct": "It has a right-half-plane zero; raising gain pulls closed-loop poles toward it, so bandwidth must stay below the zero.",
+   "distractors": [
+    "It has a right-half-plane pole; raising gain pulls closed-loop poles toward it, so bandwidth must stay below the pole.",
+    "It has a left-half-plane zero; its phase lead forces overshoot as gain rises, so bandwidth must stay below the zero.",
+    "It has a pure transport delay; raising gain shortens the delay but amplifies noise, so bandwidth is limited by noise."
+   ]
+  },
+  {
+   "topic": "Transfer functions & block diagrams",
+   "question": "A 6th-order servo model behaves almost exactly like a textbook 2nd-order system. When is that reduction legitimate, and what quietly invalidates it?",
+   "correct": "Valid when one complex pole pair dominates, others ~5× farther left; a nearby pole or zero invalidates it.",
+   "distractors": [
+    "Valid when all six poles share the same real part; a pole or zero far to the left of them invalidates it.",
+    "Valid when the extra poles sit ~5× closer to the origin than the pair; a distant fast pole invalidates it.",
+    "Valid when the model's DC gain matches a 2nd-order one; any change in steady-state gain invalidates it."
+   ]
+  },
+  {
+   "topic": "Standard responses & Bode plots",
+   "question": "From a recorded step response of a black box, how do you tell 1st-order from 2nd-order before any curve fitting — and then extract τ, or ζ and ω_n?",
+   "correct": "Initial slope: 1st order starts at maximum slope (τ = 63% time), 2nd order at zero slope (ζ from overshoot, $\\omega_d$ from ringing).",
+   "distractors": [
+    "Initial slope: 1st order starts at zero slope (τ = 63% time), 2nd order at maximum slope (ζ from overshoot, $\\omega_d$ from ringing).",
+    "Final value: 1st order settles below the input (τ = 50% time), 2nd order settles exactly (ζ from ringing period, $\\omega_n$ from overshoot).",
+    "Overshoot: 1st order overshoots once (τ = time of peak), 2nd order rings repeatedly (ζ from ringing period, $\\omega_n$ from overshoot)."
+   ]
+  },
+  {
+   "topic": "Standard responses & Bode plots",
+   "question": "Which 2nd-order systems show a resonant hump in the Bode magnitude, and what does the hump's height promise about the step response?",
+   "correct": "Only those with ζ < 0.707; a taller peak means lower damping, so larger step overshoot and longer ringing.",
+   "distractors": [
+    "Only those with ζ < 1; a taller peak means lower damping, so larger step overshoot and longer ringing.",
+    "Only those with ζ < 0.707; a taller peak means higher $\\omega_n$, so a faster step rise with the same overshoot.",
+    "Only those with ζ > 0.707; a taller peak means heavier damping, so smaller step overshoot and no ringing."
+   ]
+  },
+  {
+   "topic": "PID control",
+   "question": "After a large setpoint step, a PI temperature loop holds the heater at 100% long past the target, then overshoots wildly and takes ages to come back. Diagnose and name two fixes.",
+   "correct": "Integrator windup during saturation; clamp or freeze the integrator at the limits, or use back-calculation.",
+   "distractors": [
+    "Integral gain set too low; raise $K_i$ so the output leaves the limit sooner, or add setpoint feedforward.",
+    "Excessive proportional gain near crossover; cut $K_p$ until the ringing stops, or add a notch filter there.",
+    "Sensor lag hiding the true temperature; add derivative lead on the error, or raise $K_i$ to catch up faster."
+   ]
+  },
+  {
+   "topic": "PID control",
+   "question": "Why does a setpoint step make a PID's actuator slam momentarily when derivative acts on the error, and what is the standard implementation fix?",
+   "correct": "A step's derivative is an impulse, so the D term spikes; differentiate the measurement instead, and filter it.",
+   "distractors": [
+    "A step's derivative is an impulse, so the D term spikes; differentiate the setpoint instead, and raise $K_d$.",
+    "A step multiplies the error by $K_p$ instantly, so the P term spikes; halve the proportional gain, and filter it.",
+    "A step's integral is a ramp, so the I term surges; integrate the measurement instead, and reset it on each step."
+   ]
+  },
+  {
+   "topic": "PID control",
+   "question": "Adding integral action removed your steady-state error, but the loop now rings badly. What did the integrator do in frequency-domain terms, and which knobs restore damping?",
+   "correct": "It adds −90° of phase near crossover; lower $K_i$ to move its corner below crossover, or add derivative lead.",
+   "distractors": [
+    "It adds +90° of phase near crossover; raise $K_i$ to move its corner above crossover, or add derivative lead.",
+    "It lowers the DC gain of the loop; raise $K_p$ to restore the lost gain, or remove the derivative filtering.",
+    "It adds −180° of phase at all frequencies; lower $K_d$ to cut the extra lag, or raise $K_p$ past crossover."
+   ]
+  },
+  {
+   "topic": "PID control",
+   "question": "Ziegler-Nichols has you push the loop into sustained oscillation. What are K_u and P_u actually measuring about the plant?",
+   "correct": "$K_u$ is the gain that reaches the critical point (the gain margin); $P_u$ gives the frequency where phase is −180°.",
+   "distractors": [
+    "$K_u$ is the plant's DC gain (the steady-state ratio); $P_u$ gives the plant's dominant open-loop time constant.",
+    "$K_u$ is the gain at which phase margin is 45°; $P_u$ gives the frequency where the loop gain magnitude peaks.",
+    "$K_u$ is the actuator's saturation limit (the largest output); $P_u$ gives the plant's pure transport dead time."
+   ]
+  },
+  {
+   "topic": "Feedback stability: Routh & margins",
+   "question": "Gain margin vs phase margin: which one warns about an unmodeled transport delay, which about a hotter-than-expected actuator gain — and can one be healthy while the other is nearly zero?",
+   "correct": "Phase margin guards against delay, gain margin against excess gain; yes, one can be fine while the other is near zero.",
+   "distractors": [
+    "Gain margin guards against delay, phase margin against excess gain; yes, one can be fine while the other is near zero.",
+    "Phase margin guards against delay, gain margin against excess gain; no, a healthy one guarantees the other is healthy.",
+    "Gain margin guards against delay, phase margin against excess gain; no, a healthy one guarantees the other is healthy."
+   ]
+  },
+  {
+   "topic": "Feedback stability: Routh & margins",
+   "question": "Without a computer, how do you find the range of gain K that keeps 1 + K·G(s) stable, and what extra information appears at the K where stability is lost?",
+   "correct": "Routh array with K symbolic, first column all positive; at the limit the auxiliary equation gives the oscillation frequency.",
+   "distractors": [
+    "Routh array with K symbolic, first column alternating in sign; at the limit the top row gives the steady-state error.",
+    "Set every coefficient of the characteristic polynomial positive; at the limit the constant term gives the oscillation frequency.",
+    "Solve $G(s)=0$ for its zeros with K symbolic, keeping all in the LHP; at the limit the zero's real part gives the decay rate."
+   ]
+  },
+  {
+   "topic": "Feedback stability: Routh & margins",
+   "question": "Your model says the closed loop is stable with well-damped poles. Why demand 45° of phase margin instead of shipping with 5°?",
+   "correct": "Unmodeled delays, lags and drift eat phase near crossover, and PM ≈ 100ζ, so 5° means violent ringing.",
+   "distractors": [
+    "Phase margin sets steady-state error, and error ≈ 1/PM, so 5° means a large offset from the setpoint.",
+    "Sensor noise is amplified in proportion to 1/PM near crossover, so 5° means the actuator chatters itself hot.",
+    "Phase margin sets closed-loop bandwidth, and bandwidth ∝ PM, so 5° means a response far too slow to use."
+   ]
+  },
+  {
+   "topic": "Sampling, aliasing & frequency analysis",
+   "question": "A 60 Hz hum appears in data sampled at 100 Hz from a sensor with no 60 Hz content below 50 Hz. Where could it come from?",
+   "correct": "60 Hz mains pickup above Nyquist folds to |60 − 100| = 40 Hz, so an in-band tone can be an alias of interference.",
+   "distractors": [
+    "60 Hz mains pickup above Nyquist folds to 60 − 50 = 10 Hz, so an in-band tone can be an alias of interference.",
+    "60 Hz mains pickup above Nyquist is removed by sampling, so the tone must come from the sensor's own nonlinearity.",
+    "60 Hz mains pickup above Nyquist folds to 100 + 60 = 160 Hz, so only a digital low-pass after the ADC can remove it."
+   ]
+  },
+  {
+   "topic": "Sampling, aliasing & frequency analysis",
+   "question": "Nyquist promises 2× sampling suffices, yet digital control loops sample 10–30× their bandwidth. What two real-world effects eat the difference?",
+   "correct": "Real anti-alias filters need a transition band, and sample-and-hold delay of $T_s/2$ costs phase margin at crossover.",
+   "distractors": [
+    "Real ADCs need extra samples to gain bit resolution, and quantization noise of $T_s/2$ costs gain margin at crossover.",
+    "Spectral leakage needs a window of many samples per cycle, and FFT bin width $f_s/N$ must resolve the loop's crossover.",
+    "Nyquist's limit applies only to sine waves, and step inputs with $T_s/2$ rise times need ten or more harmonics captured."
+   ]
+  },
+  {
+   "topic": "Sampling, aliasing & frequency analysis",
+   "question": "An FFT of a clean 100.3 Hz sine sampled at 1 kHz smears energy across many bins instead of one spike. What happened, and what are the two fixes?",
+   "correct": "Spectral leakage from a non-integer number of cycles in the record; apply a window, or sample coherently so the tone hits a bin.",
+   "distractors": [
+    "Aliasing from a tone above the Nyquist frequency in the record; add an analog low-pass, or raise the sample rate past 2 kHz.",
+    "Quantization noise from too few ADC bits for the record; add dither, or average several spectra so the noise floor drops.",
+    "Spectral leakage from too high a sample rate for the tone; decimate the record, or zero-pad it so the tone hits a bin."
+   ]
+  },
+  {
+   "topic": "Filters & bandwidth",
+   "question": "You need an anti-alias filter for a DAQ channel, and separately a filter ahead of a waveform-fidelity measurement. Why Chebyshev for the first but Bessel for the second?",
+   "correct": "Chebyshev gives the steepest rolloff toward $f_s/2$; Bessel gives linear phase, so edges don't smear or ring.",
+   "distractors": [
+    "Chebyshev gives the flattest passband up to $f_s/2$; Bessel gives the steepest rolloff, so harmonics are removed.",
+    "Chebyshev gives linear phase up to $f_s/2$; Bessel gives the flattest passband, so amplitudes stay accurate.",
+    "Chebyshev gives zero passband ripple at $f_s/2$; Bessel gives the highest Q, so edges come out sharper."
+   ]
+  },
+  {
+   "topic": "Filters & bandwidth",
+   "question": "Cascading two passive RC low-pass stages gives a response notably worse than the product H₁·H₂ you computed. Why, and what are the two fixes?",
+   "correct": "The second stage loads the first, so they interact; buffer between them, or make stage two ~10× the impedance.",
+   "distractors": [
+    "The second stage loads the first, so they interact; swap their order, or make stage two ~10× lower impedance.",
+    "Component tolerances stack between stages; use 1% parts, or trim one resistor until the corner is correct.",
+    "The capacitors resonate with each other, so gain peaks; add series damping, or use unequal capacitor values."
+   ]
+  },
+  {
+   "topic": "R, L, C and impedance in the s-domain",
+   "question": "Why does interrupting current through a relay coil destroy a transistor switch without a flyback diode?",
+   "correct": "$v = L\\,di/dt$: forcing the current to stop makes a huge voltage spike that avalanches the transistor.",
+   "distractors": [
+    "$i = C\\,dv/dt$: the coil's winding capacitance dumps a huge current surge that melts the transistor.",
+    "$P = I^2R$: the coil's resistance drops at turn-off, so a huge current surge overheats the transistor.",
+    "$v = L\\,di/dt$: turn-off is slow, so the transistor lingers at a small steady voltage and overheats."
+   ]
+  },
+  {
+   "topic": "R, L, C and impedance in the s-domain",
+   "question": "Right after a switch closes (t = 0⁺) and again at DC steady state: what do you replace capacitors and inductors with, and what physical law licenses each swap?",
+   "correct": "At $0^+$: C holds its voltage, L holds its current (energy can't jump); at DC: C is open, L is a short.",
+   "distractors": [
+    "At $0^+$: C holds its current, L holds its voltage (charge can't jump); at DC: C is open, L is a short.",
+    "At $0^+$: C holds its voltage, L holds its current (energy can't jump); at DC: C is a short, L is open.",
+    "At $0^+$: C is open, L is a short (no current flows yet); at DC: C holds its current, L holds its voltage."
+   ]
+  },
+  {
+   "topic": "R, L, C and impedance in the s-domain",
+   "question": "At $\\omega_0 = 1/\\sqrt{LC}$ a series RLC looks like a plain resistor to the source — yet the capacitor may see many times the source voltage. How are both true?",
+   "correct": "$Z_L$ and $Z_C$ cancel, so the source sees only R; the peak current still makes $|V_C| = Q\\,V_{source}$ across each.",
+   "distractors": [
+    "$Z_L$ and $Z_C$ add in phase, so the source sees only R; the minimum current still makes $|V_C| = Q\\,V_{source}$.",
+    "$Z_L$ and $Z_C$ both go to zero, so the source sees only R; the capacitor then stores $|V_C| = V_{source}/Q$ across it.",
+    "$Z_L$ and $Z_C$ cancel, so the source sees an open circuit; no current flows, yet $|V_C| = Q^2\\,V_{source}$ builds up."
+   ]
+  },
+  {
+   "topic": "Circuit analysis & semiconductor models",
+   "question": "Why does the same amplifier topology give more gain per milliamp with a BJT than a MOSFET?",
+   "correct": "BJT $g_m = I_C/V_T$ beats MOSFET $g_m = 2I_D/V_{ov}$ because $V_T \\approx 26$ mV is far below a typical $V_{ov}$.",
+   "distractors": [
+    "BJT $g_m = \\beta I_C$ beats MOSFET $g_m = 2I_D/V_{ov}$ because current gain β ≈ 100 has no MOSFET counterpart.",
+    "BJT $g_m = I_C/V_T$ beats MOSFET $g_m = I_D/V_T$ because the BJT's input resistance $r_\\pi$ is far higher.",
+    "BJT $g_m = I_C/V_{BE}$ beats MOSFET $g_m = 2I_D/V_{th}$ because $V_{BE} \\approx 0.7$ V is below a typical threshold."
+   ]
+  },
+  {
+   "topic": "Circuit analysis & semiconductor models",
+   "question": "Thevenin and Norton encode identical information. When does each form make the analysis fall out naturally, and what two measurements pin down either one?",
+   "correct": "Thevenin suits series and loading problems, Norton parallel and node ones; $V_{oc}$ and $I_{sc}$ fix both, $R = V_{oc}/I_{sc}$.",
+   "distractors": [
+    "Thevenin suits parallel and node problems, Norton series and loading ones; $V_{oc}$ and $I_{sc}$ fix both, $R = I_{sc}/V_{oc}$.",
+    "Thevenin suits DC problems, Norton AC and transient ones; $V_{oc}$ and $I_{sc}$ fix both, $R = V_{oc} \\cdot I_{sc}$.",
+    "Thevenin suits voltage sources, Norton only current sources; $V_{oc}$ alone fixes both, since $R$ equals the load resistance."
+   ]
+  },
+  {
+   "topic": "Circuit analysis & semiconductor models",
+   "question": "Maximum power transfer says match $R_L = R_{th}$ — so why are power supplies designed with output impedance as near zero as possible?",
+   "correct": "Matching caps efficiency at 50% and only applies when $R_{th}$ is fixed; a supply wants $R_{th} \\ll R_L$ for stiff, efficient voltage.",
+   "distractors": [
+    "Matching caps efficiency at 100% and applies to any source; a supply wants $R_{th} \\ll R_L$ only to limit short-circuit current.",
+    "Matching caps efficiency at 50% and only applies at RF; a supply wants $R_{th} \\gg R_L$ so that load changes barely alter its current.",
+    "Matching caps load power at 25% of the source's and only applies to AC; a supply wants $R_{th} = 0$ to cancel reflections on its leads."
+   ]
+  },
+  {
+   "topic": "Op-amp circuits & the Wheatstone bridge",
+   "question": "Why mount a second 'dummy' strain gauge perpendicular to the active one and wire it into the adjacent bridge arm?",
+   "correct": "Both gauges see the same temperature drift, which cancels in adjacent arms; only the active one sees the strain.",
+   "distractors": [
+    "Both gauges see the same strain, which adds in adjacent arms; only the dummy one sees the temperature drift.",
+    "The dummy halves the current through the active gauge, which cuts self-heating; the strain signal is unchanged.",
+    "The dummy matches the amplifier's input impedance, which removes loading error; the strain signal is doubled."
+   ]
+  },
+  {
+   "topic": "Op-amp circuits & the Wheatstone bridge",
+   "question": "Quarter, half, and full bridge on a bending beam: rank the sensitivities, and explain which configurations cancel temperature drift and unwanted axial strain by construction.",
+   "correct": "Sensitivity 1 : 2 : 4; half and full bridges cancel temperature and axial strain, the quarter needs a dummy gauge.",
+   "distractors": [
+    "Sensitivity 1 : 2 : 4; only the quarter bridge cancels temperature and axial strain, the others need a dummy gauge.",
+    "Sensitivity 4 : 2 : 1; half and full bridges cancel temperature and axial strain, the quarter needs a dummy gauge.",
+    "Sensitivity 1 : 4 : 16; all three cancel temperature by construction, but only the full bridge cancels axial strain."
+   ]
+  },
+  {
+   "topic": "Op-amp circuits & the Wheatstone bridge",
+   "question": "An op-amp specs 1 MHz gain-bandwidth, yet your gain-of-1000 amplifier rolls off near 1 kHz. What's the budget rule, and the standard way to get more bandwidth at the same total gain?",
+   "correct": "Bandwidth ≈ GBW / gain, so $10^6/1000 = 1$ kHz; cascade two ×32 stages to get ~31 kHz each at the same total gain.",
+   "distractors": [
+    "Bandwidth ≈ GBW / gain, so $10^6/1000 = 1$ kHz; parallel two ×1000 stages to get ~2 kHz at the same total gain.",
+    "Bandwidth ≈ GBW / √gain, so $10^6/32 \\approx 31$ kHz is expected; the 1 kHz rolloff means stray capacitance to trim out.",
+    "Bandwidth ≈ GBW × gain up to the slew limit, so 1 kHz is slew-rate limiting; cut the feedback resistors tenfold to fix it."
+   ]
+  },
+  {
+   "topic": "Sensors: strain, temperature, motion, light",
+   "question": "Why can't you just measure a thermocouple's voltage with a meter and look up the temperature?",
+   "correct": "The reading is the difference between hot and reference junctions, so you must know the reference-junction temperature.",
+   "distractors": [
+    "The reading is the sum of the hot and reference junction EMFs, so you must halve it before using the lookup table.",
+    "The reading is nonlinear in the hot-junction temperature, so you must first linearize it with a bridge circuit.",
+    "The reading is too small for a meter's input impedance, so you must drive the junction with an excitation current."
+   ]
+  },
+  {
+   "topic": "Sensors: strain, temperature, motion, light",
+   "question": "Why does a piezoelectric accelerometer read steady gravity as zero, and what physics bounds each end of its usable frequency band?",
+   "correct": "Charge leaks through the input resistance (an RC high-pass); the low end is that RC corner, the high end the mass resonance.",
+   "distractors": [
+    "Charge leaks through the input resistance (an RC low-pass); the low end is the mass resonance, the high end that RC corner.",
+    "Gravity acts equally on mass and case (no net strain); the low end is cable noise, the high end the amplifier's slew rate.",
+    "The crystal responds only to velocity (a pure differentiator); the low end is thermal drift, the high end the sample rate."
+   ]
+  },
+  {
+   "topic": "Sensors: strain, temperature, motion, light",
+   "question": "Pick and defend a temperature sensor for: (a) a 1100°C furnace, (b) a ±0.01°C calibration bath reference, (c) a $0.10 over-temperature trip at 45°C.",
+   "correct": "(a) thermocouple for range, (b) platinum RTD for accuracy and stability, (c) thermistor for cheap, sharp sensitivity.",
+   "distractors": [
+    "(a) platinum RTD for range, (b) thermocouple for accuracy and stability, (c) thermistor for cheap, sharp sensitivity.",
+    "(a) thermocouple for range, (b) thermistor for accuracy and stability, (c) platinum RTD for cheap, sharp sensitivity.",
+    "(a) thermistor for range, (b) platinum RTD for accuracy and stability, (c) thermocouple for cheap, sharp sensitivity."
+   ]
+  },
+  {
+   "topic": "MOSFET switching & gate drive",
+   "question": "A MOSFET runs cool switching at 10 kHz but burns up at 500 kHz with the same load current and the same R_DS(on). Where is the new heat coming from, and what are the levers?",
+   "correct": "Switching loss ≈ $\\frac{1}{2}VI(t_r+t_f)f_s$ scales with frequency; use faster gate drive, lower $Q_g$, or lower $f_s$.",
+   "distractors": [
+    "Conduction loss $I^2R_{DS(on)}$ scales with frequency; use a lower-resistance device, a heatsink, or lower $f_s$.",
+    "Body-diode loss $V_f I$ scales with duty cycle; use a Schottky across the FET, more dead-time, or a higher $f_s$.",
+    "Gate-oxide leakage $V_{gs}I_g$ scales with frequency; use a lower gate voltage, a gate resistor, or a higher $Q_g$."
+   ]
+  },
+  {
+   "topic": "MOSFET switching & gate drive",
+   "question": "Why does a perfectly healthy power MOSFET overheat when its gate is driven straight from a 3.3 V microcontroller pin, even at modest switching frequency?",
+   "correct": "3.3 V only partly enhances the FET, and a few mA into $Q_g$ makes slow edges that dwell in the linear region.",
+   "distractors": [
+    "3.3 V overdrives the gate oxide, and a few mA into $Q_g$ makes fast edges that ring and overshoot the drain.",
+    "3.3 V fully enhances the FET, but the pin's leakage current flows through the channel and adds to the load.",
+    "3.3 V only partly enhances the FET, but the pin's fast edges couple through $C_{gd}$ and avalanche the drain."
+   ]
+  },
+  {
+   "topic": "MOSFET switching & gate drive",
+   "question": "During turn-on the gate voltage ramps, then mysteriously flattens at a plateau before rising again. What's happening during the flat part, and why do designers care so much about it?",
+   "correct": "Gate current is all charging $C_{gd}$ while the drain swings; the plateau is the V×I overlap that sets switching loss.",
+   "distractors": [
+    "Gate current is all charging $C_{gs}$ while the channel forms; the plateau is the threshold delay before any current flows.",
+    "Gate current is zero while the driver hits its current limit; the plateau is the dead-time that prevents shoot-through.",
+    "Gate current is diverted into the body diode as it recovers; the plateau is the conduction loss $I^2R_{DS(on)}$ building."
+   ]
+  },
+  {
+   "topic": "Switching DC-DC converters",
+   "question": "A 12 V → 3.3 V rail at 2 A: compare what a linear regulator and a buck converter each do with the unwanted 8.7 V, and name the cases where the linear is still the right call.",
+   "correct": "Linear burns 8.7 V × 2 A = 17.4 W (η ≈ 27%); the buck averages via L and C at ~90%; linear wins for tiny currents or quiet rails.",
+   "distractors": [
+    "Linear burns 3.3 V × 2 A = 6.6 W (η ≈ 73%); the buck averages via L and C at ~90%; linear wins for high currents or large step-downs.",
+    "Linear burns 8.7 V × 2 A = 17.4 W (η ≈ 27%); the buck burns the same in its inductor; linear wins whenever efficiency matters.",
+    "Linear stores the 8.7 V in its output capacitor (η ≈ 100%); the buck dumps it in the diode at ~50%; linear wins for battery loads."
+   ]
+  },
+  {
+   "topic": "Switching DC-DC converters",
+   "question": "Walk through how a boost converter produces a HIGHER voltage than its input — where does the extra voltage physically come from, and why can't D → 1 give unlimited output?",
+   "correct": "The inductor's current can't stop, so it drives the switch node above $V_{in}$; parasitic resistance collapses $V_o$ as D → 1.",
+   "distractors": [
+    "The capacitor's charge pumps up each cycle, so it stacks on top of $V_{in}$; diode breakdown voltage clamps $V_o$ as D → 1.",
+    "The inductor's current can't stop, so it drives the switch node above $V_{in}$; volt-second balance caps $V_o$ at $2V_{in}$ as D → 1.",
+    "The inductor acts as a step-up transformer of turns ratio $1/D$; switching frequency limits then cap $V_o$ as D → 1."
+   ]
+  },
+  {
+   "topic": "Transformers & per-unit",
+   "question": "A 60 Hz transformer is plugged into a 50 Hz line at its rated voltage. Nothing about the voltage changed — so why does it hum, overheat, and possibly fail?",
+   "correct": "Flux ∝ V/f, so 50 Hz forces 20% more flux, saturating the core and spiking magnetizing current and core loss.",
+   "distractors": [
+    "Flux ∝ V·f, so 50 Hz gives 17% less flux, starving the core and forcing extra load current and copper loss.",
+    "Leakage reactance ∝ f, so 50 Hz cuts it by 17%, letting far more load current flow and raising copper loss.",
+    "Eddy loss ∝ 1/f², so 50 Hz raises it 44% with flux unchanged, heating the laminations and making them buzz."
+   ]
+  },
+  {
+   "topic": "Transformers & per-unit",
+   "question": "Transformer efficiency peaks at the load where copper loss equals core loss. Why there — and why do utilities deliberately place that peak well below nameplate?",
+   "correct": "Fixed core loss and load² copper loss minimize loss per watt when equal; transformers mostly run at 30–50% load.",
+   "distractors": [
+    "Fixed copper loss and load² core loss minimize loss per watt when equal; transformers mostly run at 30–50% load.",
+    "Fixed core loss and load² copper loss minimize total loss when equal; a low peak leaves margin for fault currents.",
+    "Core and copper losses cancel each other's reactive power when equal; a low peak keeps the core out of saturation."
+   ]
+  },
+  {
+   "topic": "Transformers & per-unit",
+   "question": "Three voltage levels, two transformers, one fault to analyze. What bookkeeping does per-unit erase, and what sanity check does it hand you for free?",
+   "correct": "It erases the turns-ratio $N^2$ reflections between voltage levels; values outside narrow pu bands flag data errors.",
+   "distractors": [
+    "It erases the leakage impedances of the transformers entirely; values that sum to 1.0 pu confirm the fault current.",
+    "It erases the difference between real and reactive power flows; values below 1.0 pu flag undersized equipment.",
+    "It erases the need for a common MVA base across voltage levels; values that match in ohms flag consistent data."
+   ]
+  },
+  {
+   "topic": "Induction & synchronous machines",
+   "question": "Why can't an induction motor ever reach synchronous speed, even unloaded?",
+   "correct": "At synchronous speed there is no slip, so no rotor current is induced and torque is zero; it settles just below.",
+   "distractors": [
+    "At synchronous speed back-EMF equals the supply voltage, so stator current is zero; friction holds it just below.",
+    "At synchronous speed the rotor current peaks, so rotor copper loss limits the speed; it settles just below.",
+    "At synchronous speed the rotor poles lock to the field, so torque angle is zero; load inertia pulls it just below."
+   ]
+  },
+  {
+   "topic": "Induction & synchronous machines",
+   "question": "Induction vs synchronous machine: where does each rotor get its field, which one can't start across the line by itself, and which one can fix your plant's power factor — why?",
+   "correct": "Induction: field induced by slip, self-starting; synchronous: supplied field, can't self-start, overexcited it sources VARs.",
+   "distractors": [
+    "Induction: field induced by slip, can't self-start; synchronous: supplied field, self-starting, underexcited it sources VARs.",
+    "Induction: field supplied by DC excitation, self-starting; synchronous: field induced by slip, can't self-start, it absorbs VARs.",
+    "Induction: field induced by slip, self-starting, overexcited it sources VARs; synchronous: supplied field, always lagging PF."
+   ]
+  },
+  {
+   "topic": "Induction & synchronous machines",
+   "question": "Why must a VFD lower voltage in lockstep with frequency below base speed, and what changes about available torque above base speed?",
+   "correct": "Flux ∝ V/f, so constant V/f keeps rated flux and torque; above base speed flux weakens and torque falls as ~1/ω.",
+   "distractors": [
+    "Flux ∝ V·f, so constant V/f keeps rated current and power; above base speed flux rises and torque grows as ~ω.",
+    "Slip ∝ V/f, so constant V/f keeps slip at zero; above base speed torque stays at rated while power falls as ~1/ω.",
+    "Flux ∝ V/f, so constant V/f keeps rated flux and torque; above base speed V keeps rising and torque stays rated."
+   ]
+  },
+  {
+   "topic": "DC machines, drives & microcontroller buses",
+   "question": "Why is PWM drastically more efficient than driving a motor with a linear (resistive) voltage regulator?",
+   "correct": "The PWM transistor is either fully on (V ≈ 0) or off (I = 0), so V·I ≈ 0; a linear pass element drops voltage at full current.",
+   "distractors": [
+    "The PWM transistor delivers a lower peak current than a linear one, so $I^2R$ in the motor windings falls with duty cycle.",
+    "The PWM transistor stays in its linear region at reduced V and I, so V·I is halved; a linear pass element sees both in full.",
+    "The PWM transistor returns the unused voltage to the supply as reactive power; a linear pass element can't store that energy."
+   ]
+  },
+  {
+   "topic": "DC machines, drives & microcontroller buses",
+   "question": "Why does a brushed DC motor draw many times its rated current at stall, and what two design consequences follow for the drive electronics?",
+   "correct": "Back-EMF is zero at stall, so only R limits current; drivers must survive or limit it, and a current limit is a torque limit.",
+   "distractors": [
+    "Back-EMF is maximum at stall, so it adds to the supply; drivers must clamp the voltage, and a voltage limit is a torque limit.",
+    "Winding inductance vanishes at stall, so only R limits current; drivers must switch faster, and a frequency limit is a torque limit.",
+    "Back-EMF is zero at stall, so torque is zero too; drivers must boost the voltage to restart, and a current limit is a speed limit."
+   ]
+  },
+  {
+   "topic": "DC machines, drives & microcontroller buses",
+   "question": "Pick the bus and defend it: (a) one fast ADC streaming samples continuously, (b) twelve slow sensors sharing a two-wire harness, (c) a debug console to a laptop.",
+   "correct": "(a) SPI: fast, clocked, chip-select; (b) I2C: addressed devices share two wires; (c) UART: async point-to-point to a terminal.",
+   "distractors": [
+    "(a) I2C: fast, clocked, chip-select; (b) SPI: addressed devices share two wires; (c) UART: async point-to-point to a terminal.",
+    "(a) UART: fast, clocked, chip-select; (b) I2C: addressed devices share two wires; (c) SPI: async point-to-point to a terminal.",
+    "(a) SPI: fast, clocked, chip-select; (b) UART: addressed devices share two wires; (c) I2C: async point-to-point to a terminal."
+   ]
+  }
+ ]
+}

@@ -23,6 +23,8 @@ function barChart(items, accessor, labeler) {
   return bars;
 }
 
+const fmtSecs = (x) => x < 60 ? `${Math.round(x)}s` : `${Math.floor(x / 60)}m ${Math.round(x % 60)}s`;
+
 export async function render() {
   const s = await api.stats();
   const view = el('div', { class: 'view' });
@@ -31,7 +33,8 @@ export async function render() {
 
   view.append(el('div', { class: 'tiles' },
     el('div', { class: 'tile' }, el('div', { class: 'n' }, String(s.totals.reviews)), el('div', { class: 'l' }, 'total reviews')),
-    el('div', { class: 'tile' }, el('div', { class: 'n good' }, s.retention_30 == null ? '·' : s.retention_30 + '%'), el('div', { class: 'l' }, 'retention · 30d')),
+    el('div', { class: 'tile' }, el('div', { class: 'n good' }, s.retention_30 == null ? '·' : s.retention_30 + '%'), el('div', { class: 'l' }, `retention · 30d · target ${Math.round(s.desired_retention * 100)}%`)),
+    el('div', { class: 'tile' }, el('div', { class: 'n' }, s.median_seconds == null ? '·' : fmtSecs(s.median_seconds)), el('div', { class: 'l' }, 'median per card · 30d')),
     el('div', { class: 'tile' }, el('div', { class: 'n' }, String(s.streak)), el('div', { class: 'l' }, 'day streak')),
     el('div', { class: 'tile' }, el('div', { class: 'n accent' }, s.consistency + '%'), el('div', { class: 'l' }, 'consistency · 14d')),
     el('div', { class: 'tile' }, el('div', { class: 'n' }, String(s.totals.cards)), el('div', { class: 'l' }, 'cards')),
@@ -94,6 +97,19 @@ export async function render() {
         ` (right ${Math.round(hot.accuracy * 100)}% of ${hot.n}). Slow down before revealing there.`));
     }
     view.append(panel);
+  }
+
+  // retention per subject: where the target is and isn't being met
+  const subs = (s.by_subject || []).filter(r => r.reviews > 0);
+  if (subs.length) {
+    view.append(el('div', { class: 'card', style: { marginTop: '16px' } },
+      el('div', { class: 'row spread', style: { marginBottom: '14px' } },
+        el('div', { class: 'eyebrow' }, 'Retention by subject · 30d'),
+        el('span', { class: 'muted', style: { fontSize: '12px' } }, 'reviews · retention')),
+      ...subs.map(r => el('div', { class: 'row spread', style: { marginBottom: '6px', fontSize: '13.5px' } },
+        el('span', { class: 'soft' }, r.subject),
+        el('span', { class: 'muted' },
+          `${r.reviews} · ${r.retention == null ? '–' : Math.round(r.retention * 100) + '%'}`)))));
   }
 
   // heatmap (full year)

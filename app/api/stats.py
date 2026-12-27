@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter
 
+from app.config import EXAM_SHOW_DAYS
 from app.db.repository import Repository
 from app.services.llm import get_llm
 
@@ -40,6 +41,7 @@ def today():
     by_day = repo.activity_by_day(365)
     return {
         "due": repo.get_due_count(),
+        "new_waiting": repo.new_topics_waiting(),
         "reviews_today": repo.reviews_today(),
         "daily_target": repo.get_daily_target(),
         "streak": _streak(by_day),
@@ -49,7 +51,10 @@ def today():
         "at_risk": repo.at_risk_cards(3),
         "focus": repo.focus_summary(),
         "gap_days": repo.days_since_last_activity(),
-        "llm": get_llm().status(),
+        "leeches": repo.leech_count(),
+        "exams": [{"subject": s["name"], "date": s["exam_date"], "days": s["exam_days"],
+                   "due": s["due"]} for s in repo.upcoming_exams(EXAM_SHOW_DAYS)],
+        "llm": get_llm().quick_status(),
     }
 
 
@@ -72,4 +77,6 @@ def stats():
         "consistency": _consistency(activity),
         "desired_retention": repo.get_desired_retention(),
         "calibration": repo.calibration(90),
+        "by_subject": repo.retention_by_subject(30),
+        "median_seconds": repo.median_review_seconds(30),
     }

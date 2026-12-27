@@ -1,4 +1,4 @@
-/* Recall & Reflect — design system
+/* Recall — design system
    Neutral surfaces, one accent, generous whitespace, keyboard-first. */
 
 /* Default theme: warm dark-green earth tones. A range of deep greens for the
@@ -256,10 +256,10 @@ textarea.input { min-height: 92px; line-height: 1.5; }
 .q-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
   box-shadow: var(--shadow); padding: 40px 36px; text-align: center; }
 .q-card .src { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
-.q-card .q { font-size: 23px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+.q-card .q { font-size: 23px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; white-space: pre-wrap; }
 .a-reveal { margin-top: 16px; padding: 22px; border-radius: var(--radius); background: var(--good-weak);
   border: 1px solid color-mix(in srgb, var(--good) 22%, transparent); text-align: center; }
-.a-reveal .a { font-size: 19px; font-weight: 560; }
+.a-reveal .a { font-size: 19px; font-weight: 560; white-space: pre-wrap; }
 .a-reveal .lbl { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--good); text-transform: uppercase; margin-bottom: 6px; }
 
 .confidence { display: flex; gap: 8px; justify-content: center; margin: 18px 0 6px; }
@@ -292,6 +292,22 @@ textarea.input { min-height: 92px; line-height: 1.5; }
 .rate-btn.easy:hover { border-color: var(--easy); background: var(--easy-weak); }
 .rate-btn .name.again { color: var(--again); } .rate-btn .name.hard { color: var(--hard); }
 .rate-btn .name.good { color: var(--good); } .rate-btn .name.easy { color: var(--easy); }
+
+/* Easy session: four options to pick from (answers can run to several sentences) */
+.choice-list { display: grid; gap: 10px; margin-top: 18px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 14px 16px; border-radius: 13px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit;
+  font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+.choice:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }
+.choice .key { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 620; }
+.choice .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.choice:disabled { cursor: default; }
+.choice.out { opacity: .4; }
+.choice.right { border-color: var(--good); background: var(--good-weak); }
+.choice.right .key { background: var(--good); color: #10210d; }
+.choice.wrong { border-color: var(--again); background: var(--again-weak); }
+.choice.wrong .key { background: var(--again); color: #2b0f06; }
 
 /* AI-suggested rating (Enter takes it; 1–4 always work) */
 .rate-btn { position: relative; }
@@ -557,7 +573,7 @@ textarea.input { min-height: 92px; line-height: 1.5; }
   .ms-margin { border-left: none; padding-left: 0; border-top: 1px dashed var(--border); padding-top: 12px; }
 }
 
-/* ================= Ask R&R (command-bar helper) ================= */
+/* ================= Ask Recall (command-bar helper) ================= */
 .nav-ask .nav-kbd { margin-left: auto; font-size: 10px; padding: 0 5px; opacity: .8; }
 .ask-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center;
   align-items: flex-start; padding: min(12vh, 110px) 16px 16px;

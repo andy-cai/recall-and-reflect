@@ -1,0 +1,456 @@
+{
+ "format": "recall-and-reflect/choices",
+ "version": 1,
+ "items": [
+  {
+   "topic": "Probability distributions & hypothesis testing",
+   "question": "Why use the t-distribution instead of z for a 5-sample tensile test, and what does it cost you?",
+   "correct": "σ estimated from 5 points is itself noisy, so t's fatter tails cover it; the cost is wider intervals and larger critical values.",
+   "distractors": [
+    "Five points cannot be assumed normal, so t drops the normality assumption; the cost is lower power against skewed alternatives.",
+    "σ estimated from 5 points is biased high, so t's thinner tails correct it; the cost is narrower intervals and more false alarms.",
+    "The mean of 5 points is itself biased, so t's shifted centre corrects it; the cost is an offset in every critical value."
+   ]
+  },
+  {
+   "topic": "Probability distributions & hypothesis testing",
+   "question": "Your incoming-inspection test passes a bad lot. Type I or Type II error — and why doesn't tightening α from 0.05 to 0.01 fix it?",
+   "correct": "Type II: α only caps false alarms on good lots, and tightening it raises β at a fixed sample size.",
+   "distractors": [
+    "Type I: α caps exactly this error, but 0.01 needs a larger sample before the tighter limit takes effect.",
+    "Type II: β is set by the sample size alone, so moving α either way leaves the miss rate unchanged.",
+    "Type I: tightening α lowers it, but the gain is cancelled because β rises by the very same amount."
+   ]
+  },
+  {
+   "topic": "Linear algebra: transforms & solving systems",
+   "question": "Your code solves Ax = b for a thousand different b vectors with the same A. Why is factoring once (LU) the right move — and why is forming A⁻¹ explicitly still wrong?",
+   "correct": "LU pays $O(n^3)$ once, then $O(n^2)$ per b; an explicit $A^{-1}$ costs the same but destroys sparsity and amplifies rounding error.",
+   "distractors": [
+    "LU pays $O(n^2)$ once, then $O(n)$ per b; an explicit $A^{-1}$ costs $O(n^3)$ per b and so is slower for every right-hand side.",
+    "LU pays $O(n^3)$ once, then $O(n^2)$ per b; an explicit $A^{-1}$ needs $O(n^3)$ per multiply, so it never amortizes at all.",
+    "LU pays $O(n^3)$ for every b but stays accurate; an explicit $A^{-1}$ is cheaper per solve yet exists only for symmetric A."
+   ]
+  },
+  {
+   "topic": "Linear algebra: transforms & solving systems",
+   "question": "When does an iterative solver (Jacobi/Gauss-Seidel) beat Gaussian elimination, and what property of A underwrites convergence?",
+   "correct": "On large sparse systems where $O(n^3)$ work and fill-in are unaffordable; diagonal dominance guarantees convergence.",
+   "distractors": [
+    "On small dense systems where pivoting costs dominate the elimination; a nonzero determinant guarantees convergence.",
+    "On large sparse systems where $O(n^3)$ work and fill-in are unaffordable; a symmetric sparsity pattern guarantees convergence.",
+    "On ill-conditioned systems where elimination's rounding error blows up; a nonzero diagonal guarantees convergence."
+   ]
+  },
+  {
+   "topic": "Linear algebra: transforms & solving systems",
+   "question": "Rotation and scaling are plain matrix multiplies, but translation isn't. What do homogeneous coordinates change to fix that, and what does it buy a robotics or graphics pipeline?",
+   "correct": "Appending w = 1 makes translation a linear shear one dimension up, so rotate, scale and translate compose into one 4×4 product.",
+   "distractors": [
+    "Appending w = 0 makes translation a rotation one dimension up, so every transform becomes orthogonal and inverts by transposing.",
+    "Dividing by w normalises every point to unit length, so translation becomes a scaling and the transforms commute in any order.",
+    "Appending w = 1 makes translation a linear shear one dimension up, so the 4×4 products commute and chain order stops mattering."
+   ]
+  },
+  {
+   "topic": "Eigenvalues, eigenvectors & factorizations",
+   "question": "Why does repeatedly multiplying a random vector by A converge to the dominant eigenvector?",
+   "correct": "In the eigenbasis each multiply scales component i by $\\lambda_i$, so ratios $(\\lambda_i/\\lambda_1)^k \\to 0$ and the dominant term wins out.",
+   "distractors": [
+    "In the eigenbasis each multiply scales component i by $1/\\lambda_i$, so ratios $(\\lambda_1/\\lambda_i)^k \\to 0$ and the smallest term wins out.",
+    "Each multiply orthogonalises the vector against the smaller eigenvectors, so after n steps only the dominant direction is left over.",
+    "Each multiply adds $\\lambda_i$ to component i, so gaps $k(\\lambda_1 - \\lambda_i)$ grow linearly and the dominant term slowly pulls ahead."
+   ]
+  },
+  {
+   "topic": "Eigenvalues, eigenvectors & factorizations",
+   "question": "Eigendecomposition vs SVD — when does eigendecomposition stop being an option, and what does the SVD guarantee that it can't?",
+   "correct": "It needs a square matrix and can still be defective; the SVD exists for any matrix, with orthogonal U, V and real σ ≥ 0.",
+   "distractors": [
+    "It needs a symmetric matrix and fails otherwise; the SVD exists for any square matrix, with orthogonal U, V and σ of either sign.",
+    "It needs a full-rank matrix and fails if singular; the SVD exists for any matrix, with triangular U, V and complex σ in general.",
+    "It needs a square matrix and can still be defective; the SVD exists only for full-rank matrices and returns the eigenvalues squared."
+   ]
+  },
+  {
+   "topic": "Eigenvalues, eigenvectors & factorizations",
+   "question": "Why do principal stresses always come out real, with mutually perpendicular directions — never complex?",
+   "correct": "The stress tensor is symmetric, and real symmetric matrices always have real eigenvalues and orthogonal eigenvectors.",
+   "distractors": [
+    "The stress tensor is positive definite, and such matrices always have positive eigenvalues and orthogonal eigenvectors.",
+    "The stress tensor is 3×3, and odd-sized real matrices always have real eigenvalues and mutually orthogonal eigenvectors.",
+    "The deviatoric stress tensor is traceless, and traceless real matrices always have real eigenvalues and orthogonal eigenvectors."
+   ]
+  },
+  {
+   "topic": "Approximation: Taylor, Fourier, Laplace, Lagrangian",
+   "question": "When does the Lagrangian approach beat Newton for deriving equations of motion?",
+   "correct": "With constraints and awkward geometry: generalized coordinates respect the constraints, so workless constraint forces never appear.",
+   "distractors": [
+    "With friction and other dissipation: energy bookkeeping in $L = T - U$ absorbs non-conservative forces, so they never appear.",
+    "With unconstrained particles in Cartesian axes: the energy route removes the need for free-body diagrams of applied forces.",
+    "With impacts and other discontinuities: $L = T - U$ conserves momentum automatically, so impulsive forces never need finding."
+   ]
+  },
+  {
+   "topic": "Approximation: Taylor, Fourier, Laplace, Lagrangian",
+   "question": "Laplace vs Fourier — they look like the same integral. Which questions does each answer, and when does using Fourier flatly fail?",
+   "correct": "Fourier gives steady-state response per frequency; Laplace adds transients, ICs and stability; Fourier fails on unstable or transient problems.",
+   "distractors": [
+    "Fourier gives transient response from the ICs; Laplace gives steady-state response per frequency; Fourier fails on purely periodic inputs.",
+    "Fourier gives steady-state response per frequency; Laplace adds nonlinear and time-varying systems; Fourier fails once superposition breaks.",
+    "Fourier handles continuous-time signals; Laplace handles sampled discrete-time ones; Fourier fails whenever the signal is not band-limited."
+   ]
+  },
+  {
+   "topic": "Approximation: Taylor, Fourier, Laplace, Lagrangian",
+   "question": "The small-angle pendulum has an amplitude-independent period thanks to sin θ ≈ θ. How big can θ get before the lie matters, and how do you know without solving the full problem?",
+   "correct": "Check the first neglected Taylor term: relative error is ~$\\theta^2/6$, about 1% at 14° and 4% at 30°.",
+   "distractors": [
+    "Check the first neglected Taylor term: relative error is ~$\\theta^3/6$, about 1% at 22° and 4% at 36°.",
+    "Check the first neglected Taylor term: relative error is ~$\\theta^2/2$, about 1% at 8° and 4% at 16°.",
+    "Check the first neglected Taylor term: relative error is ~$\\theta/6$, about 1% at 3° and 4% at 14°."
+   ]
+  },
+  {
+   "topic": "Vector calculus: the big theorems",
+   "question": "A force field lets you skip the line integral entirely and just difference a potential. What quick test certifies that — and what's the topological catch?",
+   "correct": "Check $\\nabla\\times F = 0$; but curl-free only proves a potential on a simply connected domain, since loops around a hole can still do work.",
+   "distractors": [
+    "Check $\\nabla\\cdot F = 0$; but divergence-free only proves a potential on a bounded domain, since flux can still escape to infinity.",
+    "Check $\\nabla\\times F = 0$; but curl-free only proves a potential where F is also divergence-free, since sources make work path-dependent.",
+    "Check $\\nabla^2 F = 0$; but harmonic only proves a potential on a convex domain, since loops near a concave edge can still do work."
+   ]
+  },
+  {
+   "topic": "Vector calculus: the big theorems",
+   "question": "How does the divergence theorem turn 'mass is conserved' from a statement about control volumes into a PDE — and why is the same trick behind heat and Maxwell's equations?",
+   "correct": "It turns surface flux into a volume integral of $\\nabla\\cdot(\\rho V)$; holding for every volume forces the integrands to match pointwise.",
+   "distractors": [
+    "It turns surface flux into a line integral of $\\nabla\\times(\\rho V)$; holding for every loop forces the circulation to vanish pointwise.",
+    "It turns surface flux into a volume integral of $\\nabla\\cdot(\\rho V)$; shrinking to steady state then lets the time derivative be dropped.",
+    "It turns the volume's mass into a surface integral of $\\nabla(\\rho V)$; holding on every surface forces the gradient to vanish pointwise."
+   ]
+  },
+  {
+   "topic": "Vector calculus: the big theorems",
+   "question": "A field has zero divergence everywhere. What does that guarantee about flux through any closed surface, and which physical fields live under this rule?",
+   "correct": "Net flux through every closed surface is zero; incompressible flow and magnetic fields obey it.",
+   "distractors": [
+    "Net circulation around every closed loop is zero; incompressible flow and magnetic fields obey it.",
+    "Net flux through every closed surface is zero; gravitational and electrostatic fields obey it.",
+    "Net flux through every closed surface is constant; compressible flow and electric fields obey it."
+   ]
+  },
+  {
+   "topic": "Solving ODEs & classic PDEs",
+   "question": "Why does the heat equation smooth a jagged initial temperature profile almost instantly, while the wave equation preserves a jagged pulse?",
+   "correct": "Heat modes decay as $e^{-\\alpha k^2 t}$, so high-k features die first; wave modes only oscillate, so all frequencies persist.",
+   "distractors": [
+    "Heat modes decay as $e^{-\\alpha t/k^2}$, so low-k features die first; wave modes only oscillate, so all frequencies persist.",
+    "Heat modes decay as $e^{-\\alpha k t}$, so every feature dies alike; wave modes decay as $e^{-ckt}$, but far more slowly.",
+    "Heat modes travel at speed $\\alpha k$, so high-k features disperse first; wave modes travel at one speed c, so shapes survive."
+   ]
+  },
+  {
+   "topic": "Solving ODEs & classic PDEs",
+   "question": "Before solving anything, the characteristic roots already tell you the shape of a linear ODE's response. Decode each case: real negative, complex pair, repeated, any root with positive real part.",
+   "correct": "Real negative: decay; complex pair: oscillation in an $e^{\\sigma t}$ envelope; repeated: $te^{rt}$; positive real part: unbounded growth.",
+   "distractors": [
+    "Real negative: oscillation; complex pair: pure decay at rate ω; repeated: $te^{rt}$; positive real part: unbounded growth.",
+    "Real negative: decay; complex pair: oscillation in an $e^{\\omega t}$ envelope; repeated: resonance; positive real part: slower decay.",
+    "Real negative: decay; complex pair: oscillation in an $e^{\\sigma t}$ envelope; repeated: $t^2e^{rt}$; positive real part: a steady offset."
+   ]
+  },
+  {
+   "topic": "Solving ODEs & classic PDEs",
+   "question": "In separation of variables, why do the boundary conditions — not the PDE — decide which sines and cosines appear, and what role does the initial condition play?",
+   "correct": "BCs select the surviving eigenfunctions and allowed k's; the PDE sets each mode's time evolution; the IC sets the mode amplitudes.",
+   "distractors": [
+    "BCs select the surviving eigenfunctions but allow any k; the PDE sets each mode's time evolution; the IC sets the allowed k's.",
+    "BCs select the surviving eigenfunctions and allowed k's; the PDE sets the mode amplitudes; the IC sets each mode's time evolution.",
+    "BCs select the surviving eigenfunctions and allowed k's; the PDE sets each mode's time evolution; the IC sets each mode's decay rate."
+   ]
+  },
+  {
+   "topic": "Numerical methods: root finding & ODE integration",
+   "question": "Newton finds the root in 5 iterations where bisection needs 50 — why would you ever bisect?",
+   "correct": "Newton is fast only near the root, needs $f'$ and can diverge or cycle; bisection cannot fail once a sign change is bracketed.",
+   "distractors": [
+    "Newton is fast only for polynomials, needs $f''$ and can stall; bisection converges quadratically once a sign change is bracketed.",
+    "Newton is fast everywhere but needs $f'$ at double cost per step; bisection is cheaper overall because it needs no evaluations of f.",
+    "Newton is fast only near the root, needs $f'$ and can diverge or cycle; bisection cannot fail from any two starting points at all."
+   ]
+  },
+  {
+   "topic": "Numerical methods: root finding & ODE integration",
+   "question": "Your explicit ODE integration blows up unless the step is absurdly small, yet the solution it eventually produces is smooth and boring. Name the disease and the cure.",
+   "correct": "Stiffness: an already-decayed fast mode still caps the explicit step; cure it with an implicit method such as backward Euler or BDF.",
+   "distractors": [
+    "Stiffness: an already-decayed fast mode still caps the explicit step; cure it with an adaptive explicit method such as RK45.",
+    "Round-off growth: accumulated truncation error swamps the answer; cure it with a higher-precision explicit method and smaller steps.",
+    "Chaos: sensitivity to initial conditions amplifies every step error; cure it with a symplectic method such as leapfrog or Verlet."
+   ]
+  },
+  {
+   "topic": "Numerical methods: root finding & ODE integration",
+   "question": "RK4 costs four function evaluations per step to Euler's one. When is that 4× a bargain, and what problem does it NOT fix?",
+   "correct": "On smooth problems, where error falls as h⁴ rather than h; it does not fix stiffness, since RK4 is still explicit.",
+   "distractors": [
+    "On stiff problems, where its larger stability region allows big steps; it does not fix smooth problems, where Euler is as accurate.",
+    "On smooth problems, where error falls as h² rather than h; it does not fix energy drift, since RK4 is still an implicit method.",
+    "On discontinuous forcing, where four slope samples average out the jump; it does not fix accuracy, since error still falls as h."
+   ]
+  },
+  {
+   "topic": "Least squares & regression",
+   "question": "A fit reports R² = 0.97. Give two distinct ways it can still be worthless for prediction.",
+   "correct": "Overfitting, since R² rises with every added parameter; or a wrong model shape whose bias only the residual plot reveals.",
+   "distractors": [
+    "Underfitting, since R² falls with every added parameter; or a small sample whose noise only a larger R² would reveal.",
+    "Measurement noise, since R² counts noise as explained variance; or outliers, which always push R² below its true value.",
+    "Collinearity, since R² is undefined for correlated inputs; or a large sample, which inflates R² whatever the fit quality."
+   ]
+  },
+  {
+   "topic": "Least squares & regression",
+   "question": "Your residual plot funnels — small scatter at low x, large at high x. What assumption broke, and what does it poison?",
+   "correct": "Constant error variance broke: coefficients stay unbiased, but confidence intervals, p-values and prediction bands are wrong.",
+   "distractors": [
+    "Constant error variance broke: coefficients become biased, but confidence intervals, p-values and prediction bands stay valid.",
+    "Independence of errors broke: coefficients stay unbiased, but the fitted slope and intercept are no longer unique solutions.",
+    "Linearity of the model broke: coefficients become biased, so a higher-order polynomial term is needed to flatten the residuals."
+   ]
+  },
+  {
+   "topic": "Optimization fundamentals",
+   "question": "Why does gradient descent zig-zag down a long narrow valley, and what property of the problem sets how bad it gets?",
+   "correct": "The negative gradient points mostly across the valley, not along it; the Hessian's condition number sets how bad it gets.",
+   "distractors": [
+    "The negative gradient points along the valley but each step is too short; the Hessian's determinant sets how bad it gets.",
+    "The negative gradient points mostly across the valley, not along it; the number of design variables sets how bad it gets.",
+    "The negative gradient is tangent to the contours rather than normal to them; the Hessian's trace sets how bad it gets."
+   ]
+  },
+  {
+   "topic": "Optimization fundamentals",
+   "question": "At a constrained optimum, why must ∇f be parallel to ∇g? Argue it from what a non-parallel component would let you do.",
+   "correct": "Any component of $-\\nabla f$ tangent to the constraint is a feasible direction that still decreases f, so the point wasn't optimal.",
+   "distractors": [
+    "Any component of $-\\nabla f$ normal to the constraint is a feasible direction that still decreases f, so the point wasn't optimal.",
+    "Any component of $\\nabla g$ tangent to the constraint would change g along the surface, so the constraint wasn't actually satisfied.",
+    "Any component of $-\\nabla f$ tangent to the constraint makes the Hessian indefinite there, so the point was a saddle of f itself."
+   ]
+  },
+  {
+   "topic": "Optimization fundamentals",
+   "question": "What does certifying a problem as convex buy you that a million random restarts never can?",
+   "correct": "A proof: every local minimum is global, so one converged run certifies optimality; restarts only sample basins.",
+   "distractors": [
+    "A speed-up: every start reaches a minimum faster, so one run costs less; restarts still certify optimality eventually.",
+    "A proof: the minimum is unique and interior, so no constraint can be active at it; restarts only sample basins.",
+    "A bound: every local minimum lies within a known gap of the global one, so any run is near-optimal; restarts add nothing."
+   ]
+  },
+  {
+   "topic": "Design of experiments",
+   "question": "OFAT tuned temperature, then time, and declared both 'optimal' — yet the factorial shows that combined setting is poor. What did OFAT miss, mechanically?",
+   "correct": "The interaction: temperature's effect was measured only at baseline time, but it reverses or shrinks at the other time level.",
+   "distractors": [
+    "The replication: temperature's effect was measured only once, so its noise swamped the real and separate effect of time.",
+    "The curvature: temperature's effect was measured at only two levels, but the true optimum sits midway between those levels.",
+    "The aliasing: temperature's effect was confounded with time's, because OFAT changes both factors together in every run."
+   ]
+  },
+  {
+   "topic": "Design of experiments",
+   "question": "Why randomize run order even when you're confident nothing changes over the day?",
+   "correct": "Any drift would otherwise land on the factor effect as bias; randomizing scatters it into the error term as honest noise.",
+   "distractors": [
+    "Any drift would otherwise inflate the error term as noise; randomizing removes the drift so the effects come out exact.",
+    "Any interaction would otherwise be aliased with a main effect; randomizing separates them without needing extra runs.",
+    "Any known nuisance such as batch would otherwise go unmodelled; randomizing gives it its own stratum in the analysis."
+   ]
+  },
+  {
+   "topic": "Design of experiments",
+   "question": "A half-fraction 2^(k−1) design cuts the run count in half — when is that nearly free, and what exactly did you pay?",
+   "correct": "You paid in aliases: effects are confounded in pairs; it is nearly free when high-order interactions are implausible.",
+   "distractors": [
+    "You paid in replication: error can no longer be estimated; it is nearly free when the main effects are all negligible.",
+    "You paid in aliases: effects are confounded in pairs; it is nearly free when the two-factor interactions dominate.",
+    "You paid in precision: every effect's variance quadruples; it is nearly free when run order has been fully randomized."
+   ]
+  },
+  {
+   "topic": "Atomic structure, bonding & periodic trends",
+   "question": "Why does silicon conduct better when heated while copper conducts worse?",
+   "correct": "Silicon gains exponentially more carriers across its band gap; copper's carrier count is fixed, and phonon scattering cuts mobility.",
+   "distractors": [
+    "Silicon gains mobility as phonons assist carrier hopping; copper loses carriers as heat excites electrons out of its conduction band.",
+    "Silicon's band gap widens with heat, freeing more carriers; copper's band gap opens with heat, trapping its conduction electrons.",
+    "Silicon gains exponentially more carriers across its band gap; copper's carriers thermally recombine, and mobility is unchanged."
+   ]
+  },
+  {
+   "topic": "Atomic structure, bonding & periodic trends",
+   "question": "Ionic and metallic crystals are both held together by strong electrostatic attraction. Why do metals bend while salts shatter?",
+   "correct": "Metallic bonds are nondirectional, so planes can slide; ionic slip brings like charges face-to-face, so the crystal cleaves.",
+   "distractors": [
+    "Metallic bonds are far weaker than ionic ones, so planes slide easily; ionic bonds are too strong for slip, so cracks grow instead.",
+    "Metallic bonds are directional, so planes lock then slide; ionic slip brings unlike charges face-to-face, so the crystal cleaves.",
+    "Metals contain dislocations, so planes can slide; ionic crystals contain no dislocations at all, so the crystal can only cleave."
+   ]
+  },
+  {
+   "topic": "Organic chemistry & reaction kinetics essentials",
+   "question": "Your accelerated battery test runs at 60°C instead of 25°C. Using Arrhenius logic with Ea ≈ 0.5 eV, roughly what acceleration factor are you claiming — and what's the catch?",
+   "correct": "About 10× (rate doubles per ~10°C over 35°C); the catch is assuming the same failure mechanism dominates at both temperatures.",
+   "distractors": [
+    "About 3.5× (rate rises linearly, 10% per °C); the catch is assuming the cells sat at full state of charge at both temperatures.",
+    "About 2.4× (rate scales with the ratio 60/25); the catch is assuming the activation energy is known to within a few percent.",
+    "About 1000× (rate doubles per ~3.5°C over 35°C); the catch is assuming the same failure mechanism dominates at both temperatures."
+   ]
+  },
+  {
+   "topic": "Organic chemistry & reaction kinetics essentials",
+   "question": "A catalyst makes a reaction a million times faster yet leaves the final equilibrium mixture untouched. How can both be true?",
+   "correct": "It lowers $E_a$, raising forward and reverse rates by the same factor, so $K = k_f/k_r$ is unchanged.",
+   "distractors": [
+    "It lowers $E_a$ for the forward step only, but is consumed before equilibrium, so $K = k_f/k_r$ is restored.",
+    "It lowers ΔG of reaction, raising the forward rate, but products inhibit it until K returns to its old value.",
+    "It raises the collision factor A rather than lowering $E_a$, and A cancels out of $K = k_f/k_r$ exactly."
+   ]
+  },
+  {
+   "topic": "Magnetism in materials",
+   "question": "Transformer cores and permanent magnets are both 'magnetic iron alloys' — why does each need the OPPOSITE hysteresis loop, and what does choosing wrong cost?",
+   "correct": "Cores cycle the loop constantly and its area is heat per cycle, so narrow; magnets must resist demagnetizing fields, so wide.",
+   "distractors": [
+    "Cores need high remanence to store flux between cycles, so wide; magnets must avoid eddy-current heating in service, so narrow.",
+    "Cores cycle the loop constantly and its area is energy delivered per cycle, so wide; magnets hold a static field, so narrow.",
+    "Cores must saturate early to limit the current, so narrow; magnets need high permeability to follow applied fields, so wide."
+   ]
+  },
+  {
+   "topic": "Magnetism in materials",
+   "question": "Heating a magnet past its Curie temperature erases it. What is thermal energy actually defeating, and what kind of magnetism survives above Tc?",
+   "correct": "Thermal energy beats the exchange coupling that holds neighboring spins parallel; the material becomes an ordinary paramagnet.",
+   "distractors": [
+    "Thermal energy breaks the pairing of electron spins inside each atom; the material is left as an ordinary weak diamagnet.",
+    "Thermal energy beats the domain-wall pinning that holds the domains aligned; the material stays ferromagnetic but unmagnetized.",
+    "Thermal energy beats the exchange coupling that holds neighboring spins parallel; the material loses all response to fields."
+   ]
+  },
+  {
+   "topic": "Magnetism in materials",
+   "question": "Liquid oxygen sticks between magnet poles; liquid nitrogen pours straight through. What does that reveal about their electrons?",
+   "correct": "O2 has two unpaired electrons, making it paramagnetic; N2 has every electron paired, so it is weakly diamagnetic.",
+   "distractors": [
+    "O2 has every electron paired, making it diamagnetic; N2 has three unpaired electrons, so it is strongly paramagnetic.",
+    "O2 has two unpaired electrons, making it ferromagnetic; N2 has one unpaired electron, so it is weakly paramagnetic.",
+    "O2 has a permanent electric dipole, making it field-attracted; N2 is nonpolar, so it does not respond to the magnet."
+   ]
+  },
+  {
+   "topic": "GD&T & dimensional inspection",
+   "question": "A hole's position tolerance is 0.1 @ MMC. The hole comes in 0.05 larger than its smallest allowed size. What position tolerance does it actually get, and why is that legitimate?",
+   "correct": "0.15: the bonus equals the departure from MMC, because a bigger hole tolerates more location error and still assembles.",
+   "distractors": [
+    "0.05: the departure from MMC is subtracted, because a bigger hole leaves less material and so needs tighter location.",
+    "0.10: the stated tolerance is fixed, because size and position are independent and are each checked on their own.",
+    "0.20: the bonus is twice the departure from MMC, because the diametral zone grows on both sides of the hole axis."
+   ]
+  },
+  {
+   "topic": "GD&T & dimensional inspection",
+   "question": "Two inspectors measure the same part to the same drawing and disagree pass/fail — one seated the part on datum B first. Why does datum ORDER change the answer?",
+   "correct": "Datums remove degrees of freedom in sequence (3, 2, 1 points), so seating B first tips the real, imperfect part differently.",
+   "distractors": [
+    "Datums are all fitted simultaneously by least squares, so seating B first changes only which inspector's gauge error dominates.",
+    "Datums remove degrees of freedom in sequence (1, 2, 3 points), so seating B first leaves the primary with too few contacts.",
+    "Datums set the tolerance values rather than the setup, so seating B first applies the secondary's looser limit to every feature."
+   ]
+  },
+  {
+   "topic": "FEA in practice: connections, mesh, nonlinearity",
+   "question": "Your mesh-refinement study shows stress at a corner climbing 15% per refinement without leveling off. What's happening and what are the two honest responses?",
+   "correct": "A singularity at a sharp corner: model the real fillet and converge on it, or assess by stress at a characteristic distance.",
+   "distractors": [
+    "A singularity at a sharp corner: keep refining until the rise is under 5%, or report the value from the finest mesh you ran.",
+    "A poor-quality mesh at the corner: switch to higher-order elements and converge, or average the nodal stresses over the corner.",
+    "A rigid-body mode at the corner: add a soft spring to ground and converge, or report the stress from the coarsest mesh you ran."
+   ]
+  },
+  {
+   "topic": "FEA in practice: connections, mesh, nonlinearity",
+   "question": "Your bolted-bracket model uses bonded contact at every interface and the deflection matches the hand calc. Why can the stresses near the joints still be badly wrong?",
+   "correct": "Bonded faces carry tension and shear where real ones separate and slip, so local bolt, prying and bearing loads are fiction.",
+   "distractors": [
+    "Bonded faces carry no shear where real ones grip by friction, so local bolt loads are overpredicted and the joint looks weak.",
+    "Bonded faces add contact nonlinearity where real ones stay linear, so local stresses depend on load step and never converge.",
+    "Bonded faces transfer load only through the bolt shanks, so local bearing stress is right but global stiffness is too low."
+   ]
+  },
+  {
+   "topic": "FEA in practice: connections, mesh, nonlinearity",
+   "question": "Applying a remote load through a rigid connection vs a deformable one — when does 'rigid' lie, and how does the lie show up?",
+   "correct": "When the attached hardware isn't much stiffer than the part: artificial stiffness, fake stress concentrations, too-small deflections.",
+   "distractors": [
+    "When the attached hardware is much stiffer than the part: artificial flexibility, smeared stress peaks, too-large deflections.",
+    "When the load is applied far from the attached face: lost bending moment, missing connection stress, too-large deflections.",
+    "When the attached hardware isn't much stiffer than the part: artificial flexibility, hidden stress concentrations, too-large deflections."
+   ]
+  },
+  {
+   "topic": "Design methodology toolkit",
+   "question": "Why does a Pugh matrix score concepts as +/−/same against a DATUM concept instead of rating each on an absolute scale — what failure mode does that prevent?",
+   "correct": "People compare more reliably than they rate, so relative scoring prevents false precision and weight-gaming.",
+   "distractors": [
+    "People anchor on whichever concept is shown first, so scoring against a datum prevents order effects and groupthink.",
+    "People inflate scores for their own concepts, so scoring against a datum prevents bias by hiding who proposed what.",
+    "People cannot agree on criteria weights, so relative scoring prevents arguments by removing weights from the matrix."
+   ]
+  },
+  {
+   "topic": "Design methodology toolkit",
+   "question": "Your brainstorm dies because every idea gets critiqued the moment it's spoken. Which tool fixes this, and what's the mechanism?",
+   "correct": "Six Thinking Hats: everyone uses the same thinking mode at once, so critique is scheduled for after idea generation.",
+   "distractors": [
+    "Six Thinking Hats: each person is assigned a different thinking mode, so critics and generators balance out in real time.",
+    "Pugh matrix: every idea is scored against a datum concept at once, so critique becomes structured rather than spontaneous.",
+    "SWOT analysis: ideas are sorted into four quadrants as they arise, so critique is confined to the weaknesses quadrant."
+   ]
+  },
+  {
+   "topic": "Design methodology toolkit",
+   "question": "What does the QFD 'roof' add that a plain weighted requirements list cannot — and when does that matter?",
+   "correct": "A correlation matrix between engineering characteristics, exposing conflicting targets; key when subsystems own the conflicts.",
+   "distractors": [
+    "A correlation matrix between customer needs and engineering characteristics, setting target weights; key when needs outnumber targets.",
+    "A benchmark matrix of competitors against customer needs, exposing market gaps; key when the product enters a crowded segment.",
+    "A correlation matrix between customer needs, exposing duplicated requirements; key when the survey returned overlapping answers."
+   ]
+  },
+  {
+   "topic": "Tolerance stacks: RSS & Monte Carlo",
+   "question": "A 6-part stack fits fine per RSS but assemblies fail at 8× the predicted rate. The parts measure in-tolerance. What assumptions probably broke?",
+   "correct": "Independence and centering: same-lot parts are correlated and processes run mean-shifted, so RSS cancellation collapses.",
+   "distractors": [
+    "Normality and sample size: six parts are too few for the central limit theorem, so RSS overstates the stack's true spread.",
+    "Linearity and gauge error: in-tolerance readings hide measurement bias, so the real parts are out of tolerance after all.",
+    "Chain length and sigma level: RSS is only valid up to four contributors, so longer stacks must be summed linearly."
+   ]
+  },
+  {
+   "topic": "Tolerance stacks: RSS & Monte Carlo",
+   "question": "Worst-case vs RSS on a stack of six equal contributors: RSS allows each part ~2.4× more tolerance. Where does that factor come from, and when must you give it back?",
+   "correct": "Worst-case sums while RSS adds in quadrature, a ratio of $\\sqrt{n}$; give it back for short, correlated, shifted or safety-critical stacks.",
+   "distractors": [
+    "Worst-case sums while RSS adds in quadrature, a ratio of $\\sqrt{n}$; give it back for long, independent, well-centered or low-cost stacks.",
+    "Worst-case multiplies while RSS sums the tolerances, a ratio of $\\sqrt{n}$; give it back for nonlinear, angular or trigonometric stacks.",
+    "Worst-case sums while RSS takes the largest tolerance, a ratio of $\\sqrt{n}$; give it back for stacks with one dominant contributor."
+   ]
+  }
+ ]
+}

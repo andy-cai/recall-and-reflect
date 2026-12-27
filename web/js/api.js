@@ -37,6 +37,9 @@ export async function* streamText(url, body) {
   }
 }
 
+export const EXPORT_JSON_URL = '/api/data/export';
+export const EXPORT_CSV_URL = '/api/data/export.csv';
+
 export const api = {
   // dashboards
   today: () => jfetch('GET', '/api/today'),
@@ -45,17 +48,26 @@ export const api = {
   // settings + llm
   getSettings: () => jfetch('GET', '/api/settings'),
   updateSettings: (b) => jfetch('PUT', '/api/settings', b),
-  llmStatus: () => jfetch('GET', '/api/llm/status'),
   prompts: () => jfetch('GET', '/api/prompts'),
   cloudLog: () => jfetch('GET', '/api/cloud/log'),
   clearCloudLog: () => jfetch('POST', '/api/cloud/log/clear'),
 
+  // your data: exports are plain downloads (EXPORT_JSON_URL / EXPORT_CSV_URL)
+  dataStatus: () => jfetch('GET', '/api/data/status'),
+  backupNow: () => jfetch('POST', '/api/data/backup'),
+  restoreData: (doc, replace = false) => jfetch('POST', '/api/data/restore' + (replace ? '?replace=1' : ''), doc),
+  importChoices: (doc) => jfetch('POST', '/api/data/choices', doc),
+  schedulerFit: () => jfetch('GET', '/api/scheduler/fit'),
+  runSchedulerFit: () => jfetch('POST', '/api/scheduler/fit'),
+  resetSchedulerFit: () => jfetch('POST', '/api/scheduler/fit/reset'),
+
   // capture
-  captureCards: (transcript, n = 4, use_cloud = false) => jfetch('POST', '/api/capture/cards', { transcript, n, use_cloud }),
-  captureIdeas: (transcript, use_cloud = false) => jfetch('POST', '/api/capture/ideas', { transcript, use_cloud }),
+  // `cloud` = { use_cloud, subject, private }: the server refuses the cloud for People/private topics
+  captureCards: (transcript, n = 4, cloud = {}) => jfetch('POST', '/api/capture/cards', { transcript, n, ...cloud }),
+  captureIdeas: (transcript, cloud = {}) => jfetch('POST', '/api/capture/ideas', { transcript, ...cloud }),
   prettify: (text) => jfetch('POST', '/api/capture/prettify', { text }),
   captureSubject: (transcript) => jfetch('POST', '/api/capture/subject', { transcript }),
-  followupStream: (messages, use_cloud = false) => streamText('/api/capture/followup', { messages, use_cloud }),
+  followupStream: (messages, cloud = {}) => streamText('/api/capture/followup', { messages, ...cloud }),
 
   // subjects
   subjects: () => jfetch('GET', '/api/subjects'),
@@ -63,6 +75,8 @@ export const api = {
   assignSubjects: (assignments) => jfetch('POST', '/api/subjects/assign', { assignments }),
   subjectCounts: (name) => jfetch('GET', '/api/subjects/counts?name=' + encodeURIComponent(name || '')),
   deleteSubject: (subject) => jfetch('POST', '/api/subjects/delete', { subject }),
+  setSubjectExam: (subject, date) => jfetch('POST', '/api/subjects/exam', { subject, date }),   // date null clears
+  leeches: () => jfetch('GET', '/api/cards/leeches'),
 
   // starter curriculum (seed decks)
   seedStatus: () => jfetch('GET', '/api/seeds/status'),
@@ -116,7 +130,7 @@ export const api = {
   mapStarters: () => jfetch('GET', '/api/map/starters'),
   mapForLearning: (id) => jfetch('GET', `/api/map/learning/${id}`),
 
-  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null } = {}) => {
+  queue: ({ tag = null, learning_id = null, subject = null, limit = null, focus = null, mode = null, node = null, easy = false, ahead = false } = {}) => {
     const p = new URLSearchParams();
     if (node) p.set('node', node);
     if (tag) p.set('tag', tag);
@@ -125,6 +139,8 @@ export const api = {
     if (limit) p.set('limit', limit);
     if (focus) p.set('focus', '1');
     if (mode) p.set('mode', mode);
+    if (easy) p.set('easy', '1');
+    if (ahead) p.set('ahead', '1');
     const qs = p.toString();
     return jfetch('GET', '/api/review/queue' + (qs ? `?${qs}` : ''));
   },
@@ -146,10 +162,11 @@ export const api = {
   focusClear: () => jfetch('POST', '/api/focus/clear'),
   setPriority: (id, priority) => jfetch('POST', `/api/learnings/${id}/priority`, { priority }),
   grade: (question_id, recall) => jfetch('POST', '/api/review/grade', { question_id, recall }),
+  choices: (question_id) => jfetch('GET', `/api/review/choices?question_id=${question_id}`),
   answer: (b) => jfetch('POST', '/api/review/answer', b),
-  undo: () => jfetch('POST', '/api/review/undo'),
+  undo: (review_id) => jfetch('POST', '/api/review/undo', { review_id }),
 
-  // Ask R&R (local helper): ask reads + proposes; confirm executes one write
+  // Ask Recall (local helper): ask reads + proposes; confirm executes one write
   assistantAsk: (message, history = []) => jfetch('POST', '/api/assistant/ask', { message, history }),
   assistantConfirm: (tool, args) => jfetch('POST', '/api/assistant/confirm', { tool, args }),
 };

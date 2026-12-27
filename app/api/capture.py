@@ -1,5 +1,7 @@
 """Reflect (capture) endpoints: streaming follow-up questions + card generation."""
 
+from typing import Optional
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
@@ -17,15 +19,45 @@ class Msg(BaseModel):
     content: str
 
 
-class FollowupReq(BaseModel):
+class CloudIntent(BaseModel):
+    """What the cloud gate needs to know. A Reflect session has no saved topic
+    yet, so the request states what the topic is going to be."""
+    use_cloud: bool = False          # Reflect's per-session Gemini switch
+    subject: Optional[str] = None    # the subject typed so far
+    private: bool = False            # the topic will be saved private
+
+
+class FollowupReq(CloudIntent):
     messages: list[Msg]
-    use_cloud: bool = False   # Reflect's per-session engineering-mode switch
 
 
-class CardsReq(BaseModel):
+class CardsReq(CloudIntent):
     transcript: str
     n: int = 4
-    use_cloud: bool = False
+
+
+def cloud_gate(req: CloudIntent) -> tuple[bool, Optional[JSONResponse]]:
+    """The server-side wall in front of every capture call that could reach
+    Gemini. Returns (use the cloud?, refusal).
+
+    - A People or private topic asking for the cloud is refused with a 403,
+      exactly like the card-rewrite endpoint; nothing is sent anywhere.
+    - Cloud assist switched off (or no key) on the server: the request is
+      answered by the local model, whatever the client asked for.
+    Past this gate, CloudAssist._generate still redacts saved People names and
+    records the request in the audit log."""
+    if not req.use_cloud:
+        return False, None
+    is_people = (req.subject or "").strip().lower() == "people"
+    if is_people or req.private:
+        return False, JSONResponse(
+            {"error": ("People topics never leave this machine. Switch Reflect to Private."
+                       if is_people else
+                       "This topic is private and never leaves this machine. Switch Reflect to Private.")},
+            status_code=403)
+    if not get_cloud().status()["ready"]:
+        return False, None
+    return True, None
 
 
 @router.post("/followup")
@@ -34,10 +66,14 @@ def followup(req: FollowupReq):
     cloud mode (explicit, per-session) returns the full text in one body."""
     history = [{"role": m.role, "content": m.content} for m in req.messages]
 
-    if req.use_cloud:
+    use_cloud, refusal = cloud_gate(req)
+    if refusal:
+        return refusal
+    if use_cloud:
         try:
             text = get_cloud().followup(history, get_llm().gen_style)
-            return StreamingResponse(iter([text]), media_type="text/plain; charset=utf-8")
+            return StreamingResponse(iter([text]), media_type="text/plain; charset=utf-8",
+                                     headers={"X-RR-Source": "cloud"})
         except CloudError:
             pass   # fall through to the local model
 
@@ -52,16 +88,21 @@ def followup(req: FollowupReq):
         except OllamaError:
             return
 
-    return StreamingResponse(gen(), media_type="text/plain; charset=utf-8")
+    return StreamingResponse(gen(), media_type="text/plain; charset=utf-8",
+                             headers={"X-RR-Source": "local"})
 
 
 @router.post("/cards")
 def cards(req: CardsReq):
     """Generate draft cards from the capture conversation."""
     n = max(1, min(8, req.n))
-    if req.use_cloud:
+    use_cloud, refusal = cloud_gate(req)
+    if refusal:
+        return refusal
+    if use_cloud:
         try:
-            return {"cards": get_cloud().generate_cards(req.transcript, n, get_llm().gen_style)}
+            return {"cards": get_cloud().generate_cards(req.transcript, n, get_llm().gen_style),
+                    "source": "cloud"}
         except CloudError:
             pass   # fall through to the local model
     llm = get_llm()
@@ -71,20 +112,23 @@ def cards(req: CardsReq):
         generated = llm.generate_cards(req.transcript, n=n, basic_only=True)
     except OllamaError as e:
         return JSONResponse({"error": str(e)}, status_code=502)
-    return {"cards": generated}
+    return {"cards": generated, "source": "local"}
 
 
-class IdeasReq(BaseModel):
+class IdeasReq(CloudIntent):
     transcript: str
-    use_cloud: bool = False
 
 
 @router.post("/ideas")
 def ideas(req: IdeasReq):
     """Distill the conversation into key ideas, the rubric future recall is graded against."""
-    if req.use_cloud:
+    use_cloud, refusal = cloud_gate(req)
+    if refusal:
+        return refusal
+    if use_cloud:
         try:
-            return {"ideas": get_cloud().extract_key_ideas(req.transcript, get_llm().gen_style)}
+            return {"ideas": get_cloud().extract_key_ideas(req.transcript, get_llm().gen_style),
+                    "source": "cloud"}
         except CloudError:
             pass   # fall through to the local model
     llm = get_llm()
@@ -94,7 +138,7 @@ def ideas(req: IdeasReq):
         extracted = llm.extract_key_ideas(req.transcript)
     except OllamaError as e:
         return JSONResponse({"error": str(e)}, status_code=502)
-    return {"ideas": extracted}
+    return {"ideas": extracted, "source": "local"}
 
 
 class ConnectionsReq(BaseModel):

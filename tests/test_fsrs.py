@@ -13,7 +13,7 @@ import fsrs as ref
 
 from app.core.fsrs import (
     DECAY, DEFAULT_RETENTION, DEFAULT_WEIGHTS, FACTOR, CardState, Rating, State,
-    format_interval, format_result, preview_intervals, retrievability, schedule,
+    format_interval, format_result, preview_intervals, retrievability, schedule, valid_weights,
 )
 
 NOW = datetime(2026, 6, 1, 9, 0, 0)   # naive local, as the app stores it
@@ -135,6 +135,62 @@ class TestReviewCards(unittest.TestCase):
 
     def test_preview_covers_all_ratings(self):
         self.assertEqual(set(preview_intervals(_review_card(), now=NOW)), set(Rating))
+
+
+class TestFuzz(unittest.TestCase):
+    """Fuzz is opt-in per call: real reviews spread out, previews stay put."""
+
+    def _mature(self):
+        return _review_card(s=60.0, days_ago=60)
+
+    def test_off_by_default_and_previews_are_stable(self):
+        first = preview_intervals(self._mature(), now=NOW)
+        for _ in range(20):
+            again = preview_intervals(self._mature(), now=NOW)
+            self.assertEqual({r: x.next_review_at for r, x in again.items()},
+                             {r: x.next_review_at for r, x in first.items()})
+
+    def test_fuzz_spreads_long_intervals_around_the_preview(self):
+        base = schedule(self._mature(), Rating.GOOD, now=NOW)
+        got = [schedule(self._mature(), Rating.GOOD, now=NOW, fuzz=True) for _ in range(300)]
+        days = {g.interval_days for g in got}
+        self.assertGreater(len(days), 3)                       # cards drift apart
+        # py-fsrs fuzz: +/- (1 day + 15% of days 2.5-7 + 10% of 7-20 + 5% beyond)
+        slack = 1 + 0.15 * 4.5 + 0.10 * 13 + 0.05 * (base.interval_days - 20) + 1
+        self.assertLessEqual(max(days), base.interval_days + slack)
+        self.assertGreaterEqual(min(days), base.interval_days - slack)
+        self.assertLess(min(days), base.interval_days)
+        self.assertGreater(max(days), base.interval_days)
+
+    def test_fuzz_never_changes_memory_state(self):
+        base = schedule(self._mature(), Rating.GOOD, now=NOW)
+        for _ in range(20):
+            got = schedule(self._mature(), Rating.GOOD, now=NOW, fuzz=True)
+            self.assertEqual((got.stability, got.difficulty, got.state),
+                             (base.stability, base.difficulty, base.state))
+
+    def test_fuzz_leaves_steps_and_short_intervals_alone(self):
+        for _ in range(20):
+            self.assertEqual(schedule(CardState(), Rating.AGAIN, now=NOW, fuzz=True).next_review_at,
+                             NOW + timedelta(minutes=10))
+            self.assertEqual(schedule(CardState(), Rating.GOOD, now=NOW, fuzz=True).next_review_at,
+                             schedule(CardState(), Rating.GOOD, now=NOW).next_review_at)
+
+
+class TestWeights(unittest.TestCase):
+    def test_retrievability_uses_the_weights_decay(self):
+        w = list(DEFAULT_WEIGHTS)
+        w[20] = 0.5
+        self.assertAlmostEqual(retrievability(10.0, 10.0, w), 0.9, places=12)   # anchor holds
+        self.assertNotAlmostEqual(retrievability(10.0, 40.0, w), retrievability(10.0, 40.0), places=3)
+        self.assertEqual(retrievability(10.0, 40.0, None), retrievability(10.0, 40.0))
+
+    def test_valid_weights(self):
+        self.assertEqual(valid_weights(list(DEFAULT_WEIGHTS)), DEFAULT_WEIGHTS)
+        self.assertIsNone(valid_weights(None))
+        self.assertIsNone(valid_weights(DEFAULT_WEIGHTS[:20]))
+        self.assertIsNone(valid_weights([float("nan")] * 21))
+        self.assertIsNone(valid_weights([1e9] * 21))
 
 
 class TestFrozenSnapshot(unittest.TestCase):

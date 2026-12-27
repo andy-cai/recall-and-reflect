@@ -1,12 +1,25 @@
 """All database access. apply_review() owns the FSRS state transition."""
 
+import json
+import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Optional
 
 from app.config import DEFAULT_DAILY_TARGET, DEFAULT_DESIRED_RETENTION, DEFAULT_NEW_PER_DAY
+from app.config import LEECH_LAPSES
+from app.core import exam as exam_rules
+from app.core.cloze import extract_cloze_cards
 from app.core.fsrs import CardState, Rating, ScheduleResult, State, retrievability, schedule
+from app.db import fsrs_params
 from app.db.database import Database, from_iso, get_database, to_iso
 from app.db.models import Learning, Question
+
+
+def session_size(topics: list[dict], new_budget: int) -> int:
+    """How many cards a session over these due topics serves (see due_topics)."""
+    known = sum(1 for t in topics if t["known"])
+    return known + min(new_budget, len(topics) - known)
 
 
 class Repository:
@@ -36,7 +49,7 @@ class Repository:
             created_at=from_iso(row["created_at"]),
         )
 
-    def _learning(self, row) -> Learning:
+    def _learning(self, row, tags: Optional[list[str]] = None) -> Learning:
         return Learning(
             id=row["id"],
             title=row["title"],
@@ -49,7 +62,7 @@ class Repository:
             private=bool(row["private"]) if "private" in row.keys() else False,
             created_at=from_iso(row["created_at"]),
             is_active=bool(row["is_active"]),
-            tags=self.get_tags_for_learning(row["id"]),
+            tags=self.get_tags_for_learning(row["id"]) if tags is None else tags,
         )
 
     # ---------- learnings ----------
@@ -124,9 +137,14 @@ class Repository:
             """,
             (to_iso(datetime.now()), *params, limit),
         )
+        tags: dict[int, list[str]] = {}
+        for r in self.db.fetch_all(
+                "SELECT lt.learning_id, t.name FROM learning_tags lt "
+                "JOIN tags t ON t.id = lt.tag_id ORDER BY t.name"):
+            tags.setdefault(r["learning_id"], []).append(r["name"])
         out = []
         for row in rows:
-            learning = self._learning(row)
+            learning = self._learning(row, tags.get(row["id"], []))
             out.append({
                 "learning": learning,
                 "card_count": row["card_count"],
@@ -197,6 +215,8 @@ class Repository:
         self.db.execute(
             "DELETE FROM learnings WHERE is_active = 1 "
             "AND LOWER(TRIM(COALESCE(subject, ''))) = ?", (norm,))
+        if norm:
+            self.set_subject_exam(norm, None)
         return counts["learnings"], counts["reviews"]
 
     def subjects_summary(self) -> list[dict]:
@@ -204,20 +224,71 @@ class Repository:
             """
             SELECT COALESCE(NULLIF(TRIM(l.subject), ''), '') AS subj,
                    COUNT(DISTINCT l.id) AS learnings,
-                   COUNT(q.id) AS cards,
-                   SUM(CASE WHEN q.suspended = 0
-                         AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
-                       THEN 1 ELSE 0 END) AS due
+                   COUNT(q.id) AS cards
             FROM learnings l
             LEFT JOIN questions q ON q.learning_id = l.id
             WHERE l.is_active = 1
             GROUP BY subj
             ORDER BY (subj = '') ASC, learnings DESC, subj COLLATE NOCASE
-            """,
-            (to_iso(datetime.now()),),
+            """
         )
-        return [{"name": r["subj"], "learnings": r["learnings"],
-                 "cards": r["cards"] or 0, "due": r["due"] or 0} for r in rows]
+        due: dict[str, list[dict]] = {}
+        for t in self.due_topics():
+            due.setdefault(t["subject"], []).append(t)
+        budget = self.new_budget()
+        exams = self.subject_exams()
+        out = []
+        for r in rows:
+            exam = exams.get(r["subj"].lower())
+            out.append({"name": r["subj"], "learnings": r["learnings"],
+                        "cards": r["cards"] or 0,
+                        "due": session_size(due.get(r["subj"], []), budget),
+                        "exam_date": exam.isoformat() if exam else None,
+                        "exam_days": exam_rules.days_left(exam)})   # negative = passed
+        return out
+
+    # ---------- exam dates (per subject; rules in app/core/exam.py) ----------
+
+    def subject_exams(self) -> dict:
+        """{subject name, lower-cased: exam date} for every subject that has one."""
+        rows = self.db.fetch_all("SELECT subject, exam_date FROM subject_exams")
+        out = {}
+        for r in rows:
+            d = exam_rules.parse_date(r["exam_date"])
+            if d:
+                out[r["subject"].strip().lower()] = d
+        return out
+
+    def set_subject_exam(self, subject: str, exam_date) -> None:
+        """Set (a date / ISO string) or clear (None) a subject's exam date."""
+        name = (subject or "").strip()
+        if not name:
+            return
+        if exam_date is None:
+            self.db.execute("DELETE FROM subject_exams WHERE subject = ?", (name,))
+            return
+        self.db.execute(
+            "INSERT INTO subject_exams (subject, exam_date) VALUES (?, ?) "
+            "ON CONFLICT(subject) DO UPDATE SET exam_date = excluded.exam_date",
+            (name, exam_rules.parse_date(exam_date).isoformat()))
+
+    def upcoming_exams(self, within_days: int) -> list[dict]:
+        """Subjects (that still have topics) with an exam 0..within_days away, soonest first."""
+        out = [s for s in self.subjects_summary()
+               if s["exam_days"] is not None and 0 <= s["exam_days"] <= within_days]
+        return sorted(out, key=lambda s: s["exam_days"])
+
+    def exam_scheduling(self, learning_id: int, now: Optional[datetime] = None) -> tuple:
+        """(desired retention, latest due moment or None) for a topic's cards,
+        after applying its subject's exam date, if one is still ahead."""
+        now = now or datetime.now()
+        target = self.get_desired_retention()
+        row = self.db.fetch_one(
+            "SELECT e.exam_date FROM learnings l JOIN subject_exams e "
+            "ON e.subject = TRIM(l.subject) WHERE l.id = ?", (learning_id,))
+        exam = exam_rules.parse_date(row["exam_date"]) if row else None
+        left = exam_rules.days_left(exam, now.date())
+        return exam_rules.exam_retention(target, left), exam_rules.exam_cap(exam, now)
 
     def subject_names(self) -> list[str]:
         rows = self.db.fetch_all(
@@ -252,17 +323,9 @@ class Repository:
 
     def focus_summary(self) -> dict:
         row = self.db.fetch_one(
-            """
-            SELECT COUNT(DISTINCT l.id) AS topics,
-                   SUM(CASE WHEN q.suspended = 0
-                         AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
-                       THEN 1 ELSE 0 END) AS due
-            FROM learnings l LEFT JOIN questions q ON q.learning_id = l.id
-            WHERE l.is_active = 1 AND l.priority = 1
-            """,
-            (to_iso(datetime.now()),),
-        )
-        return {"topics": row["topics"] or 0, "due": row["due"] or 0}
+            "SELECT COUNT(*) AS topics FROM learnings WHERE is_active = 1 AND priority = 1")
+        due = [t for t in self.due_topics() if t["focus"]]
+        return {"topics": row["topics"], "due": session_size(due, self.new_budget())}
 
     def match_focus_text(self, text: str) -> dict:
         """LLM-free fallback: substring-match the request against subjects and titles."""
@@ -278,22 +341,51 @@ class Repository:
     # ---------- key ideas (the rubric a topic's free recall is graded against) ----------
 
     def set_key_ideas(self, learning_id: int, ideas: list[str]) -> None:
-        """Replace the rubric. Stats reset only for ideas whose text changed."""
+        """Replace the rubric from plain texts. An idea whose text is unchanged
+        keeps its row (id and tallies); other texts start fresh."""
+        self.sync_key_ideas(learning_id, [{"idea": t} for t in ideas])
+
+    def sync_key_ideas(self, learning_id: int, items: list[dict]) -> None:
+        """Make the rubric equal `items` ({"id": optional, "idea": text}), in
+        that order, without touching rows that survive.
+
+        An item with the id of one of this topic's ideas updates that row in
+        place: reworded or moved, it keeps hits/misses/streak/drilled. An item
+        without an id reuses the row with the same text if one is free, else
+        becomes a new idea at zero. Rows not named are deleted. Drill cards an
+        idea spawned are ordinary cards and stay; past reviews keep their own
+        copy of the per-idea outcomes."""
         now = to_iso(datetime.now())
         with self.db.get_connection() as conn:
-            existing = {r["idea"]: r for r in conn.execute(
-                "SELECT * FROM key_ideas WHERE learning_id = ?", (learning_id,))}
-            conn.execute("DELETE FROM key_ideas WHERE learning_id = ?", (learning_id,))
-            for pos, text in enumerate(t.strip() for t in ideas if t.strip()):
-                old = existing.get(text)
-                conn.execute(
-                    "INSERT INTO key_ideas (learning_id, idea, position, hits, misses, "
-                    "miss_streak, drilled, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                    (learning_id, text, pos,
-                     old["hits"] if old else 0, old["misses"] if old else 0,
-                     old["miss_streak"] if old else 0, old["drilled"] if old else 0,
-                     old["created_at"] if old else now),
-                )
+            rows = list(conn.execute(
+                "SELECT id, idea FROM key_ideas WHERE learning_id = ? ORDER BY position, id",
+                (learning_id,)))
+            free = {r["id"]: r["idea"] for r in rows}
+            plan: list[tuple[Optional[int], str]] = []
+            clean = [(it.get("id"), (it.get("idea") or "").strip()) for it in items]
+            clean = [(i, t) for i, t in clean if t]
+            for iid, text in clean:                      # explicit ids claim first
+                if iid is not None and iid in free:
+                    del free[iid]
+                    plan.append((iid, text))
+                else:
+                    plan.append((None, text))
+            for n, (iid, text) in enumerate(plan):       # then exact-text matches
+                if iid is None:
+                    hit = next((k for k, v in free.items() if v == text), None)
+                    if hit is not None:
+                        del free[hit]
+                        plan[n] = (hit, text)
+            for pos, (iid, text) in enumerate(plan):
+                if iid is None:
+                    conn.execute(
+                        "INSERT INTO key_ideas (learning_id, idea, position, created_at) "
+                        "VALUES (?,?,?,?)", (learning_id, text, pos, now))
+                else:
+                    conn.execute("UPDATE key_ideas SET idea = ?, position = ? WHERE id = ?",
+                                 (text, pos, iid))
+            for gone in free:
+                conn.execute("DELETE FROM key_ideas WHERE id = ?", (gone,))
             conn.commit()
 
     def get_key_ideas(self, learning_id: int) -> list[dict]:
@@ -383,17 +475,202 @@ class Repository:
         )
         return [self._question(r) for r in rows]
 
-    def update_question(self, question_id: int, question: str, answer: str) -> None:
+    def update_question(self, question_id: int, question: str, answer: str) -> bool:
+        """Save a card's text. Rewriting a leech makes it a different card, so its
+        lapse count starts over (FSRS memory state is kept). Returns True if reset."""
+        old = self.db.fetch_one(
+            "SELECT question, answer, lapses FROM questions WHERE id = ?", (question_id,))
+        reset = bool(old and old["lapses"] >= LEECH_LAPSES
+                     and (old["question"], old["answer"]) != (question, answer))
         self.db.execute(
-            "UPDATE questions SET question = ?, answer = ? WHERE id = ?",
+            "UPDATE questions SET question = ?, answer = ?"
+            + (", lapses = 0" if reset else "") + " WHERE id = ?",
             (question, answer, question_id),
         )
+        if old and old["answer"] != answer:
+            # stored options were written against the old answer: they may no
+            # longer be wrong, or parallel to it
+            self.delete_choices(question_id)
+        return reset
+
+    # ---------- stored multiple-choice options (Easy session) ----------
+
+    def get_choices(self, question_id: int) -> Optional[dict]:
+        """{"distractors": [str], "correct": short answer or None, "source": str} or None."""
+        row = self.db.fetch_one(
+            "SELECT * FROM question_choices WHERE question_id = ?", (question_id,))
+        if not row:
+            return None
+        try:
+            items = json.loads(row["distractors"])
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(items, list):
+            return None
+        return {"distractors": [d for d in items if isinstance(d, str) and d.strip()],
+                "correct": (row["correct"] or "").strip() or None,
+                "source": row["source"] or ""}
+
+    def set_choices(self, question_id: int, distractors: list[str],
+                    correct: Optional[str] = None, source: str = "import", conn=None) -> None:
+        sql = ("INSERT INTO question_choices (question_id, distractors, correct, source, created_at) "
+               "VALUES (?, ?, ?, ?, ?) ON CONFLICT(question_id) DO UPDATE SET "
+               "distractors = excluded.distractors, correct = excluded.correct, "
+               "source = excluded.source, created_at = excluded.created_at")
+        args = (question_id, json.dumps(list(distractors), ensure_ascii=False),
+                (correct or "").strip() or None, source, to_iso(datetime.now()))
+        if conn is not None:
+            conn.execute(sql, args)
+        else:
+            self.db.execute(sql, args)
+
+    def delete_choices(self, question_id: int) -> None:
+        self.db.execute("DELETE FROM question_choices WHERE question_id = ?", (question_id,))
+
+    def _drop_topic_choices(self, conn, learning_id: int) -> None:
+        conn.execute("DELETE FROM question_choices WHERE question_id IN "
+                     "(SELECT id FROM questions WHERE learning_id = ?)", (learning_id,))
+
+    def reset_lapses(self, question_id: int) -> None:
+        self.db.execute("UPDATE questions SET lapses = 0 WHERE id = ?", (question_id,))
+
+    def leeches(self) -> list[dict]:
+        """Active cards that keep slipping (lapses >= LEECH_LAPSES), worst first."""
+        rows = self.db.fetch_all(
+            """
+            SELECT q.id, q.question, q.card_type, q.lapses, l.id AS lid, l.title, l.subject
+            FROM questions q JOIN learnings l ON l.id = q.learning_id
+            WHERE q.suspended = 0 AND l.is_active = 1 AND q.lapses >= ?
+            ORDER BY q.lapses DESC, q.id
+            """, (LEECH_LAPSES,))
+        return [{"question_id": r["id"], "learning_id": r["lid"], "title": r["title"],
+                 "subject": r["subject"] or "", "card_type": r["card_type"],
+                 "label": r["title"] if r["card_type"] == "recall" else r["question"],
+                 "lapses": r["lapses"]} for r in rows]
+
+    def leech_count(self) -> int:
+        row = self.db.fetch_one(
+            "SELECT COUNT(*) AS n FROM questions q JOIN learnings l ON l.id = q.learning_id "
+            "WHERE q.suspended = 0 AND l.is_active = 1 AND q.lapses >= ?", (LEECH_LAPSES,))
+        return row["n"] if row else 0
+
+    def apply_topic_changes(self, edits: list[dict]) -> None:
+        """Update topic text and key ideas in one transaction.
+
+        Each edit: {id, title, content, ideas: {idea_id: text}, new_ideas: [text]}.
+        Ideas are updated in place, so they keep their id and hit/miss tallies.
+        Subject, privacy, notes and cards aren't touched. Embeddings notice the
+        changed text themselves and refresh on the next backfill.
+        """
+        now = to_iso(datetime.now())
+        with self.db.get_connection() as conn:
+            for e in edits:
+                conn.execute("UPDATE learnings SET title = ?, content = ? WHERE id = ?",
+                             (e["title"], e["content"], e["id"]))
+                for idea_id, text in e["ideas"].items():
+                    conn.execute("UPDATE key_ideas SET idea = ? WHERE id = ? AND learning_id = ?",
+                                 (text, idea_id, e["id"]))
+                if e["new_ideas"]:
+                    row = conn.execute("SELECT COALESCE(MAX(position), -1) AS p FROM key_ideas "
+                                       "WHERE learning_id = ?", (e["id"],)).fetchone()
+                    for offset, text in enumerate(e["new_ideas"], start=1):
+                        conn.execute("INSERT INTO key_ideas (learning_id, idea, position, created_at) "
+                                     "VALUES (?, ?, ?, ?)", (e["id"], text, row["p"] + offset, now))
+            conn.commit()
+
+    def apply_card_changes(self, edits: list[dict], adds: list[dict]) -> None:
+        """Update card text and add basic cards in one transaction.
+
+        Only question/answer text changes on an edit, so a card keeps its
+        schedule and review history. New cards start unscheduled, like any
+        card created in the app.
+        """
+        now = to_iso(datetime.now())
+        with self.db.get_connection() as conn:
+            for e in edits:
+                # written answer options describe the old answer: drop them if it changes
+                conn.execute("DELETE FROM question_choices WHERE question_id = ? AND "
+                             "(SELECT answer FROM questions WHERE id = ?) IS NOT ?",
+                             (e["id"], e["id"], e["answer"]))
+                conn.execute("UPDATE questions SET question = ?, answer = ? WHERE id = ?",
+                             (e["question"], e["answer"], e["id"]))
+            for a in adds:
+                conn.execute(
+                    "INSERT INTO questions (learning_id, question, answer, card_type, created_at) "
+                    "VALUES (?, ?, ?, 'basic', ?)",
+                    (a["topic"], a["question"], a["answer"], now))
+            conn.commit()
 
     def delete_question(self, question_id: int) -> None:
         self.db.execute("DELETE FROM questions WHERE id = ?", (question_id,))
 
+    # ---------- cloze notes ----------
+    # A cloze "note" is one source text; it owns one card per cN number. There
+    # is no note table: the cards of a note are the topic's cloze cards that
+    # share the same cloze_source.
+
+    def cloze_siblings(self, question_id: int) -> list[Question]:
+        q = self.get_question(question_id)
+        if not q or q.card_type != "cloze" or q.cloze_source is None:
+            return []
+        rows = self.db.fetch_all(
+            "SELECT * FROM questions WHERE learning_id = ? AND card_type = 'cloze' "
+            "AND cloze_source = ? ORDER BY cloze_index, id",
+            (q.learning_id, q.cloze_source))
+        return [self._question(r) for r in rows]
+
+    def create_cloze_note(self, learning_id: int, source: str) -> list[int]:
+        """One card per cN in the source. Caller validates the source first."""
+        return [
+            self.create_question(learning_id, cc.question, cc.answer, card_type="cloze",
+                                 cloze_source=source, cloze_index=cc.index)
+            for cc in extract_cloze_cards(source)
+        ]
+
+    def update_cloze_source(self, question_id: int, source: str) -> dict:
+        """Rewrite a cloze note from any one of its cards, in one transaction.
+
+        Cards are matched by cN: a number still in the source keeps its row
+        (scheduling and review history untouched) and gets the new text; a new
+        number gets a new card; a number no longer in the source loses its
+        card. Returns {"updated": [ids], "added": [ids], "removed": [ids]}."""
+        siblings = self.cloze_siblings(question_id)
+        if not siblings:
+            raise ValueError("not a cloze card")
+        learning_id = siblings[0].learning_id
+        by_index: dict[int, Question] = {}
+        extra: list[int] = []                 # duplicate rows for one number
+        for s in siblings:
+            if s.cloze_index in by_index:
+                extra.append(s.id)
+            else:
+                by_index[s.cloze_index] = s
+        wanted = {cc.index: cc for cc in extract_cloze_cards(source)}
+        out = {"updated": [], "added": [], "removed": []}
+        now = to_iso(datetime.now())
+        with self.db.get_connection() as conn:
+            for idx, cc in wanted.items():
+                old = by_index.get(idx)
+                if old:
+                    conn.execute(
+                        "UPDATE questions SET question = ?, answer = ?, cloze_source = ? "
+                        "WHERE id = ?", (cc.question, cc.answer, source, old.id))
+                    out["updated"].append(old.id)
+                else:
+                    cur = conn.execute(
+                        "INSERT INTO questions (learning_id, question, answer, card_type, "
+                        "cloze_source, cloze_index, created_at) VALUES (?, ?, ?, 'cloze', ?, ?, ?)",
+                        (learning_id, cc.question, cc.answer, source, idx, now))
+                    out["added"].append(cur.lastrowid)
+            gone = [s.id for i, s in by_index.items() if i not in wanted] + extra
+            for qid in gone:
+                conn.execute("DELETE FROM questions WHERE id = ?", (qid,))
+                out["removed"].append(qid)
+            conn.commit()
+        return out
+
     def mark_skipped(self, question_id: int) -> None:
-        """Skipped in Recall: still due, but behind every other due card until
+        """Skipped in Review: still due, but behind every other due card until
         it is next rated."""
         self.db.execute("UPDATE questions SET skipped_at = ? WHERE id = ?",
                         (to_iso(datetime.now()), question_id))
@@ -410,6 +687,7 @@ class Repository:
         self, limit: int = 200, tag: Optional[str] = None,
         learning_id: Optional[int] = None, subject: Optional[str] = None,
         focus: bool = False, learning_ids: Optional[list[int]] = None,
+        prefer_choice: bool = False, ahead: bool = False,
     ) -> list[Question]:
         """Build the review queue.
 
@@ -421,6 +699,10 @@ class Repository:
           would prime the rest);
         - new-card introductions are throttled by the new-per-day setting,
           focused topics claiming the budget first.
+        An Easy session (prefer_choice) puts question cards, the ones that can be
+        answered by multiple choice, ahead of free-recall and cloze cards.
+        Reviewing ahead (ahead) appends cards that aren't due yet, weakest first,
+        then new cards beyond the daily cap; cards already reviewed today come last.
         Topic-scoped practice (learning_id) skips the shaping — you asked for
         exactly these cards.
         """
@@ -428,9 +710,11 @@ class Repository:
         clauses = [
             "q.suspended = 0",
             "l.is_active = 1",
-            "(q.next_review_at IS NULL OR q.next_review_at <= ?)",
         ]
-        params: list = [to_iso(now)]
+        params: list = []
+        if not ahead:
+            clauses.append("(q.next_review_at IS NULL OR q.next_review_at <= ?)")
+            params.append(to_iso(now))
         if focus:
             clauses.append("l.priority = 1")
         if subject is not None:
@@ -456,46 +740,82 @@ class Repository:
         where = " AND ".join(clauses)
         rows = self.db.fetch_all(
             f"""
-            SELECT q.*, l.priority AS l_priority
+            SELECT q.*, l.priority AS l_priority, l.subject AS l_subject
             FROM questions q JOIN learnings l ON l.id = q.learning_id
             WHERE {where}
             ORDER BY q.next_review_at IS NULL, q.next_review_at ASC, q.id
-            LIMIT 1000
+            LIMIT {10000 if ahead else 1000}
             """,
             tuple(params),
         )
         focused = {r["id"] for r in rows if r["l_priority"]}
+        # exam in its final stretch: that subject's weak due cards join the front tier
+        exams = self.subject_exams()
+        cramming = {r["id"] for r in rows
+                    if exam_rules.in_final_stretch(exam_rules.days_left(
+                        exams.get((r["l_subject"] or "").strip().lower()), now.date()))}
         skipped = {r["id"]: r["skipped_at"] for r in rows
                    if "skipped_at" in r.keys() and r["skipped_at"]}
         pool = [self._question(r) for r in rows]
         if learning_id:
             return pool[:limit]
+        weights = self.get_fsrs_weights()
 
         def risk(q: Question) -> tuple:
             back = (1, skipped[q.id]) if q.id in skipped else (0, "")
             is_focus = 0 if q.id in focused else 1
+            if prefer_choice:   # stays inside the skipped/focus tiers
+                pickable = q.card_type == "basic" and not re.search(r"\bsketch\b", q.question or "", re.I)
+                is_focus = (is_focus, 0 if pickable else 1)
             if q.state == int(State.NEW) or q.stability <= 0:
                 return (*back, is_focus, 1, 0.0)
             elapsed = 0.0
             if q.last_reviewed_at is not None:
                 elapsed = (now - q.last_reviewed_at).total_seconds() / 86400
-            return (*back, is_focus, 0, retrievability(q.stability, elapsed))
+            recall = retrievability(q.stability, elapsed, weights)
+            if q.id in cramming and recall < exam_rules.EXAM_PRIORITY_RECALL:
+                is_focus = (0, is_focus[1]) if prefer_choice else 0
+            return (*back, is_focus, 0, recall)
 
-        new_budget = max(0, self.get_new_per_day() - self.new_cards_today())
+        new_budget = self.new_budget()
         seen_learnings: set[int] = set()
         out: list[Question] = []
-        for q in sorted(pool, key=risk):
+        ranked = sorted(pool, key=risk)
+        # A topic with a known card due uses that one, even if you skipped it, and
+        # leaves the new-card budget to other topics. An Easy session may still
+        # take the topic's new question card, which can be multiple choice.
+        known = set() if prefer_choice else {
+            q.learning_id for q in ranked if q.state != int(State.NEW)
+            and (q.next_review_at is None or q.next_review_at <= now)}
+        for q in ranked:
+            if q.next_review_at is not None and q.next_review_at > now:
+                continue                      # only with ahead: second pass below
             if q.learning_id in seen_learnings:
                 continue
             if q.state == int(State.NEW):
-                if new_budget <= 0:
+                if new_budget <= 0 or q.learning_id in known:
                     continue
                 new_budget -= 1
             seen_learnings.add(q.learning_id)
             out.append(q)
             if len(out) >= limit:
                 break
+        if ahead:
+            # then whatever isn't due (or is over the new-card cap), weakest first;
+            # what you already reviewed today comes last
+            def today(q: Question) -> bool:
+                return bool(q.last_reviewed_at and q.last_reviewed_at.date() == now.date())
+            for q in sorted(ranked, key=today):
+                if len(out) >= limit:
+                    break
+                if q.learning_id not in seen_learnings:
+                    seen_learnings.add(q.learning_id)
+                    out.append(q)
         return out
+
+    def new_budget(self) -> int:
+        """How many more new cards today's sessions may introduce."""
+        return max(0, self.get_new_per_day() - self.new_cards_today())
 
     def new_cards_today(self) -> int:
         row = self.db.fetch_one(
@@ -506,8 +826,9 @@ class Repository:
 
     def at_risk_cards(self, n: int = 3) -> list[dict]:
         """The due cards closest to being forgotten (lowest retrievability),
-        for the Today screen's 'about to slip' list."""
+        for the Today screen's 'about to slip' list. One per topic, like a session."""
         now = datetime.now()
+        weights = self.get_fsrs_weights()
         rows = self.db.fetch_all(
             """
             SELECT q.id, q.question, q.card_type, q.stability, q.last_reviewed_at,
@@ -527,10 +848,13 @@ class Repository:
                 "question_id": r["id"],
                 "learning_id": r["lid"],
                 "label": r["title"] if r["card_type"] == "recall" else r["question"],
-                "retrievability": round(retrievability(r["stability"], elapsed), 2),
+                "retrievability": round(retrievability(r["stability"], elapsed, weights), 2),
             })
         scored.sort(key=lambda x: x["retrievability"])
-        return scored[:n]
+        weakest: dict[int, dict] = {}
+        for s in scored:
+            weakest.setdefault(s["learning_id"], s)
+        return list(weakest.values())[:n]
 
     def ramp_backlog(self, days: int) -> dict:
         """Welcome-back mode: keep today's most-at-risk allotment (the daily target),
@@ -603,14 +927,32 @@ class Repository:
         last = from_iso(row["last"] + "T00:00:00")
         return max(0, (datetime.now().date() - last.date()).days)
 
-    def get_due_count(self) -> int:
-        row = self.db.fetch_one(
-            "SELECT COUNT(*) AS n FROM questions q JOIN learnings l ON l.id = q.learning_id "
-            "WHERE q.suspended = 0 AND l.is_active = 1 "
-            "AND (q.next_review_at IS NULL OR q.next_review_at <= ?)",
+    def due_topics(self) -> list[dict]:
+        """Topics with a card due now: {id, subject, focus, known}. known is false
+        when every due card is new, so the new-per-day limit applies to it."""
+        rows = self.db.fetch_all(
+            """
+            SELECT l.id, COALESCE(TRIM(l.subject), '') AS subj, l.priority,
+                   MAX(q.state != 0) AS known
+            FROM questions q JOIN learnings l ON l.id = q.learning_id
+            WHERE q.suspended = 0 AND l.is_active = 1
+              AND (q.next_review_at IS NULL OR q.next_review_at <= ?)
+            GROUP BY l.id
+            """,
             (to_iso(datetime.now()),),
         )
-        return row["n"] if row else 0
+        return [{"id": r["id"], "subject": r["subj"], "focus": bool(r["priority"]),
+                 "known": bool(r["known"])} for r in rows]
+
+    def get_due_count(self) -> int:
+        """How many cards a session would serve now: one per topic, new ones up to
+        the daily limit (the same shaping as get_due_questions)."""
+        return session_size(self.due_topics(), self.new_budget())
+
+    def new_topics_waiting(self) -> int:
+        """Topics whose due cards are all new and over today's new-card limit."""
+        new = sum(1 for t in self.due_topics() if not t["known"])
+        return max(0, new - self.new_budget())
 
     # ---------- applying a review (FSRS transition) ----------
 
@@ -618,21 +960,37 @@ class Repository:
         self, q: Question, rating: int, recall_text: Optional[str] = None,
         confidence: Optional[int] = None, ai_verdict: Optional[str] = None,
         elapsed_ms: Optional[int] = None, bury_siblings: bool = True,
-        idea_results: Optional[str] = None,
+        idea_results: Optional[str] = None, mode: Optional[str] = None,
     ) -> ScheduleResult:
+        if mode == "choice":
+            # Recognising an answer among options is easier than recalling it:
+            # a pick never earns more than Good, and carries no confidence or
+            # AI verdict (so calibration stats only ever see typed recalls).
+            rating = min(int(rating), int(Rating.GOOD))
+            confidence = ai_verdict = None
         now = datetime.now()
         card = CardState(
             state=State(q.state), stability=q.stability, difficulty=q.difficulty,
             lapses=q.lapses, last_reviewed_at=q.last_reviewed_at, step=q.step,
         )
-        retention = self.get_desired_retention()
+        # an upcoming exam on the card's subject raises retention and caps the due date
+        retention, exam_cap = self.exam_scheduling(q.learning_id, now)
         # Hypercorrection follow-up: a confident miss is highly correctable, but the
         # correction itself decays — bring this card back a bit sooner than usual.
         if confidence == 3 and ai_verdict == "wrong":
             retention = min(0.97, retention + 0.04)
-        result = schedule(card, Rating(rating), now, retention)
+        # your fitted parameters if a fit is active, else defaults; fuzzed so
+        # cards added together don't stay clumped (previews are unfuzzed)
+        result = schedule(card, Rating(rating), now, retention,
+                          weights=self.get_fsrs_weights(), fuzz=True)
+        result = exam_rules.cap_result(result, exam_cap, now)
 
         with self.db.get_connection() as conn:
+            skipped = conn.execute("SELECT skipped_at FROM questions WHERE id = ?",
+                                   (q.id,)).fetchone()
+            undo = {"skipped_at": skipped["skipped_at"] if skipped else None}
+            if bury_siblings:
+                undo.update(self._bury_siblings(conn, q, now))
             conn.execute(
                 "UPDATE questions SET stability = ?, difficulty = ?, state = ?, "
                 "lapses = ?, last_reviewed_at = ?, next_review_at = ?, step = ?, "
@@ -640,7 +998,7 @@ class Repository:
                 (result.stability, result.difficulty, int(result.state), result.lapses,
                  to_iso(now), to_iso(result.next_review_at), result.step, q.id),
             )
-            conn.execute(
+            cur = conn.execute(
                 """
                 INSERT INTO reviews (
                     question_id, rating, reviewed_at, recall_text, confidence, ai_verdict,
@@ -648,8 +1006,8 @@ class Repository:
                     lapses_before, last_reviewed_before,
                     stability_after, difficulty_after, state_after, next_review_after,
                     lapses_after, interval_after, elapsed_ms, idea_results,
-                    step_before, step_after
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    step_before, step_after, mode, undo_info
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     q.id, rating, to_iso(now), recall_text, confidence, ai_verdict,
@@ -657,36 +1015,54 @@ class Repository:
                     q.lapses, to_iso(q.last_reviewed_at),
                     result.stability, result.difficulty, int(result.state),
                     to_iso(result.next_review_at), result.lapses, result.interval_days,
-                    elapsed_ms, idea_results, q.step, result.step,
+                    elapsed_ms, idea_results, q.step, result.step, mode,
+                    json.dumps(undo),
                 ),
             )
             conn.commit()
-        if bury_siblings:
-            self._bury_siblings(q, now)
-        return result
+        return replace(result, review_id=cur.lastrowid)
 
-    def _bury_siblings(self, q: Question, now: datetime) -> None:
+    @staticmethod
+    def _bury_siblings(conn, q: Question, now: datetime) -> dict:
         """Push the learning's other due cards to tomorrow morning so siblings
-        never run in the same session (the first answer primes the rest)."""
-        tomorrow = (now + timedelta(days=1)).replace(hour=4, minute=0, second=0, microsecond=0)
-        self.db.execute(
-            "UPDATE questions SET next_review_at = ? WHERE learning_id = ? AND id != ? "
+        never run in the same session (the first answer primes the rest).
+        Returns what it moved, for undo."""
+        tomorrow = to_iso((now + timedelta(days=1)).replace(hour=4, minute=0, second=0, microsecond=0))
+        moved = conn.execute(
+            "SELECT id, next_review_at FROM questions WHERE learning_id = ? AND id != ? "
             "AND suspended = 0 AND (next_review_at IS NULL OR next_review_at <= ?)",
-            (to_iso(tomorrow), q.learning_id, q.id, to_iso(now)),
-        )
+            (q.learning_id, q.id, to_iso(now))).fetchall()
+        conn.executemany("UPDATE questions SET next_review_at = ? WHERE id = ?",
+                         [(tomorrow, r["id"]) for r in moved])
+        return {"until": tomorrow, "siblings": [[r["id"], r["next_review_at"]] for r in moved]}
 
-    def undo_last_review(self) -> Optional[int]:
-        row = self.db.fetch_one("SELECT * FROM reviews ORDER BY id DESC LIMIT 1")
+    def undo_review(self, review_id: Optional[int] = None) -> Optional[int]:
+        """Take a review back (the latest one by default) and return its card's id.
+
+        Restores the card's schedule and the due dates of the siblings that review
+        set aside. None if the review is gone, or the card was reviewed again since:
+        its later schedule builds on this one."""
+        if review_id is None:
+            row = self.db.fetch_one("SELECT * FROM reviews ORDER BY id DESC LIMIT 1")
+        else:
+            row = self.db.fetch_one(
+                "SELECT * FROM reviews r WHERE id = ? AND NOT EXISTS (SELECT 1 FROM reviews n "
+                "WHERE n.question_id = r.question_id AND n.id > r.id)", (review_id,))
         if not row:
             return None
         qid = row["question_id"]
+        info = json.loads(row["undo_info"] or "{}")
         with self.db.get_connection() as conn:
+            for sibling, before in info.get("siblings", []):
+                conn.execute(     # unless something has moved it again since
+                    "UPDATE questions SET next_review_at = ? WHERE id = ? AND next_review_at = ?",
+                    (before, sibling, info["until"]))
             conn.execute(
                 "UPDATE questions SET stability = ?, difficulty = ?, state = ?, "
-                "lapses = ?, next_review_at = ?, last_reviewed_at = ?, step = ? WHERE id = ?",
+                "lapses = ?, next_review_at = ?, last_reviewed_at = ?, step = ?, skipped_at = ? WHERE id = ?",
                 (row["stability_before"], row["difficulty_before"], row["state_before"],
                  row["lapses_before"], row["next_review_before"],
-                 row["last_reviewed_before"], row["step_before"], qid),
+                 row["last_reviewed_before"], row["step_before"], info.get("skipped_at"), qid),
             )
             conn.execute("DELETE FROM reviews WHERE id = ?", (row["id"],))
             conn.commit()
@@ -741,6 +1117,44 @@ class Repository:
             return None
         return row["passed"] / row["total"]
 
+    def retention_by_subject(self, days: int = 30) -> list[dict]:
+        """Per subject: reviews in the window, and the pass rate of those made on
+        review-state cards (same definition as retention_rate; None if there were none)."""
+        start = (datetime.now() - timedelta(days=days)).isoformat()
+        rows = self.db.fetch_all(
+            """
+            SELECT COALESCE(NULLIF(TRIM(l.subject), ''), 'Uncategorized') AS subj,
+                   COUNT(*) AS reviews,
+                   SUM(CASE WHEN r.state_before = 2 THEN 1 ELSE 0 END) AS graded,
+                   SUM(CASE WHEN r.state_before = 2 AND r.rating > 1 THEN 1 ELSE 0 END) AS passed
+            FROM reviews r
+            JOIN questions q ON q.id = r.question_id
+            JOIN learnings l ON l.id = q.learning_id
+            WHERE r.reviewed_at >= ?
+            GROUP BY subj COLLATE NOCASE
+            ORDER BY reviews DESC, subj COLLATE NOCASE
+            """,
+            (start,),
+        )
+        return [{"subject": r["subj"], "reviews": r["reviews"],
+                 "retention": round(r["passed"] / r["graded"], 3) if r["graded"] else None}
+                for r in rows]
+
+    def median_review_seconds(self, days: int = 30) -> Optional[float]:
+        """Median time spent per card (reviews.elapsed_ms) over the window."""
+        start = (datetime.now() - timedelta(days=days)).isoformat()
+        rows = self.db.fetch_all(
+            "SELECT elapsed_ms FROM reviews WHERE reviewed_at >= ? "
+            "AND elapsed_ms IS NOT NULL AND elapsed_ms > 0 ORDER BY elapsed_ms",
+            (start,),
+        )
+        if not rows:
+            return None
+        vals = [r["elapsed_ms"] for r in rows]
+        mid = len(vals) // 2
+        ms = vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
+        return round(ms / 1000, 1)
+
     def maturity_breakdown(self) -> dict[str, int]:
         rows = self.db.fetch_all("SELECT state, stability FROM questions WHERE suspended = 0")
         out = {"new": 0, "learning": 0, "young": 0, "mature": 0}
@@ -792,6 +1206,7 @@ class Repository:
                     "SELECT id, answer FROM questions WHERE learning_id = ?", (learning_id,)).fetchall():
                 conn.execute("UPDATE questions SET answer = ? WHERE id = ?",
                              ((r["answer"] or "").rstrip() + "\n" + line, r["id"]))
+            self._drop_topic_choices(conn, learning_id)   # the answers changed
             conn.commit()
 
     _ASSOC_PREFIXES = ("your association:", "🧷 your association:")
@@ -814,6 +1229,7 @@ class Repository:
                     lines.append(line)
                 conn.execute("UPDATE questions SET answer = ? WHERE id = ?",
                              ("\n".join(lines), r["id"]))
+            self._drop_topic_choices(conn, learning_id)   # the answers changed
             conn.commit()
 
     # ---------- cloud audit log ----------
@@ -909,3 +1325,8 @@ class Repository:
             return int(self.get_setting("new_per_day", DEFAULT_NEW_PER_DAY))
         except (TypeError, ValueError):
             return DEFAULT_NEW_PER_DAY
+
+    def get_fsrs_weights(self) -> Optional[tuple]:
+        """FSRS parameters fitted to your reviews (Settings > Scheduler fit), or
+        None for py-fsrs defaults. Pass to schedule() / retrievability()."""
+        return fsrs_params.load_weights(self.db)

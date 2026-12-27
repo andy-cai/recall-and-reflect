@@ -22,7 +22,7 @@ function buildFocus(t) {
         el('div', { class: 'muted', style: { fontSize: '13px' } },
           t.focus.due > 0 ? `${t.focus.due} due; they go first in every session.` : 'Nothing due in focus right now. Focused topics still go first.')),
       el('div', { class: 'row', style: { gap: '8px' } },
-        t.focus.due > 0 ? el('button', { class: 'btn btn-primary', onClick: () => navigate('#/recall?focus=1') }, 'Review focus →') : null,
+        el('button', { class: 'btn' + (t.focus.due > 0 ? ' btn-primary' : ''), onClick: () => navigate('#/recall?focus=1') }, 'Review focus →'),
         el('button', { class: 'btn btn-ghost', onClick: async () => { await api.focusClear(); t.focus = { topics: 0, due: 0 }; showInput(); toast('Focus cleared'); } }, 'Clear'))));
   }
 
@@ -113,6 +113,38 @@ function buildAtlas(tree) {
   return card;
 }
 
+function buildLeeches(n) {
+  const list = el('div', { class: 'stack', style: { gap: '8px', marginTop: '12px' }, hidden: true });
+  let loaded = false;
+  const btn = el('button', { class: 'btn', onClick: async () => {
+    list.hidden = !list.hidden;
+    btn.textContent = list.hidden ? 'Show' : 'Hide';
+    if (loaded || list.hidden) return;
+    loaded = true;
+    const r = await api.leeches().catch(() => ({ cards: [] }));
+    for (const c of r.cards) {
+      list.append(el('div', { class: 'list-row', onClick: () => navigate('#/library/' + c.learning_id) },
+        el('div', { style: { flex: '1', minWidth: '0' } },
+          el('div', { class: 'title' }, c.label),
+          el('div', { class: 'meta' }, (c.card_type === 'recall' ? '' : c.title + ' · ') + `${c.lapses} lapses`)),
+        el('button', { class: 'btn-ghost card-act', onClick: async (e) => {
+          e.stopPropagation();
+          await api.suspendCard(c.question_id, true);
+          e.currentTarget.closest('.list-row').remove();
+          toast('Suspended.'); refreshBadge();
+        } }, 'Suspend')));
+    }
+    renderMathIn(list);
+  } }, 'Show');
+  return el('div', { class: 'card', style: { marginTop: '16px' } },
+    el('div', { class: 'row spread' },
+      el('div', {},
+        el('div', { style: { fontWeight: '580' } }, `${n} card${n !== 1 ? 's keep' : ' keeps'} slipping`),
+        el('div', { class: 'muted', style: { fontSize: '13.5px' } }, 'Open one to rewrite it; a clearer card usually sticks.')),
+      btn),
+    list);
+}
+
 export async function render() {
   const [t, tree] = await Promise.all([api.today(), api.map().catch(() => null)]);
   const view = el('div', { class: 'view' });
@@ -139,6 +171,8 @@ export async function render() {
         el('span', { class: 'muted', style: { fontSize: '12.5px' } },
           t.due > risk.length ? `+${t.due - risk.length} more due today` : 'that’s everything due'),
         el('div', { class: 'row', style: { gap: '8px' } },
+          el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+            onClick: () => navigate('#/recall?easy=1') }, 'Easy session'),
           el('button', { class: 'btn', onClick: () => navigate('#/recall') }, `Review all ${t.due}`),
           el('button', { class: 'btn btn-primary', onClick: () => navigate(`#/recall?limit=${rescueN}`) },
             `Rescue these ${rescueN} first →`))));
@@ -151,14 +185,22 @@ export async function render() {
         el('p', { class: 'muted' }, 'A few minutes of effortful recall is the whole game.')),
       el('div', { class: 'stack', style: { gap: '8px' } },
         el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/recall') }, 'Start recall →'),
-        el('button', { class: 'btn', onClick: () => navigate('#/recall?limit=3') }, 'Just 3 · ~60s')));
+        el('button', { class: 'btn', onClick: () => navigate('#/recall?limit=3') }, 'Just 3 · ~60s'),
+        el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+          onClick: () => navigate('#/recall?easy=1') }, 'Easy session')));
   } else {
     hero = el('div', { class: 'hero' },
       el('div', { class: 'big', style: { color: 'var(--good)' } }, '✓'),
       el('div', { class: 'lead' },
         el('h2', {}, 'All caught up'),
-        el('p', { class: 'muted' }, 'Nothing due right now. Learn something new and reflect on it.')),
-      el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/reflect') }, 'Reflect →'));
+        el('p', { class: 'muted' }, t.new_waiting
+          ? `Nothing due right now. ${t.new_waiting} topic${t.new_waiting !== 1 ? 's' : ''} with new cards will follow, a few a day.`
+          : 'Nothing due right now. Learn something new, or review early.')),
+      el('div', { class: 'stack', style: { gap: '8px' } },
+        el('button', { class: 'btn btn-primary btn-lg', onClick: () => navigate('#/reflect') }, 'Reflect →'),
+        t.totals.cards ? el('button', { class: 'btn', onClick: () => navigate('#/recall?ahead=1') }, 'Review early') : null,
+        t.totals.cards ? el('button', { class: 'btn btn-ghost', title: 'Multiple choice instead of typing, for a low-energy day',
+          onClick: () => navigate('#/recall?ahead=1&easy=1') }, 'Easy session') : null));
   }
   renderMathIn(hero);
 
@@ -180,6 +222,21 @@ export async function render() {
 
   view.append(hero);
 
+  // Exams inside the next month: the subject's cards are being held to a higher bar
+  if (t.exams && t.exams.length) {
+    view.append(el('div', { class: 'card stack', style: { marginTop: '16px', gap: '10px' } },
+      ...t.exams.map(x => el('div', { class: 'row spread' },
+        el('div', {},
+          el('span', { style: { fontWeight: '580' } }, x.subject),
+          el('span', { class: 'muted', style: { fontSize: '13.5px' } },
+            ' · ' + (x.days === 0 ? 'exam today' : `exam in ${x.days} day${x.days !== 1 ? 's' : ''}`))),
+        el('button', { class: 'btn', onClick: () => navigate('#/recall?subject=' + encodeURIComponent(x.subject)) },
+          x.due > 0 ? `Review ${x.due} →` : 'Review early →')))));
+  }
+
+  // Leeches: cards that keep lapsing usually need rewriting, not more reviews
+  if (t.leeches > 0) view.append(buildLeeches(t.leeches));
+
   if (tree) view.append(buildAtlas(tree));
 
   // Focus — prioritize topics by telling it what matters right now
@@ -191,7 +248,7 @@ export async function render() {
       el('div', {},
         el('div', { style: { fontWeight: '580' } }, 'Wind-down'),
         el('div', { class: 'muted', style: { fontSize: '13.5px' } }, 'A few things worth sleeping on: today’s misses and new captures.')),
-      el('button', { class: 'btn', onClick: () => navigate('#/recall?mode=evening') }, 'Sleep on it →')));
+      el('button', { class: 'btn', onClick: () => navigate('#/recall?mode=evening&easy=1') }, 'Sleep on it →')));
   }
 
   // Tiles

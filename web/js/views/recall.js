@@ -3,7 +3,9 @@ import { el, clear, toast, state, infoTip } from '../store.js';
 import { api } from '../api.js';
 import { navigate, refreshBadge } from '../app.js';
 import { renderMathIn } from '../math.js';
+import { clozeField, clozeNumbers } from '../editing.js';
 
+const AHEAD_N = 20;   // cards per early-review round; the end screen offers another
 const CONF = { 1: 'Guessing', 2: 'Pretty sure', 3: 'Certain' };
 
 // People are yours to judge (no AI grading); sketch tasks are drawn on paper.
@@ -46,14 +48,38 @@ export async function render({ params } = {}) {
     return view;
   }
 
-  const data = await api.queue({ tag: params?.tag || null, learning_id: params?.learning || null,
-    subject: params?.subject, limit: params?.limit || null,
-    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null });
-  const cards = data.cards;
+  // Easy session (?easy=1, or the header switch): question cards are answered by
+  // picking one of four options; everything else is think-then-reveal. No typing,
+  // no confidence.
+  let easy = params?.easy === '1';
+  // Reviewing ahead (?ahead=1) adds cards that aren't due yet. Asking for one
+  // area with nothing due does the same, so you always get cards to practise.
+  const evening = params?.mode === 'evening';
+  const scoped = !!(params?.tag || params?.learning || params?.focus || params?.node
+    || params?.subject !== undefined);
+  let ahead = params?.ahead === '1' && !evening;
+  const fetchCards = async () => (await api.queue({ tag: params?.tag || null, learning_id: params?.learning || null,
+    subject: params?.subject, limit: params?.limit || (ahead ? AHEAD_N : null),
+    focus: params?.focus || null, mode: params?.mode || null, node: params?.node || null,
+    easy, ahead })).cards;
+  let cards = await fetchCards();
+  if (!cards.length && scoped && !ahead && !evening) {
+    ahead = true;
+    cards = await fetchCards();
+  }
+  // the same session again, as a link: early review, keeping scope and easy
+  const aheadHref = () => {
+    const p = new URLSearchParams(params || {});
+    p.delete('mode'); p.delete('limit');
+    p.set('ahead', '1');
+    if (easy) p.set('easy', '1'); else p.delete('easy');
+    return '#/recall?' + p;
+  };
+  const choiceable = (c) => c.card_type === 'basic' && !isSketch(c);
 
   // Scheduled teach swap-in: at most one solid topic per session teaches instead
   // of recalling (deterministic per day, ~1 in 3 of the eligible).
-  if (llmOk) {
+  if (llmOk && !easy) {
     const candidate = cards.find(c => c.teach_eligible && (c.id + new Date().getDate()) % 3 === 0);
     if (candidate) candidate._teach = true;
   }
@@ -65,20 +91,36 @@ export async function render({ params } = {}) {
   if (!cards.length) {
     wrap.append(el('div', { class: 'empty' },
       el('div', { class: 'icon' }, '✓'),
-      el('h2', {}, 'Nothing due'),
-      el('p', { class: 'muted' }, 'You’re caught up. Come back when reviews are ready, or capture something new.'),
+      el('h2', {}, ahead ? 'No cards here yet' : 'Nothing due'),
+      el('p', { class: 'muted' }, ahead ? 'Add a topic in Reflect and its cards will show up here.'
+        : 'You’re caught up. You can still review early, starting with what’s weakest.'),
       el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '18px' } },
         el('button', { class: 'btn', onClick: () => navigate('#/today') }, 'Back to Today'),
-        el('button', { class: 'btn btn-primary', onClick: () => navigate('#/reflect') }, 'Reflect →'))));
+        ahead ? el('button', { class: 'btn btn-primary', onClick: () => navigate('#/reflect') }, 'Reflect →')
+              : el('button', { class: 'btn btn-primary', onClick: () => navigate(aheadHref()) }, 'Review early →'))));
     return view;
   }
 
   // top progress
   const progLabel = el('div', { class: 'prog-label' });
   const progBar = el('div', { class: 'progress', style: { flex: '1' } }, el('i'));
+  // Always there, both ways: multiple choice on or off for the rest of the session.
+  const easyTag = el('button', { class: 'chip sm', onClick: switchEasy }, 'Multiple choice');
+  function paintEasy() {
+    easyTag.classList.toggle('on', easy);
+    easyTag.setAttribute('aria-pressed', String(easy));
+    easyTag.title = easy ? 'On: pick from four options. Click to type your answers instead.'
+                         : 'Off: you type your answers. Click to pick from four options instead.';
+  }
+  paintEasy();
   wrap.append(el('div', { class: 'review-top' },
     el('button', { class: 'btn btn-ghost', style: { padding: '6px 10px' }, onClick: () => navigate('#/today') }, '✕ Exit'),
-    progBar, progLabel));
+    progBar, progLabel, easyTag));
+  const early = cards.filter(c => !c.due).length;
+  const earlyNote = early ? el('div', { class: 'muted center', style: { fontSize: '12.5px', margin: '-10px 0 14px' } },
+    early === cards.length ? 'Nothing is due here, so this is early review. Ratings still count.'
+      : `Due cards first, then ${early} early. Ratings still count.`) : null;
+  if (earlyNote) wrap.append(earlyNote);
 
   const stage = el('div', {});           // rebuilt per card / phase
   wrap.append(stage);
@@ -86,6 +128,44 @@ export async function render({ params } = {}) {
   let idx = 0, revealed = false, confidence = null, hints = 0, cardStart = 0, verdict = null;
   let reviewedCount = 0, correctish = 0, lastRecall = '', suggested = null, rateGrid = null;
   let ideaResults = null;
+  // Easy session: `choice` is set while a card's options are on screen;
+  // `allowed` limits the ratings once one is picked (a pick tops out at Good).
+  let choice = null, allowed = null, loading = false, renderToken = 0;
+  // Leeches: cards that keep lapsing. `held` = the card on screen was just rated
+  // into one; idx already points at the next card while the notice is offered.
+  let held = false;
+  const newLeeches = new Map();          // card id -> lapses, for cards that became one this session
+  const done = [];                       // this session's saved reviews, newest last (for undo)
+  let busy = false;                      // a save is in flight: keys and buttons wait
+  const lapsesOf = (c) => newLeeches.get(c.id) || (c.leech ? c.lapses : 0);
+
+  // Turn multiple choice on or off. The cards still to come are fetched again,
+  // because an Easy queue picks question cards over free recall where a topic has both.
+  async function switchEasy() {
+    if (busy) return;
+    easy = !easy;
+    paintEasy();
+    easyTag.blur();                        // so Space and 1–4 keep driving the card
+    if (idx >= total()) return;            // finished: it applies to the next round
+    easyTag.disabled = true;
+    if (easy) for (const c of cards) c._teach = false;
+    const fresh = evening ? null : await fetchCards().catch(() => null);
+    easyTag.disabled = false;
+    // an answered card stays on screen until it's rated; a held one is already behind idx
+    const from = revealed ? idx + 1 : idx;
+    if (fresh) {
+      const past = cards.slice(0, from), rest = cards.slice(from);
+      const seen = new Set(past.map(c => params?.learning ? c.id : c.learning_id));
+      const again = rest.filter(c => c.requeued);          // confident misses still return
+      const have = new Map(rest.map(c => [c.id, c]));      // keep loaded options and skips
+      const next = fresh.filter(c => !seen.has(params?.learning ? c.id : c.learning_id))
+        .map(c => have.get(c.id) || c);
+      const room = params?.limit || ahead ? rest.length - again.length : next.length;
+      cards.splice(from, cards.length, ...next.slice(0, room), ...again);
+    }
+    updateProgress();
+    if (!revealed && !held) showCard();
+  }
 
   function total() { return cards.length; }  // grows if a confident miss is re-queued
 
@@ -99,7 +179,9 @@ export async function render({ params } = {}) {
   function showCard() {
     if (idx >= total()) return finish();
     revealed = false; confidence = null; hints = 0; verdict = null; suggested = null; rateGrid = null;
-    ideaResults = null;
+    ideaResults = null; held = false;
+    choice = null; allowed = null; loading = false;
+    const token = ++renderToken;
     cardStart = Date.now();
     updateProgress();
     clear(stage);
@@ -113,9 +195,10 @@ export async function render({ params } = {}) {
         title: c.title,
         ideas: c.ideas || [],
         onSkip: () => { c._teach = false; stage._teachActive = false; showCard(); },
-        onDone: () => {
+        onDone: (res) => {
           stage._teachActive = false;
           reviewedCount += 1; correctish += 1;
+          if (res && res.review_id) done.push({ card: c, id: res.review_id, right: true });
           idx += 1; refreshBadge(); showCard();
         },
       }));
@@ -133,8 +216,27 @@ export async function render({ params } = {}) {
     const editSlot = el('div', {});
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
-      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue (S)', onClick: skipCard }, 'Skip ›')));
+    if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
+
+    stage._recallInput = null; stage._hintBox = null; stage._showHint = null;
+    if (easy && choiceable(c) && c._choices !== null) {
+      renderMathIn(qcard);
+      if (c._choices === undefined) {       // not asked yet: null = no options for this card
+        loading = true;
+        stage.append(el('div', { class: 'row', style: { justifyContent: 'center', padding: '18px' } },
+          el('span', { class: 'spin' })));
+        api.choices(c.id).then(r => (r && r.options ? r : null)).catch(() => null).then(r => {
+          c._choices = r;
+          if (token === renderToken && current() === c) showCard();
+        });
+        return;
+      }
+      showOptions(c);
+      prefetchOptions(cards[idx + 1]);
+      return;
+    }
 
     const recallInput = el('textarea', { class: 'input', rows: '3', placeholder:
       isPerson(c) ? 'Their name; typing it out is what makes it stick. Add whatever else comes back…'
@@ -152,19 +254,21 @@ export async function render({ params } = {}) {
     const hintBtn = el('button', { class: 'btn btn-ghost', onClick: showHint }, 'Hint (H)');
     const revealBtn = el('button', { class: 'btn btn-primary btn-lg', onClick: reveal }, 'Reveal answer ·  Space');
 
+    // Easy session, card without options: think, then reveal. Nothing to type.
     stage.append(
       el('div', { class: 'stack', style: { marginTop: '18px' } },
-        recallInput,
-        el('div', { class: 'muted center', style: { fontSize: '12px' } }, 'How sure are you, before you peek?',
+        easy ? null : recallInput,
+        easy ? null : el('div', { class: 'muted center', style: { fontSize: '12px' } }, 'How sure are you, before you peek?',
           infoTip('Committing to a confidence first makes recall more effortful, and being surprised by a confident miss helps the correction stick (the hypercorrection effect).')),
-        confRow,
+        easy ? null : confRow,
         hintBox,
         el('div', { class: 'row', style: { justifyContent: 'center', gap: '10px', marginTop: '4px' } }, hintBtn, revealBtn)));
 
-    stage._recallInput = recallInput;
+    stage._recallInput = easy ? null : recallInput;
     stage._hintBox = hintBox;
     renderMathIn(qcard);
-    setTimeout(() => recallInput.focus(), 30);
+    if (!easy) setTimeout(() => recallInput.focus(), 30);
+    else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 
     function showHint() {
       const maxHints = c.ideas && c.ideas.length ? c.ideas.length : 3;
@@ -175,8 +279,71 @@ export async function render({ params } = {}) {
     stage._showHint = showHint;
   }
 
+  // ---------- Easy session: pick one of four ----------
+  // Fetch the next card's options while this one is on screen, so it opens at once.
+  function prefetchOptions(c) {
+    if (!c || !choiceable(c) || c._choices !== undefined || c._fetching) return;
+    c._fetching = true;
+    api.choices(c.id).then(r => {
+      if (c._choices === undefined) c._choices = r && r.options ? r : null;
+    }).catch(() => {}).finally(() => { c._fetching = false; });
+  }
+
+  function showOptions(c) {
+    const { options, correct } = c._choices;
+    const buttons = options.map((text, i) => el('button', { class: 'choice', onClick: () => pick(i) },
+      el('span', { class: 'key' }, String(i + 1)),
+      el('span', { class: 't' }, text)));
+    const list = el('div', { class: 'choice-list' }, ...buttons);
+    choice = { correct, buttons, text: options[correct], picked: null, hinted: false };
+    stage.append(list);
+    renderMathIn(list);
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    // Hint: take one wrong option away (once).
+    stage._showHint = () => {
+      if (!choice || choice.hinted || choice.picked != null) return;
+      choice.hinted = true;
+      const wrong = buttons.map((_, i) => i).filter(i => i !== correct);
+      const out = buttons[wrong[c.id % wrong.length]];
+      out.disabled = true; out.classList.add('out');
+    };
+  }
+
+  function pick(i) {
+    if (!choice || choice.picked != null || held || !choice.buttons[i] || choice.buttons[i].disabled) return;
+    const c = current();
+    const right = i === choice.correct;
+    choice.picked = i;
+    revealed = true;
+    choice.buttons.forEach((b, n) => {
+      b.disabled = true;
+      if (n === choice.correct) { b.classList.add('right'); b.firstChild.textContent = '✓'; }
+      else if (n === i) { b.classList.add('wrong'); b.firstChild.textContent = '✕'; }
+    });
+    // The full answer, unless the right option already is the full answer.
+    let answerBox = null;
+    if (choice.text.trim() !== (c.answer || '').trim()) {
+      answerBox = el('div', { class: 'a-reveal' },
+        el('div', { class: 'lbl' }, 'Answer'),
+        el('div', { class: 'a' }, c.answer));
+      stage.append(answerBox);
+      renderMathIn(answerBox);
+    }
+    if (isPerson(c)) stage.append(personPanel(c, answerBox || el('div', {})));
+    // Recognising is easier than recalling: right = Hard or Good, wrong = Again.
+    allowed = right ? [2, 3] : [1];
+    suggested = right ? 3 : 1;
+    rateGrid = buildRateGrid(c, allowed);
+    stage.append(rateGrid);
+    stage.append(el('div', { class: 'row', style: { justifyContent: 'center', gap: '14px', marginTop: '12px' } },
+      el('span', { class: 'muted', style: { fontSize: '12px' } },
+        el('span', { class: 'kbd' }, 'Enter'), right ? ' Good' : ' continues'),
+      el('button', { class: 'btn-ghost', style: { fontSize: '12px', padding: '4px 8px' }, onClick: doUndo }, '↶ Undo (Z)')));
+    rateGrid.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   async function reveal() {
-    if (revealed) return;
+    if (revealed || held || choice || loading) return;
     revealed = true;
     const c = current();
     const recallText = (stage._recallInput?.value || '').trim();
@@ -193,7 +360,8 @@ export async function render({ params } = {}) {
     const editSlot = el('div', {});
     stage.append(el('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '4px', marginTop: '6px' } },
       el('button', { class: 'btn-ghost card-act', onClick: () => toggleEditPanel(c, editSlot) }, '✎ Edit'),
-      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue, stays due (S)', onClick: skipCard }, 'Skip ›')));
+      el('button', { class: 'btn-ghost card-act', title: 'Skip without rating: back of the queue (S)', onClick: skipCard }, 'Skip ›')));
+    if (lapsesOf(c)) stage.append(leechNote(c, editSlot));
     stage.append(editSlot);
 
     if (recallText) {
@@ -282,7 +450,7 @@ export async function render({ params } = {}) {
           gradeSlot.append(el('div', { class: 'hyper' },
             el('div', {}, 'You were ', el('b', {}, 'certain'), ' and missed it; these stick hardest once corrected. ',
               el('b', {}, 'It returns at the end of this session.'))));
-          if (!c.requeued) cards.push({ ...c, requeued: true });
+          if (!c.requeued && !c._again) { c._again = true; cards.push({ ...c, requeued: true }); }
         }
         if (g.poke) {
           gradeSlot.append(el('div', { class: 'poke' },
@@ -369,14 +537,15 @@ export async function render({ params } = {}) {
       `AI suggests · ${v === 'correct' ? '✓ got it' : v === 'partial' ? '◐ partial' : '✕ missed'} · Enter`));
   }
 
-  function buildRateGrid(c) {
+  function buildRateGrid(c, only = null) {
     const grid = el('div', { class: 'rate-grid' });
     const defs = [
       ['again', 'Again', c.intervals.again, 1],
       ['hard', 'Hard', c.intervals.hard, 2],
       ['good', 'Good', c.intervals.good, 3],
       ['easy', 'Easy', c.intervals.easy, 4],
-    ];
+    ].filter(d => !only || only.includes(d[3]));
+    if (only) grid.style.gridTemplateColumns = `repeat(${defs.length}, 1fr)`;
     for (const [cls, name, iv, r] of defs) {
       grid.append(el('button', { class: 'rate-btn ' + cls, onClick: () => rate(r) },
         el('span', { class: 'name ' + cls }, name),
@@ -387,27 +556,81 @@ export async function render({ params } = {}) {
   }
 
   async function rate(r) {
-    if (!revealed) return;
+    if (!revealed || busy) return;
+    if (allowed && !allowed.includes(r)) return;   // a pick offers Hard/Good, or Again
     const c = current();
-    const payload = {
+    const picked = !!choice;
+    const payload = picked ? {
+      question_id: c.id, rating: r, mode: 'choice',
+      elapsed_ms: Date.now() - cardStart,
+      bury: !params?.learning,
+    } : {
       question_id: c.id, rating: r,
       recall: lastRecall, confidence, ai_verdict: verdict,
       elapsed_ms: Date.now() - cardStart,
       bury: !params?.learning,   // topic practice reviews siblings on purpose
       idea_results: ideaResults,
     };
-    revealed = false; // guard against double
-    try { await api.answer(payload); } catch (e) { toast('Could not save: ' + e.message); }
+    const right = picked ? r >= 2 : (verdict === 'correct' || (verdict == null && r >= 3));
+    busy = true;
+    let res;
+    try { res = await api.answer(payload); }
+    catch (e) {
+      if (e.status === 404) { toast('That card was deleted, so there’s nothing to rate.'); advance(); }
+      else toast(notSaved(e) + ' Rate it again.');   // the card stays, answer showing
+      return;
+    } finally { busy = false; }
+    done.push({ card: c, id: res.review_id, right });
     reviewedCount += 1;
-    if (verdict === 'correct' || (verdict == null && r >= 3)) correctish += 1;
+    if (right) correctish += 1;
     idx += 1;
     refreshBadge();
+    if (res.leech && !lapsesOf(c)) {   // this lapse made it a leech: offer the fix once
+      newLeeches.set(c.id, res.lapses);
+      held = true;
+      clear(stage);
+      const slot = el('div', {});
+      stage.append(
+        el('div', { class: 'q-card' },
+          el('div', { class: 'src' }, c.title ? `from · ${c.title}` : ''),
+          el('div', { class: 'q' }, c.front)),
+        leechNote(c, slot, showCard), slot);
+      renderMathIn(stage);
+      return;
+    }
     showCard();
   }
 
+  // A card that keeps lapsing is usually a badly formed card; one quiet line offers the fix.
+  function leechNote(c, slot, onContinue) {
+    return el('div', { class: 'row spread', style: { marginTop: '6px' } },
+      el('span', { class: 'muted', style: { fontSize: '12.5px' } },
+        `Slipped ${lapsesOf(c)} times. Rewrite it or set it aside.`),
+      el('div', { class: 'row', style: { gap: '4px' } },
+        el('button', { class: 'btn-ghost card-act', onClick: () => { if (!slot.firstChild) toggleEditPanel(c, slot); } }, 'Rewrite'),
+        el('button', { class: 'btn-ghost card-act',
+          onClick: () => suspend(c) }, 'Suspend'),
+        onContinue ? el('button', { class: 'btn-ghost card-act', onClick: onContinue }, 'Continue ›') : null));
+  }
+
+  const notSaved = (e) => e.status ? `Not saved (${e.message}).` : 'Not saved: Recall isn’t responding. Is it still running?';
+
+  // Not today / Suspend: move on only once it's saved.
+  async function setAside(save, message) {
+    if (busy) return;
+    busy = true;
+    try { await save(); } catch (e) { toast(notSaved(e)); return; } finally { busy = false; }
+    toast(message);
+    refreshBadge();
+    advance();
+  }
+  const suspend = (c) => setAside(() => api.suspendCard(c.id, true), 'Suspended.');
+  const notToday = (c) => setAside(() => api.buryCard(c.id, 1),
+    c.due ? 'Not today. Back tomorrow.' : 'Set aside. Its date is unchanged.');
+
   // Move on without rating (after Not today / Suspend, which handled the card).
   function advance() {
-    idx += 1;
+    if (!held) idx += 1;                    // a held card was rated: idx already moved on
     showCard();
   }
 
@@ -415,18 +638,18 @@ export async function render({ params } = {}) {
   // skip lets it go) and sorts behind your other due cards until you rate it.
   function skipCard() {
     const c = current();
-    if (!c) return;
-    api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
+    if (!c || held || busy) return;
+    if (c.due) api.skipCard(c.id).catch(() => {});   // best-effort: it stays due either way
     const othersLeft = idx < cards.length - 1;
     if (!c._skipped && othersLeft) {
       c._skipped = true;
       cards.splice(idx, 1);
       cards.push(c);
-      toast('Skipped. Back of the queue; it stays due.');
+      toast(c.due ? 'Skipped. Back of the queue; it stays due.' : 'Skipped. Back of the queue.');
       showCard();                           // the next card slid into this slot
       return;
     }
-    toast('Skipped. It stays due, behind your other reviews.');
+    toast(c.due ? 'Skipped. It stays due, behind your other reviews.' : 'Skipped.');
     advance();
   }
 
@@ -434,8 +657,34 @@ export async function render({ params } = {}) {
   function toggleEditPanel(c, slot) {
     if (slot.firstChild) { clear(slot); return; }
     if (c.card_type === 'cloze') {
-      slot.append(el('div', { class: 'muted', style: { fontSize: '12.5px', textAlign: 'right', padding: '6px 2px' } },
-        'Cloze cards are edited from their source in the Library.'));
+      // A cloze card is edited through its source text; its sibling cards
+      // (other cN numbers) follow, and the ones that stay keep their schedule.
+      const field = clozeField(c.source || '');
+      field.area.addEventListener('keydown', (e) => e.stopPropagation());
+      const mine = clozeNumbers(c.source || '');
+      async function saveSource() {
+        const src = field.read();
+        const lost = mine.filter(n => !clozeNumbers(src).includes(n));
+        if (lost.length && !confirm(
+          `${lost.map(n => 'c' + n).join(', ')} ${lost.length > 1 ? 'are' : 'is'} no longer in the text. Delete ${lost.length > 1 ? 'those cards' : 'that card'} and ${lost.length > 1 ? 'their' : 'its'} review history?`)) return;
+        try {
+          const r = await api.updateCard(c.id, { source: src });
+          clear(slot);
+          if (!r.card) { toast('Saved. This card was removed.'); refreshBadge(); advance(); return; }
+          Object.assign(c, { front: r.card.front, answer: r.card.answer, reference: r.card.answer, source: r.card.source });
+          toast('Card updated');
+          showCard();
+        } catch (e) { toast('Save failed: ' + e.message); }
+      }
+      slot.append(el('div', { class: 'card stack', style: { marginTop: '8px', padding: '14px', textAlign: 'left' } },
+        field.node,
+        el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
+          el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
+            onClick: () => notToday(c) }, 'Not today'),
+          el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
+            onClick: () => suspend(c) }, 'Suspend'),
+          el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' }, onClick: saveSource }, 'Save'))));
+      field.area.focus();
       return;
     }
     const cloudReady = !!(state.settings && state.settings.cloud && state.settings.cloud.ready)
@@ -449,6 +698,8 @@ export async function render({ params } = {}) {
       try {
         await api.updateCard(c.id, { question: q, answer: a });
         c.front = q; c.answer = a;
+        c._choices = undefined;                     // options follow the new text
+        c.leech = false; newLeeches.delete(c.id);   // a rewritten leech starts over (server resets lapses)
         toast('Card updated');
         clear(slot);
         showCard();
@@ -489,9 +740,9 @@ export async function render({ params } = {}) {
       el('div', { class: 'row wrap', style: { gap: '8px', justifyContent: 'flex-end' } },
         localBtn, cloudBtn,
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' }, title: 'Push it out a day without rating',
-          onClick: async () => { await api.buryCard(c.id, 1); toast('Not today. Back tomorrow.'); clear(slot); advance(); } }, 'Not today'),
+          onClick: () => notToday(c) }, 'Not today'),
         el('button', { class: 'btn-ghost', style: { fontSize: '13px' },
-          onClick: async () => { await api.suspendCard(c.id, true); toast('Suspended.'); refreshBadge(); clear(slot); advance(); } }, 'Suspend'),
+          onClick: () => suspend(c) }, 'Suspend'),
         el('button', { class: 'btn btn-primary', style: { padding: '6px 12px', fontSize: '13px' },
           onClick: () => applyValues(qIn.value.trim(), aIn.value.trim()) }, 'Save')),
       proposalSlot));
@@ -499,16 +750,37 @@ export async function render({ params } = {}) {
   }
 
   async function doUndo() {
-    const res = await api.undo();
-    if (!res || !res.question_id) { toast('Nothing to undo'); return; }
-    if (idx > 0) idx -= 1;
-    reviewedCount = Math.max(0, reviewedCount - 1);
+    if (busy) return;
+    const last = done[done.length - 1];
+    if (!last) { toast('Nothing to undo in this session'); return; }
+    busy = true;
+    let res;
+    try { res = await api.undo(last.id); }
+    catch (e) { toast(notSaved(e)); return; }
+    finally { busy = false; }
+    done.pop();
+    if (!res.question_id) { toast('Can’t undo that one: the card has changed since.'); return; }
+    const c = last.card;
+    // Bring that card back as the current one, even if others were skipped or
+    // set aside after it; a repeat queued by its confident miss goes away.
+    cards.splice(cards.indexOf(c), 1);
+    idx -= 1;
+    if (!c.requeued) {
+      c._again = false;
+      const again = cards.findIndex((x, i) => i >= idx && x.requeued && x.id === c.id);
+      if (again >= 0) cards.splice(again, 1);
+    }
+    cards.splice(idx, 0, c);
+    newLeeches.delete(c.id);               // the undone lapse no longer counts
+    reviewedCount -= 1;
+    if (last.right) correctish -= 1;
     refreshBadge();
     showCard();
     toast('Undid last review');
   }
 
   function finish() {
+    earlyNote?.remove();
     clear(stage);
     progLabel.textContent = `${total()} / ${total()}`;
     progBar.firstChild.style.width = '100%';
@@ -518,7 +790,9 @@ export async function render({ params } = {}) {
       el('h2', {}, 'Session complete'),
       el('p', { class: 'muted' }, `${reviewedCount} card${reviewedCount !== 1 ? 's' : ''} reviewed${reviewedCount ? ` · ~${acc}% recalled` : ''}.`),
       el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '18px' } },
-        el('button', { class: 'btn btn-primary', onClick: () => navigate('#/today') }, 'Back to Today'))));
+        el('button', { class: 'btn', onClick: () => navigate('#/today') }, 'Back to Today'),
+        el('button', { class: 'btn btn-primary', title: 'More cards, due or not, weakest first',
+          onClick: () => navigate(aheadHref()) }, 'Keep going →'))));
   }
 
   // ---------- keyboard ----------
@@ -530,14 +804,22 @@ export async function render({ params } = {}) {
       return;
     }
     if (e.key === 'Escape') { navigate('#/today'); return; }
+    if (held) {                            // leech notice showing: Space/Enter continues
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); showCard(); }
+      else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+      return;
+    }
     if (e.key.toLowerCase() === 's') { e.preventDefault(); skipCard(); return; }
     if (!revealed) {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }
+      // options on screen: 1–4 pick one (they rate only once an answer is shown)
+      if (choice && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); }
       else if (e.key.toLowerCase() === 'h') { e.preventDefault(); stage._showHint && stage._showHint(); }
       else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
     } else {
       if (['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); rate(Number(e.key)); }
       else if (e.key === 'Enter' && suggested) { e.preventDefault(); rate(suggested); }
+      else if (e.key === ' ' && allowed && allowed.length === 1) { e.preventDefault(); rate(allowed[0]); }
       else if (e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
     }
   }
@@ -630,12 +912,18 @@ function teachUI({ learningId, title, ideas = [], onDone, onSkip }) {
     panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  let saving = false;
   async function finishWith(rating) {
-    try {
-      await api.teachFinish({ learning_id: learningId, messages, rating });
-      toast('Teach-back saved to the topic’s reflection.');
-    } catch (e) { toast('Could not save: ' + e.message); }
-    onDone();
+    if (saving) return;
+    saving = true;
+    let res;
+    try { res = await api.teachFinish({ learning_id: learningId, messages, rating }); }
+    catch (e) {                            // keep the transcript on screen for another try
+      toast(`Not saved${e.status ? ` (${e.message})` : ': Recall isn’t responding'}. Rate it again.`);
+      return;
+    } finally { saving = false; }
+    toast('Teach-back saved to the topic’s reflection.');
+    onDone(res);
   }
 
   return wrap;

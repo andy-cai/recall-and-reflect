@@ -82,5 +82,6 @@ def finish(req: FinishReq):
     return {
         "ok": True,
         "reviewed": card.id if card else None,
+        "review_id": result.review_id if result else None,
         "next_review_at": result.next_review_at.isoformat() if result else None,
     }

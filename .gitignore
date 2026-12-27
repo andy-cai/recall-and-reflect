@@ -1,6 +1,8 @@
 # --- Your data stays on YOUR machine. Never commit it. ---
 data/
+backups/
 *.db
+*.db.part
 *.db-journal
 *.db-wal
 *.db-shm

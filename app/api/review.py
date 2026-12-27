@@ -1,17 +1,21 @@
 """Recall (review) endpoints: queue, AI grading (plain + rubric), rating (FSRS), undo."""
 
 import json
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.config import LEECH_LAPSES
 from app.core.cloze import render_answer, render_question
+from app.core.exam import cap_result
 from app.core.fsrs import CardState, State, format_result, preview_intervals
 from app.db.models import Question
 from app.db.knowledge_map import MapStore
 from app.db.repository import Repository
+from app.services.choices import build_choices
 from app.services.llm import OllamaError, get_llm
 
 router = APIRouter(prefix="/api/review", tags=["review"])
@@ -19,7 +23,8 @@ router = APIRouter(prefix="/api/review", tags=["review"])
 
 def _serialize(q: Question, title: str, retention: float,
                ideas: Optional[list[dict]] = None, subject: str = "",
-               private: bool = False) -> dict:
+               private: bool = False, exam_cap: Optional[datetime] = None,
+               weights: Optional[tuple] = None) -> dict:
     if q.card_type == "cloze" and q.cloze_source and q.cloze_index is not None:
         front = render_question(q.cloze_source, q.cloze_index)
         answer = render_answer(q.cloze_source, q.cloze_index)
@@ -31,8 +36,11 @@ def _serialize(q: Question, title: str, retention: float,
         state=State(q.state), stability=q.stability, difficulty=q.difficulty,
         lapses=q.lapses, last_reviewed_at=q.last_reviewed_at, step=q.step,
     )
-    preview = preview_intervals(card, retention=retention)
-    intervals = {r.name.lower(): format_result(res) for r, res in preview.items()}
+    preview = preview_intervals(card, retention=retention, weights=weights)
+    # an upcoming exam caps the interval; show what the button will really give
+    now = datetime.now()
+    intervals = {r.name.lower(): format_result(cap_result(res, exam_cap, now))
+                 for r, res in preview.items()}
 
     return {
         "id": q.id,
@@ -46,6 +54,9 @@ def _serialize(q: Question, title: str, retention: float,
         "subject": subject,
         "private": private,
         "is_new": q.state == State.NEW,
+        "due": q.next_review_at is None or q.next_review_at <= now,   # false = early review
+        "lapses": q.lapses,
+        "leech": q.lapses >= LEECH_LAPSES,   # keeps slipping: offer a rewrite / suspend
         "intervals": intervals,
         # the rubric for topic-recall cards: reveal checklist + idea-based hints
         "ideas": [{"id": i["id"], "text": i["idea"]} for i in ideas] if ideas else [],
@@ -56,21 +67,26 @@ def _serialize(q: Question, title: str, retention: float,
 
 @router.get("/queue")
 def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
-          subject: Optional[str] = None, limit: int = 200,
-          focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None):
+          subject: Optional[str] = None, limit: int = 1000,
+          focus: int = 0, mode: Optional[str] = None, node: Optional[int] = None,
+          easy: int = 0, ahead: int = 0):
+    """ahead=1 adds cards that aren't due yet, after the ones that are."""
     repo = Repository()
     branch = MapStore(repo.db).subtree_learning_ids(node) if node else None
     retention = repo.get_desired_retention()
+    weights = repo.get_fsrs_weights()
     if mode == "evening":
         # wind-down: today's misses + today's captures, a small pass before sleep
         due = repo.evening_queue(limit=min(limit, 10))
     else:
         due = repo.get_due_questions(limit=limit, tag=tag, learning_id=learning_id,
-                                     subject=subject, focus=bool(focus), learning_ids=branch)
+                                     subject=subject, focus=bool(focus), learning_ids=branch,
+                                     prefer_choice=bool(easy), ahead=bool(ahead))
 
     titles: dict[int, str] = {}
     subjects: dict[int, str] = {}
     privates: dict[int, bool] = {}
+    sched: dict[int, tuple] = {}   # per topic: (retention, due cap) after its subject's exam date
     ideas: dict[int, list[dict]] = {}
     for q in due:
         if q.learning_id not in titles:
@@ -78,16 +94,26 @@ def queue(tag: Optional[str] = None, learning_id: Optional[int] = None,
             titles[q.learning_id] = learning.title if learning else ""
             subjects[q.learning_id] = (learning.subject or "") if learning else ""
             privates[q.learning_id] = learning.private if learning else False
+            sched[q.learning_id] = repo.exam_scheduling(q.learning_id)
         if q.card_type == "recall" and q.learning_id not in ideas:
             ideas[q.learning_id] = repo.get_key_ideas(q.learning_id)
 
     cards = [
-        _serialize(q, titles.get(q.learning_id, ""), retention,
+        _serialize(q, titles.get(q.learning_id, ""), sched.get(q.learning_id, (retention, None))[0],
                    ideas.get(q.learning_id) if q.card_type == "recall" else None,
-                   subjects.get(q.learning_id, ""), privates.get(q.learning_id, False))
+                   subjects.get(q.learning_id, ""), privates.get(q.learning_id, False),
+                   exam_cap=sched.get(q.learning_id, (retention, None))[1], weights=weights)
         for q in due
     ]
-    return {"cards": cards, "llm": get_llm().status()["available"]}
+    return {"cards": cards, "llm": get_llm().quick_status()["available"]}
+
+
+@router.get("/choices")
+def choices(question_id: int):
+    """Easy session: four options for a question card, stable for the day.
+    {"options": null} when the card isn't multiple choice (free recall, cloze,
+    a sketch task) or three good wrong answers can't be found."""
+    return build_choices(Repository(), question_id)
 
 
 class GradeReq(BaseModel):
@@ -173,6 +199,7 @@ class AnswerReq(BaseModel):
     elapsed_ms: Optional[int] = None
     bury: bool = True   # false for topic-scoped practice sessions
     idea_results: Optional[list[dict]] = None  # rubric outcomes from /grade
+    mode: Optional[str] = None  # "choice" = picked from options (Easy session): capped at Good
 
 
 @router.post("/answer")
@@ -188,19 +215,26 @@ def answer(req: AnswerReq):
         q, req.rating, recall_text=req.recall, confidence=req.confidence,
         ai_verdict=req.ai_verdict, elapsed_ms=req.elapsed_ms, bury_siblings=req.bury,
         idea_results=json.dumps(req.idea_results) if req.idea_results else None,
+        mode="choice" if req.mode == "choice" else None,
     )
     return {
         "interval_days": result.interval_days,
         "interval_label": format_result(result),
         "next_review_at": result.next_review_at.isoformat(),
         "due": repo.get_due_count(),
+        "lapses": result.lapses,
+        "leech": result.lapses >= LEECH_LAPSES,
+        "review_id": result.review_id,
     }
 
 
+class UndoReq(BaseModel):
+    review_id: Optional[int] = None   # from /answer; without one, the latest review
+
+
 @router.post("/undo")
-def undo():
-    qid = Repository().undo_last_review()
-    return {"question_id": qid}
+def undo(req: Optional[UndoReq] = None):
+    return {"question_id": Repository().undo_review(req.review_id if req else None)}
 
 
 class RampReq(BaseModel):

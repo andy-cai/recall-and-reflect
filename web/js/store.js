@@ -17,15 +17,11 @@ export function el(tag, props = {}, ...children) {
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
     else node.setAttribute(k, v === true ? '' : v);
   }
-  add(node, children);
-  return node;
-}
-
-export function add(node, children) {
   for (const c of children.flat(3)) {
     if (c === null || c === undefined || c === false) continue;
     node.append(c.nodeType ? c : document.createTextNode(String(c)));
   }
+  return node;
 }
 
 export function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
@@ -42,11 +38,6 @@ export function infoTip(text) {
     if (opening) { tip.classList.add('open'); setTimeout(() => document.addEventListener('click', onDoc, true), 0); }
   });
   return tip;
-}
-
-export function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 let toastTimer;

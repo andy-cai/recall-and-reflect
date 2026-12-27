@@ -21,7 +21,9 @@ from datetime import datetime
 from typing import Optional
 
 from app.core.fsrs import retrievability
+from app.db import fsrs_params
 from app.db.database import Database, from_iso, get_database, to_iso
+from app.db.repository import Repository, session_size
 
 SOLID_R = 0.85
 SHAKY_R = 0.60
@@ -207,10 +209,18 @@ class MapStore:
             links[r["node_id"]].append(r["learning_id"])
 
         linked = {lid for ls in links.values() for lid in ls}
-        per_learning: dict[int, dict] = {lid: {"rs": [], "cards": 0, "due": 0, "last": None}
+        repo = Repository(self.db)
+        due_topics = {t["id"]: t for t in repo.due_topics()}
+        budget = repo.new_budget()
+
+        def due_in(lids: set[int]) -> int:     # what reviewing just these would serve
+            return session_size([due_topics[l] for l in lids if l in due_topics], budget)
+
+        per_learning: dict[int, dict] = {lid: {"rs": [], "cards": 0, "last": None}
                                          for lid in linked}
         titles: dict[int, str] = {}
         shaky_ideas: set[int] = set()
+        weights = fsrs_params.load_weights(self.db)   # your fitted FSRS curve, if any
         if linked:
             marks = ",".join("?" * len(linked))
             ids = tuple(linked)
@@ -218,17 +228,14 @@ class MapStore:
                     f"SELECT id, title FROM learnings WHERE id IN ({marks})", ids):
                 titles[r["id"]] = r["title"]
             for r in self.db.fetch_all(
-                    f"SELECT learning_id, state, stability, last_reviewed_at, next_review_at "
+                    f"SELECT learning_id, state, stability, last_reviewed_at "
                     f"FROM questions WHERE suspended = 0 AND learning_id IN ({marks})", ids):
                 agg = per_learning[r["learning_id"]]
                 agg["cards"] += 1
-                nxt = from_iso(r["next_review_at"])
-                if nxt is None or nxt <= now:
-                    agg["due"] += 1
                 last = from_iso(r["last_reviewed_at"])
                 if r["state"] >= 1 and r["stability"] > 0 and last is not None:
                     elapsed = max(0.0, (now - last).total_seconds() / 86400)
-                    agg["rs"].append(retrievability(r["stability"], elapsed))
+                    agg["rs"].append(retrievability(r["stability"], elapsed, weights))
                     if agg["last"] is None or last > agg["last"]:
                         agg["last"] = last
             for r in self.db.fetch_all(
@@ -244,12 +251,11 @@ class MapStore:
         out: dict[int, dict] = {}
         for n in nodes:
             lids = links.get(n["id"], [])
-            rs, cards, due, last = [], 0, 0, None
+            rs, cards, last = [], 0, None
             for lid in lids:
                 a = per_learning[lid]
                 rs += a["rs"]
                 cards += a["cards"]
-                due += a["due"]
                 if a["last"] and (last is None or a["last"] > last):
                     last = a["last"]
             r = sum(rs) / len(rs) if rs else None
@@ -269,26 +275,26 @@ class MapStore:
             out[n["id"]] = {
                 **n, "flag": bool(n["flag"]), "learning_ids": lids,
                 "state": state, "r": round(r, 3) if r is not None else None,
-                "cards": cards, "due": due, "last": last,
+                "cards": cards, "due": due_in(set(lids)), "last": last,
             }
 
         # aggregate bottom-up (post-order over the item tree)
-        def walk(nid: int) -> tuple[dict, Optional[datetime], int]:
+        def walk(nid: int) -> tuple[dict, Optional[datetime], set[int]]:
             node = out[nid]
             counts = {s: 0 for s in STATES}
             if node["state"]:
                 counts[node["state"]] += 1
-            last, due = node["last"], node["due"]
+            last, lids = node["last"], set(node["learning_ids"])
             for cid in children.get(nid, []):
-                c_counts, c_last, c_due = walk(cid)
+                c_counts, c_last, c_lids = walk(cid)
                 for s in STATES:
                     counts[s] += c_counts[s]
                 if c_last and (last is None or c_last > last):
                     last = c_last
-                due += c_due
+                lids |= c_lids       # a topic linked twice is still one card
             node["agg"] = {"counts": counts, "total": sum(counts.values()),
-                           "last": to_iso(last), "due": due}
-            return counts, last, due
+                           "last": to_iso(last), "due": due_in(lids)}
+            return counts, last, lids
 
         for rid in children.get(None, []):
             walk(rid)
@@ -487,7 +493,7 @@ class MapStore:
             text = show(n["text"]) or UNTITLED
             return "  " * depth + ("! " if n["flag"] else "") + text + " {" + marker + "}"
 
-        out = ["# Recall & Reflect knowledge map. Edit, then: python tools/rr.py map apply FILE",
+        out = ["# Recall knowledge map. Edit, then: python tools/rr.py map apply FILE",
                "# Keep each {id:N} marker on its item; a line without one is a new item.",
                "# topics: lists exactly the linked topic ids. Indent two spaces per level.",
                "# '! ' flags an item. '## Label' sets the source for the areas below it;",

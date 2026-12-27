@@ -1,4 +1,4 @@
-# Recall & Reflect — local-first spaced repetition
+# Recall — local-first spaced repetition
 # Pure-Python runtime; the frontend has no build step.
 
 fastapi>=0.115        # API + static serving
